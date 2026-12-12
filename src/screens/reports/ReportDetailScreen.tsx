@@ -657,6 +657,22 @@ export function ReportDetailScreen({ route, navigation }: any) {
           </View>
         )}
 
+        {/* Admin can soft-delete any report (skip if already shown above for own Open report) */}
+        {isAdmin && !(isMine && report.status === 'Open') && (
+          <View style={{ marginTop: 14 }}>
+            <TouchableOpacity
+              style={[styles.actionBtn, { backgroundColor: C.surface, borderColor: C.border }]}
+              onPress={handleDelete}
+              activeOpacity={0.75}
+            >
+              <Icon name="trash" size={17} color={C.danger} />
+              <Text style={[styles.actionText, { color: C.danger, fontFamily: FontFamily.jakartaBold }]}>
+                Delete Report
+              </Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
         {/* Assigned staff can decline → sends the report back to the admin pool */}
         {isAssignedStaff && (report.status === 'Open' || report.status === 'In Progress') && (
           <View style={{ marginTop: 14 }}>
