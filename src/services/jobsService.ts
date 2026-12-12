@@ -293,14 +293,14 @@ export async function uploadJobResume(
 ): Promise<{ success: boolean; url?: string; error?: string }> {
   try {
     const safeName = fileName.replace(/[^a-zA-Z0-9._-]/g, '_');
-    const remotePath = `resumes/${userId}/${Date.now()}_${safeName}`;
+    const remotePath = `${userId}/${Date.now()}_${safeName}`;
 
     const res = await uploadFile(
-      BUCKETS.jobCirculars,
+      BUCKETS.jobResumes,
       localUri,
       remotePath,
       'application/pdf',
-      true,
+      false,
       { skipCompression: true }
     );
 
@@ -312,6 +312,15 @@ export async function uploadJobResume(
   } catch (e: any) {
     return { success: false, error: e?.message ?? 'Failed to upload resume' };
   }
+}
+
+export async function resolveJobResumeUrl(resumeRef: string): Promise<string | null> {
+  if (/^https?:\/\//i.test(resumeRef)) return resumeRef;
+  const { data, error } = await supabase.storage
+    .from(BUCKETS.jobResumes)
+    .createSignedUrl(resumeRef, 300);
+  if (error || !data?.signedUrl) return null;
+  return data.signedUrl;
 }
 
 /**

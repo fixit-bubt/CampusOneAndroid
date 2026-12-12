@@ -120,6 +120,7 @@ export const BUCKETS = {
   clubCovers: 'club-covers',  // public
   clubAttachments: 'club-attachments', // private
   jobCirculars: 'job-circulars', // public
+  jobResumes: 'job-resumes', // private
 } as const;
 
 // Max file sizes (bytes)

@@ -9,7 +9,6 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTheme } from '../../hooks/useTheme';
 import { useAuth } from '../../store/authStore';
 import { useT } from '../../i18n';
-import { supabase } from '../../lib/supabase';
 import { Icon } from '../../components/ui/Icon';
 import { LogoMark } from '../../components/ui/Logo';
 import { GoogleButton, OrDivider } from '../../components/ui/GoogleButton';
@@ -106,11 +105,6 @@ export function RegisterScreen({ navigation }: Props) {
     setBusy(true);
     setErr('');
     try {
-      const { data: taken } = await supabase.rpc('email_is_registered', { p_email: emailVal });
-      if (taken) {
-        setErr(t.auth.emailTaken);
-        return;
-      }
       const { needsVerification } = await signUp(
         emailVal,
         pass,
@@ -126,7 +120,8 @@ export function RegisterScreen({ navigation }: Props) {
         navigation.navigate('VerifyEmail', { email: emailVal });
       }
     } catch (e: any) {
-      setErr(e?.message ?? t.auth.registerFailed);
+      const msg = String(e?.message ?? '');
+      setErr(/already registered/i.test(msg) ? t.auth.emailTaken : (msg || t.auth.registerFailed));
     } finally {
       busyRef.current = false;
       setBusy(false);

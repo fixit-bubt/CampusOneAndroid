@@ -76,43 +76,59 @@ export async function runRoutinesAdapter(
     });
   }
 
-  // Query existing routines to match by file_url or title
+  // Match by content_hash first, then title, then file_url only when unique
+  // (multiple department routines can share a single master PDF URL).
   const { data: existingRows } = await supabase
     .from('routines')
     .select('id, title, file_url, content_hash');
 
-  const byFileUrl = new Map<string, any>();
+  const byHash = new Map<string, any>();
   const byTitle = new Map<string, any>();
+  const fileUrlCounts = new Map<string, number>();
 
   for (const r of existingRows || []) {
-    if (r.file_url) byFileUrl.set(r.file_url, r);
+    if (r.content_hash) byHash.set(r.content_hash, r);
     if (r.title) byTitle.set(r.title.toLowerCase().trim(), r);
+    if (r.file_url) fileUrlCounts.set(r.file_url, (fileUrlCounts.get(r.file_url) || 0) + 1);
+  }
+
+  const byUniqueFileUrl = new Map<string, any>();
+  for (const r of existingRows || []) {
+    if (r.file_url && fileUrlCounts.get(r.file_url) === 1) {
+      byUniqueFileUrl.set(r.file_url, r);
+    }
   }
 
   const toInsert: RoutineItem[] = [];
   const toUpdate: any[] = [];
   const seenBatchKeys = new Set<string>();
+  const queuedHashes = new Set<string>();
+  const queuedUpdateIds = new Set<string>();
   let unchangedCount = 0;
 
   for (const item of routineItems) {
-    const batchKey = (item.file_url || item.title).toLowerCase().trim();
-    if (seenBatchKeys.has(batchKey)) {
+    const batchKey = `${item.title.toLowerCase().trim()}|${(item.file_url || '').toLowerCase().trim()}`;
+    if (seenBatchKeys.has(batchKey) || queuedHashes.has(item.content_hash)) {
       continue;
     }
     seenBatchKeys.add(batchKey);
 
-    const existing = (item.file_url ? byFileUrl.get(item.file_url) : null)
-      || byTitle.get(item.title.toLowerCase().trim());
+    if (byHash.has(item.content_hash)) {
+      unchangedCount++;
+      continue;
+    }
 
+    const existing = byTitle.get(item.title.toLowerCase().trim())
+      || (item.file_url ? byUniqueFileUrl.get(item.file_url) : null);
+
+    queuedHashes.add(item.content_hash);
     if (existing) {
-      if (existing.content_hash === item.content_hash) {
-        unchangedCount++;
-      } else {
-        toUpdate.push({
-          id: existing.id,
-          ...item,
-        });
-      }
+      if (queuedUpdateIds.has(existing.id)) continue;
+      queuedUpdateIds.add(existing.id);
+      toUpdate.push({
+        id: existing.id,
+        ...item,
+      });
     } else {
       toInsert.push(item);
     }
@@ -120,6 +136,7 @@ export async function runRoutinesAdapter(
 
   let added = 0;
   let updated = 0;
+  const errors: string[] = [];
 
   if (toInsert.length > 0) {
     const { error } = await supabase.from('routines').insert(toInsert);
@@ -127,6 +144,7 @@ export async function runRoutinesAdapter(
       added = toInsert.length;
     } else {
       console.error('Routines insert error:', error.message);
+      errors.push(`insert: ${error.message}`);
     }
   }
 
@@ -136,6 +154,7 @@ export async function runRoutinesAdapter(
       updated = toUpdate.length;
     } else {
       console.error('Routines update error:', error.message);
+      errors.push(`update: ${error.message}`);
     }
   }
 
@@ -145,5 +164,6 @@ export async function runRoutinesAdapter(
     added,
     updated,
     unchanged: unchangedCount,
+    ...(errors.length > 0 ? { error: errors.join('; ') } : {}),
   };
 }

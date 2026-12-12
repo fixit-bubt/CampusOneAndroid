@@ -271,6 +271,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       },
     });
     if (error) throw error;
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      throw new Error('User already registered');
+    }
 
     // If auto-confirm is enabled, session opens immediately -> persist profile details directly
     if (data.session?.user?.id && extra) {

@@ -13,6 +13,13 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-sync-secret, x-force-sync, x-tier, x-feature',
 };
 
+function secretsMatch(a: string, b: string): boolean {
+  if (a.length !== b.length || a.length === 0) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: CORS_HEADERS });
@@ -31,22 +38,17 @@ Deno.serve(async (req: Request) => {
   let triggeredBy = 'app';
   let isAuthorized = false;
 
-  // Validate cron secret if provided
+  // Validate cron secret against private app_config row
   if (syncSecretHeader) {
-    if (syncSecretHeader === 'campusone_auto_sync_secret_2026') {
+    const { data: secretRow } = await supabase
+      .from('app_config')
+      .select('value')
+      .eq('key', 'sync_secret')
+      .maybeSingle();
+
+    if (secretRow?.value && secretsMatch(secretRow.value, syncSecretHeader)) {
       triggeredBy = 'cron';
       isAuthorized = true;
-    } else {
-      const { data: secretRow } = await supabase
-        .from('app_config')
-        .select('value')
-        .eq('key', 'sync_secret')
-        .maybeSingle();
-
-      if (secretRow?.value && secretRow.value === syncSecretHeader) {
-        triggeredBy = 'cron';
-        isAuthorized = true;
-      }
     }
   }
 
@@ -276,12 +278,17 @@ Deno.serve(async (req: Request) => {
 
     const durationMs = Date.now() - startedAt;
 
+    const adapterErrors = Object.values(results)
+      .filter((r) => Boolean(r.error))
+      .map((r) => `${r.feature}: ${r.error}`);
+
     // 7. Update Audit Log
     if (logId) {
       await supabase
         .from('crawler_audit_logs')
         .update({
-          status: 'success',
+          status: adapterErrors.length > 0 ? 'warning' : 'success',
+          error_message: adapterErrors.length > 0 ? adapterErrors.join(' | ') : null,
           items_scanned: totalScanned,
           items_added: totalAdded,
           items_updated: totalUpdated,

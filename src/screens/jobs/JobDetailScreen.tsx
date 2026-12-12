@@ -37,6 +37,7 @@ import {
   getStudentApplicationForJob,
   withdrawJobApplication,
   uploadJobResume,
+  resolveJobResumeUrl,
   getApplicationsForJob,
   updateApplicationStatus,
   type JobStatus,
@@ -978,7 +979,14 @@ export function JobDetailScreen({ route, navigation }: any) {
                         {app.resume_url && (
                           <TouchableOpacity
                             style={[styles.candidateActionBtn, { backgroundColor: C.surface, borderColor: C.border }]}
-                            onPress={() => pdfViewer.open(app.resume_url!, 'Applicant Resume', 'Resume')}
+                            onPress={async () => {
+                              const signed = await resolveJobResumeUrl(app.resume_url!);
+                              if (!signed) {
+                                toast({ type: 'error', title: t.common.error, message: 'Could not open resume.' });
+                                return;
+                              }
+                              pdfViewer.open(signed, 'Applicant Resume', 'Resume');
+                            }}
                             activeOpacity={0.8}
                           >
                             <Feather name="file-text" size={14} color={SectorColors.jobs} />

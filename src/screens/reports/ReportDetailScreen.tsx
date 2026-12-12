@@ -327,9 +327,9 @@ export function ReportDetailScreen({ route, navigation }: any) {
       {
         text: 'Delete', style: 'destructive',
         onPress: async () => {
-          const { error } = await supabase.from('reports').update({ deleted_at: new Date().toISOString() }).eq('id', report.id);
-          if (error) {
-            toast({ type: 'error', title: t.common.error, message: error.message });
+          const { data: deleted, error } = await supabase.rpc('soft_delete_report', { p_report_id: report.id });
+          if (error || !deleted) {
+            toast({ type: 'error', title: t.common.error, message: error?.message ?? 'Could not delete report.' });
             return;
           }
           navigation.goBack();

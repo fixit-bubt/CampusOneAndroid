@@ -227,7 +227,10 @@ export async function markAnnouncementAsRead(announcementId: string, userId: str
     if (userId && userId !== 'guest') {
       await supabase
         .from('announcement_reads')
-        .upsert({ announcement_id: announcementId, user_id: userId }, { onConflict: 'announcement_id,user_id' });
+        .upsert(
+          { announcement_id: announcementId, user_id: userId },
+          { onConflict: 'announcement_id,user_id', ignoreDuplicates: true },
+        );
     }
   } catch {}
 }

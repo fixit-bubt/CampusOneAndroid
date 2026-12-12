@@ -363,13 +363,10 @@ export function LostFoundDetailScreen({ route, navigation }: any) {
           style: 'destructive',
           onPress: async () => {
             setBusy(true);
-            const { error } = await supabase
-              .from('lost_found_items')
-              .update({ deleted_at: new Date().toISOString() })
-              .eq('id', item.id);
+            const { data: deleted, error } = await supabase.rpc('soft_delete_lost_found_item', { p_item_id: item.id });
             setBusy(false);
-            if (error) {
-              toast({ type: 'error', title: t.common.error, message: error.message });
+            if (error || !deleted) {
+              toast({ type: 'error', title: t.common.error, message: error?.message ?? 'Could not delete post.' });
               return;
             }
             const cached = await getCache<LostFoundItem[]>(CacheKeys.LOST_FOUND);

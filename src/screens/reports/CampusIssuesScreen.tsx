@@ -244,12 +244,9 @@ export function CampusIssuesScreen({ navigation, route }: any) {
         text: t.common.delete,
         style: 'destructive',
         onPress: async () => {
-          const { error } = await supabase
-            .from('reports')
-            .update({ deleted_at: new Date().toISOString() })
-            .eq('id', r.id);
-          if (error) {
-            toast({ type: 'error', title: t.common.error, message: error.message });
+          const { data: deleted, error } = await supabase.rpc('soft_delete_report', { p_report_id: r.id });
+          if (error || !deleted) {
+            toast({ type: 'error', title: t.common.error, message: error?.message ?? 'Could not delete report.' });
           } else {
             setMyReports(prev => prev.filter(x => x.id !== r.id));
             setCampusIssues(prev => prev.filter(x => x.id !== r.id));
