@@ -214,7 +214,7 @@ export function FacultyProfileScreen({ route, navigation }: any) {
         return;
       }
       setIsOffline(false);
-      const m = memberRes.data as FacultyFull;
+      const m = memberRes.data as unknown as FacultyFull;
       setMember(m);
       setSaved(!!saveRes.data);
       setCache(CacheKeys.FACULTY_PROFILE(facultyId), m);

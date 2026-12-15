@@ -21,7 +21,7 @@ import { AnimatedIcon } from '../../components/ui/AnimatedIcon';
 import { FontFamily, Layout, SectorColors } from '../../theme';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../store/authStore';
-import { uploadFile } from '../../utils/storage';
+import { uploadFile, deleteFile } from '../../utils/storage';
 import { BUCKETS } from '../../constants/app';
 import { useT } from '../../i18n';
 import { useToast } from '../../components/ui/Toast';
@@ -218,6 +218,7 @@ export function ManageFacultyScreen({ navigation }: any) {
   const [counselingHours, setCounselingHours] = useState('');
   const [bloodGroup, setBloodGroup] = useState('');
   const [interests, setInterests] = useState('');
+  const [formError, setFormError] = useState('');
   const [onLeave, setOnLeave] = useState(false);
   const [isAcceptingResearch, setIsAcceptingResearch] = useState(true);
   const [photoUri, setPhotoUri] = useState<string | null>(null);
@@ -349,6 +350,7 @@ export function ManageFacultyScreen({ navigation }: any) {
     setOnLeave(f.on_leave);
     setIsAcceptingResearch(f.is_accepting_research ?? true);
     setPhotoUri(null);
+    setFormError('');
   }
 
   function openCreate() {
@@ -369,11 +371,16 @@ export function ManageFacultyScreen({ navigation }: any) {
     setOnLeave(false);
     setIsAcceptingResearch(true);
     setPhotoUri(null);
+    setFormError('');
   }
 
   async function pickPhoto() {
+    setFormError('');
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) return;
+    if (!permission.granted) {
+      setFormError('Photo library permission is required.');
+      return;
+    }
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.7,
     });
@@ -409,23 +416,29 @@ export function ManageFacultyScreen({ navigation }: any) {
   async function save() {
     if (saving) return;
     if (!name.trim()) {
-      toast({ type: 'error', title: 'Please provide teacher name' });
+      setFormError('Please provide teacher name.');
       return;
     }
     const effectiveDeptId = departmentId || target?.department_id;
     if (!effectiveDeptId) {
-      toast({ type: 'error', title: 'Please select a department' });
+      setFormError('Please select a department.');
       return;
     }
+    setFormError('');
     setSaving(true);
+    let uploadedPath: string | null = null;
     try {
       let photoUrl: string | undefined;
       const targetId = isNewTeacher ? `new_${Date.now()}` : target?.id;
 
       if (photoUri) {
         const up = await uploadFile(BUCKETS.photos, photoUri, `faculty/${targetId}/${Date.now()}.jpg`, 'image/jpeg', true, { preset: 'avatar' });
-        if (!up.success) { toast({ type: 'error', title: t.common.error, message: up.error }); return; }
+        if (!up.success) {
+          setFormError(up.error || 'Could not upload photo.');
+          return;
+        }
         photoUrl = up.url;
+        uploadedPath = up.path;
       }
 
       const payload: any = {
@@ -449,18 +462,31 @@ export function ManageFacultyScreen({ navigation }: any) {
 
       if (photoUrl) payload.photo_url = photoUrl;
 
+      let dbError: { message: string } | null = null;
       if (isNewTeacher) {
-        const { error } = await supabase.from('faculty').insert(payload);
-        if (error) { toast({ type: 'error', title: t.common.error, message: error.message }); return; }
-        toast({ type: 'success', title: 'Teacher Added', message: `${name} added to directory` });
+        ({ error: dbError } = await supabase.from('faculty').insert(payload));
       } else if (target) {
-        const { error } = await supabase.from('faculty').update(payload).eq('id', target.id);
-        if (error) { toast({ type: 'error', title: t.common.error, message: error.message }); return; }
-        toast({ type: 'success', title: 'Changes Saved', message: `${name} updated` });
+        ({ error: dbError } = await supabase.from('faculty').update(payload).eq('id', target.id));
       }
 
+      if (dbError) {
+        if (uploadedPath) await deleteFile(BUCKETS.photos, uploadedPath).catch(() => {});
+        setFormError(dbError.message);
+        return;
+      }
+
+      const savedName = name.trim();
+      const added = isNewTeacher;
       setTarget(null);
+      toast({
+        type: 'success',
+        title: added ? 'Teacher Added' : 'Changes Saved',
+        message: added ? `${savedName} added to directory` : `${savedName} updated`,
+      });
       await load();
+    } catch (e: any) {
+      if (uploadedPath) await deleteFile(BUCKETS.photos, uploadedPath).catch(() => {});
+      setFormError(e?.message || 'Could not save faculty profile.');
     } finally {
       setSaving(false);
     }
@@ -480,11 +506,11 @@ export function ManageFacultyScreen({ navigation }: any) {
             try {
               const { error } = await supabase.from('faculty').delete().eq('id', f.id);
               if (error) {
-                toast({ type: 'error', title: 'Delete Failed', message: error.message });
+                setFormError(error.message);
                 return;
               }
-              toast({ type: 'success', title: 'Teacher Removed', message: `${f.name} deleted from directory` });
               setTarget(null);
+              toast({ type: 'success', title: 'Teacher Removed', message: `${f.name} deleted from directory` });
               await load();
             } finally {
               setSaving(false);
@@ -1492,6 +1518,15 @@ export function ManageFacultyScreen({ navigation }: any) {
                 <TactileSwitch value={onLeave} onValueChange={setOnLeave} />
               </View>
 
+              {formError ? (
+                <View style={[styles.formErrorBox, { backgroundColor: C.dangerBg, borderColor: C.danger }]}>
+                  <Feather name="alert-circle" size={16} color={C.danger} />
+                  <Text style={[styles.formErrorTxt, { color: C.danger, fontFamily: FontFamily.jakartaSemiBold }]}>
+                    {formError}
+                  </Text>
+                </View>
+              ) : null}
+
               {/* Save Button (58dp) */}
               <TouchableOpacity
                 style={[styles.saveBtn, { backgroundColor: C.brand, opacity: saving ? 0.6 : 1 }]}
@@ -1838,6 +1873,17 @@ const styles = StyleSheet.create({
     marginTop: 4,
   } as ViewStyle,
   toggleLbl: { fontSize: 14 } as TextStyle,
+  formErrorBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    marginTop: 14,
+  } as ViewStyle,
+  formErrorTxt: { flex: 1, fontSize: 13, lineHeight: 18 } as TextStyle,
   saveBtn: {
     height: Layout.controlHeight,
     borderRadius: 16,

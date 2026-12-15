@@ -23,6 +23,7 @@ import { Avatar } from '../../components/ui/Avatar';
 import { Icon } from '../../components/ui/Icon';
 import { SectorIcon } from '../../components/ui/SectorIcon';
 import { EditProfileModal } from '../../components/profile/EditProfileModal';
+import { parseSocialLinks } from '../../services/profileService';
 import { FontFamily, Layout, Accent } from '../../theme';
 import type { SectorKey } from '../../theme';
 import { supabase } from '../../lib/supabase';
@@ -476,23 +477,10 @@ export function ProfileScreen({ navigation }: any) {
   const [accomplishments, setAccomplishments] = useState<AccomplishmentItem[]>([]);
   const [addSheetOpen, setAddSheetOpen] = useState(false);
 
-  const socialLinks = useMemo(() => {
-    if (!profile?.expertise) return null;
-    try {
-      const parsed = JSON.parse(profile.expertise);
-      if (typeof parsed === 'object' && parsed !== null) {
-        return {
-          facebook: parsed.facebook || '',
-          instagram: parsed.instagram || '',
-          telegram: parsed.telegram || '',
-          linkedin: parsed.linkedin || '',
-        };
-      }
-    } catch {
-      return null;
-    }
-    return null;
-  }, [profile?.expertise]);
+  const socialLinks = useMemo(
+    () => parseSocialLinks(profile?.social_links),
+    [profile?.social_links],
+  );
 
   const isStudent = role === 'student';
 

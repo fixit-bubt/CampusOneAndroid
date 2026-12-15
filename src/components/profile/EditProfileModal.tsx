@@ -25,7 +25,9 @@ import { TactileSwitch } from '../ui/TactileSwitch';
 import { SegmentedTabs, type TabItem } from '../ui/SegmentedTabs';
 import { FontFamily, Layout } from '../../theme';
 import { supabase } from '../../lib/supabase';
-import { uploadPhoto } from '../../utils/storage';
+import { BUCKETS } from '../../constants/app';
+import { uploadPhoto, deleteFile } from '../../utils/storage';
+import { parseSocialLinks, extractOwnedAvatarPath } from '../../services/profileService';
 import type { Profile } from '../../types/database';
 import type { TablesUpdate } from '../../types/supabase';
 import type { User } from '@supabase/supabase-js';
@@ -164,6 +166,8 @@ export function EditProfileModal({
   const [allowDms, setAllowDms] = useState(true);
 
   const [pickedAvatar, setPickedAvatar] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState('');
+  const wasVisibleRef = useRef(false);
 
   const isStudent = (profile?.role ?? 'student') === 'student';
   const editTabs: TabItem<EditTab>[] = React.useMemo(() => isStudent ? EDIT_TABS : [
@@ -173,7 +177,12 @@ export function EditProfileModal({
   ], [isStudent]);
 
   useEffect(() => {
-    if (visible && profile) {
+    if (!visible) {
+      wasVisibleRef.current = false;
+      return;
+    }
+    if (profile && !wasVisibleRef.current) {
+      wasVisibleRef.current = true;
       setFullName(profile.full_name ?? '');
       setDepartment(profile.department ?? '');
       setStudentId(profile.student_id ?? '');
@@ -186,46 +195,28 @@ export function EditProfileModal({
       setAddress(profile.address ?? '');
       setDirVisible(profile.directory_visible ?? true);
       setShowWhatsapp(profile.show_whatsapp ?? false);
-      setAllowDms((profile as any).allow_dms ?? true);
+      setAllowDms(profile.allow_dms ?? true);
 
-      // Parse social links and privacy options from expertise json
-      if (profile.expertise) {
-        try {
-          const parsed = JSON.parse(profile.expertise);
-          if (typeof parsed === 'object' && parsed !== null) {
-            setFacebook(parsed.facebook || '');
-            setInstagram(parsed.instagram || '');
-            setTelegram(parsed.telegram || '');
-            setLinkedin(parsed.linkedin || '');
-            setShowPhone(parsed.show_phone ?? true);
-            setShowSocials(parsed.show_socials ?? true);
-          }
-        } catch {
-          // If plain text was stored
-        }
-      } else {
-        setFacebook('');
-        setInstagram('');
-        setTelegram('');
-        setLinkedin('');
-        setShowPhone(true);
-        setShowSocials(true);
-      }
+      const socials = parseSocialLinks(profile.social_links);
+      setFacebook(socials.facebook);
+      setInstagram(socials.instagram);
+      setTelegram(socials.telegram);
+      setLinkedin(socials.linkedin);
+      setShowPhone(socials.show_phone);
+      setShowSocials(socials.show_socials);
 
       setPickedAvatar(null);
+      setSaveError('');
       setActiveTab('academic');
       setActivePicker(null);
     }
   }, [visible, profile]);
 
   async function handlePickAvatar() {
+    setSaveError('');
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      toast({
-        type: 'info',
-        title: t.mainx.permissionRequired ?? 'Permission Required',
-        message: t.mainx.mediaPermissionBody ?? 'Allow photo library access to change your profile picture.',
-      });
+      setSaveError(t.mainx.mediaPermissionBody ?? 'Allow photo library access to change your profile picture.');
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -242,21 +233,25 @@ export function EditProfileModal({
   async function handleSave() {
     if (!user || savingRef.current) return;
     if (!fullName.trim()) {
-      toast({ type: 'error', title: t.common.error ?? 'Error', message: 'Full name is required.' });
+      setSaveError('Full name is required.');
       return;
     }
+    setSaveError('');
     savingRef.current = true;
     setSaving(true);
 
+    let uploadedPath: string | null = null;
     try {
-      const socialAndPrivacyPayload = JSON.stringify({
-        facebook: facebook.trim(),
-        instagram: instagram.trim(),
-        telegram: telegram.trim(),
-        linkedin: linkedin.trim(),
-        show_phone: showPhone,
-        show_socials: showSocials,
-      });
+      let uploadedUrl: string | undefined;
+      if (pickedAvatar) {
+        const up = await uploadPhoto(pickedAvatar, 'avatars', user.id);
+        if (!up.success) {
+          setSaveError(up.error || 'Could not upload profile photo. Please try again.');
+          return;
+        }
+        uploadedUrl = up.url;
+        uploadedPath = up.path;
+      }
 
       const payload: TablesUpdate<'profiles'> = {
         full_name: fullName.trim(),
@@ -265,11 +260,19 @@ export function EditProfileModal({
         phone: phone.trim(),
         address: address.trim(),
         allow_dms: allowDms,
+        social_links: {
+          facebook: facebook.trim(),
+          instagram: instagram.trim(),
+          telegram: telegram.trim(),
+          linkedin: linkedin.trim(),
+          show_phone: showPhone,
+          show_socials: showSocials,
+        },
         updated_at: new Date().toISOString(),
+        ...(uploadedUrl ? { avatar_url: uploadedUrl } : {}),
       };
 
       if (isStudent) {
-        payload.expertise = socialAndPrivacyPayload;
         payload.student_id = studentId.trim();
         payload.program = program.trim();
         payload.intake = intake.trim();
@@ -279,30 +282,35 @@ export function EditProfileModal({
         payload.show_whatsapp = showWhatsapp;
       }
 
-      const { error } = await supabase.from('profiles').update(payload).eq('id', user.id);
-      if (error) {
-        toast({ type: 'error', title: t.common.error ?? 'Error', message: error.message });
+      const { data: updated, error } = await supabase
+        .from('profiles')
+        .update(payload)
+        .eq('id', user.id)
+        .select('id');
+
+      if (error || !updated?.length) {
+        if (uploadedPath) {
+          await deleteFile(BUCKETS.photos, uploadedPath).catch(() => {});
+        }
+        setSaveError(error?.message || 'Could not save profile changes. Please try again.');
         return;
       }
 
-      if (pickedAvatar) {
-        const up = await uploadPhoto(pickedAvatar, 'avatars', user.id);
-        if (up.success) {
-          await supabase.from('profiles').update({ avatar_url: up.url }).eq('id', user.id);
-        } else {
-          toast({
-            type: 'info',
-            title: 'Saved',
-            message: 'Profile updated, but photo upload failed. You can retry anytime.',
-          });
+      if (uploadedPath) {
+        const oldPath = extractOwnedAvatarPath(profile?.avatar_url, user.id);
+        if (oldPath && oldPath !== uploadedPath) {
+          deleteFile(BUCKETS.photos, oldPath).catch(() => {});
         }
       }
 
       await onSaved();
-      toast({ type: 'success', title: t.common.done ?? 'Saved', message: 'Profile updated successfully.' });
       onClose();
+      toast({ type: 'success', title: t.common.done ?? 'Saved', message: 'Profile updated successfully.' });
     } catch (err: any) {
-      toast({ type: 'error', title: t.common.error ?? 'Error', message: err?.message || 'Failed to update profile.' });
+      if (uploadedPath) {
+        await deleteFile(BUCKETS.photos, uploadedPath).catch(() => {});
+      }
+      setSaveError(err?.message || 'Failed to update profile.');
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -372,7 +380,7 @@ export function EditProfileModal({
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.formScroll}
           >
-            {/* ═══════════ TAB 1: ACADEMIC ═══════════ */}
+            {/* Academic tab */}
             {(activeTab === 'academic' || paneReady) && (
               <View style={activeTab === 'academic' ? undefined : { display: 'none' }}>
                 {/* Photo & Avatar Picker Row */}
@@ -612,7 +620,7 @@ export function EditProfileModal({
               </View>
             )}
 
-            {/* ═══════════ TAB 2: CONTACT ═══════════ */}
+            {/* Contact tab */}
             {(activeTab === 'contact' || paneReady) && (
               <View style={activeTab === 'contact' ? undefined : { display: 'none' }}>
                 {/* Contact Phone (58dp) */}
@@ -728,7 +736,7 @@ export function EditProfileModal({
               </View>
             )}
 
-            {/* ═══════════ TAB 3: PRIVACY ═══════════ */}
+            {/* Privacy tab */}
             {(activeTab === 'privacy' || paneReady) && (
               <View style={[{ gap: 10, marginTop: 4 }, activeTab === 'privacy' ? null : { display: 'none' }]}>
                 {/* 1. Student Directory (58dp) */}
@@ -792,7 +800,16 @@ export function EditProfileModal({
           </ScrollView>
         </KeyboardAvoidingView>
 
-        {/* Fixed Bottom Action Row: 2 Same-Size Buttons in 1 Bar */}
+        {saveError ? (
+          <View style={[styles.errorBanner, { backgroundColor: C.dangerBg, borderTopColor: C.danger }]}>
+            <Feather name="alert-circle" size={16} color={C.danger} />
+            <Text style={[styles.errorBannerTxt, { color: C.danger, fontFamily: FontFamily.jakartaSemiBold }]}>
+              {saveError}
+            </Text>
+          </View>
+        ) : null}
+
+        {/* Fixed bottom action row */}
         <View
           style={[
             styles.bottomBar,
@@ -833,7 +850,7 @@ export function EditProfileModal({
           </TouchableOpacity>
         </View>
 
-        {/* ── DROPDOWN SELECTION MODAL OVERLAY (Big 32dp Icons, No Boxes, No Red, No Subtext) ── */}
+        {/* Dropdown selection modal overlay */}
         {activePicker !== null && (
           <View style={styles.pickerOverlay}>
             <TouchableOpacity
@@ -1220,6 +1237,19 @@ const styles = StyleSheet.create({
     fontSize: 14,
   } as TextStyle,
 
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: Layout.screenPadding,
+    paddingVertical: 10,
+    borderTopWidth: 1,
+  } as ViewStyle,
+  errorBannerTxt: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 18,
+  } as TextStyle,
   bottomBar: {
     paddingHorizontal: Layout.screenPadding,
     paddingTop: 12,

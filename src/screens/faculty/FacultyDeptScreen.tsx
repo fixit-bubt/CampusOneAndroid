@@ -82,7 +82,7 @@ export function FacultyDeptScreen({ route, navigation }: any) {
       }
       let loadedRoster: FacultyMember[] = [];
       if (facRes.data) {
-        loadedRoster = sortFaculty(facRes.data as FacultyMember[]);
+        loadedRoster = sortFaculty(facRes.data as unknown as FacultyMember[]);
         setRoster(loadedRoster);
       }
       const loadedSaved = savedRes.data ? savedRes.data.map((s: any) => s.faculty_id) : [];

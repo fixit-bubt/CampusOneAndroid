@@ -4725,3 +4725,24 @@ A friend shared a physical BUBT notice (Supplementary Mid-Term revised to 16 Nov
 - Jest test suite: 17 suites, 138 tests passing.
 - Local Android release build compiled and verified on physical USB device (`8734b5da`).
 
+
+---
+
+### 127. Profile Photo Save Fix, `social_links` Column & Modal Upload Error Visibility (Dec 15, 2026)
+
+#### 127.1 Root Cause & Fix
+- **Database Migration (`supabase/migrations/20261215084621_profile_social_links_and_storage_upsert.sql`, applied live on `xhgpxvyqrufbbuivttmi`):**
+  - Added dedicated `social_links jsonb not null default '{}'::jsonb` column on `public.profiles` with `profiles_social_links_object_check` (`jsonb_typeof(social_links) = 'object' AND octet_length(social_links::text) <= 2048`), keeping `profiles.expertise` strictly for staff maintenance trades (`profiles_expertise_check`).
+  - Added `"job-circulars: poster update"` RLS policy on `storage.objects` so all mobile upload buckets using `upsert: true` have the full `SELECT + INSERT + UPDATE` policy set.
+  - Regenerated `src/types/supabase.ts` from live Supabase schema.
+- **Profile Save & Avatar Upload (`src/services/profileService.ts`, `src/components/profile/EditProfileModal.tsx`, `src/screens/main/ProfileScreen.tsx`):**
+  - Replaced JSON-in-`expertise` hack with `profiles.social_links` parsed via shared `parseSocialLinks()` helper.
+  - Fixed `EditProfileModal.handleSave()` to upload the avatar before updating `profiles`, save `avatar_url` atomically in one `.update().select('id')` call, clean up orphaned uploads on DB failure, delete replaced owned Supabase avatars via `extractOwnedAvatarPath()`, prevent mid-edit form resets (`wasVisibleRef`), and close the modal before firing the success toast.
+  - Added inline error banner above the modal action bar so errors are never hidden behind Android native `<Modal>` windows.
+- **Modal Upload Error Visibility & Orphan Cleanup (`src/screens/dashboard/ManageFacultyScreen.tsx`, `src/screens/jobs/JobDetailScreen.tsx`):**
+  - Replaced modal-hidden error toasts with visible inline error banners in both the Add/Edit Faculty modal and the Job Apply modal, and added best-effort Storage cleanup if DB save fails after file upload.
+
+#### 127.2 Verification
+- Live Postgres rollback check verified valid `social_links` updates succeed and non-object JSON is rejected by `profiles_social_links_object_check`; Supabase security advisor reported 0 new warnings.
+- `npx tsc --noEmit` passed with 0 errors.
+- Jest test suite: 18 suites, 143 tests passing (added `src/services/__tests__/profileService.test.ts`).

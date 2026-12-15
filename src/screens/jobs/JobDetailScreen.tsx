@@ -24,7 +24,8 @@ import { useT } from '../../i18n';
 import { useToast } from '../../components/ui/Toast';
 import { openUrl } from '../../utils/link';
 import { formatFileSize } from '../../utils/format';
-import { MAX_FILE_SIZE_MB, JOB_TYPES } from '../../constants/app';
+import { MAX_FILE_SIZE_MB, JOB_TYPES, BUCKETS } from '../../constants/app';
+import { deleteFile } from '../../utils/storage';
 import {
   computeJobStatus,
   daysRemainingLabel,
@@ -113,6 +114,7 @@ export function JobDetailScreen({ route, navigation }: any) {
   const [applicantPhone, setApplicantPhone] = useState('');
   const [applicantResume, setApplicantResume] = useState<{ uri: string; name: string; size?: number; url?: string } | null>(null);
   const [applying, setApplying] = useState(false);
+  const [applyError, setApplyError] = useState('');
   const [jobApplications, setJobApplications] = useState<JobApplication[]>([]);
   const [viewApplicantsOpen, setViewApplicantsOpen] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
@@ -273,6 +275,7 @@ export function JobDetailScreen({ route, navigation }: any) {
   }
 
   async function handlePickResume() {
+    setApplyError('');
     try {
       const res = await DocumentPicker.getDocumentAsync({
         type: 'application/pdf',
@@ -281,20 +284,21 @@ export function JobDetailScreen({ route, navigation }: any) {
       if (res.canceled || !res.assets || res.assets.length === 0) return;
       const asset = res.assets[0];
       if ((asset.size ?? 0) > MAX_FILE_SIZE_MB * 1024 * 1024) {
-        toast({ type: 'error', title: t.common.error, message: `Resume exceeds ${MAX_FILE_SIZE_MB}MB limit.` });
+        setApplyError(`Resume exceeds ${MAX_FILE_SIZE_MB}MB limit.`);
         return;
       }
       setApplicantResume({ uri: asset.uri, name: asset.name, size: asset.size });
     } catch {
-      toast({ type: 'error', title: t.common.error, message: 'Could not select document.' });
+      setApplyError('Could not select document.');
     }
   }
 
   async function handleApply() {
     if (!user || !job || applying) return;
+    setApplyError('');
     setApplying(true);
+    let uploadedResumeUrl: string | null = null;
     try {
-      let uploadedResumeUrl: string | null = null;
       if (applicantResume && applicantResume.uri) {
         const uploadRes = await uploadJobResume(user.id, applicantResume.uri, applicantResume.name);
         if (!uploadRes.success || !uploadRes.url) {
@@ -314,7 +318,10 @@ export function JobDetailScreen({ route, navigation }: any) {
       });
 
       if (!res.success) {
-        toast({ type: 'error', title: t.common.error, message: res.error });
+        if (uploadedResumeUrl) {
+          await deleteFile(BUCKETS.jobResumes, uploadedResumeUrl).catch(() => {});
+        }
+        setApplyError(res.error || 'Failed to submit application.');
         return;
       }
 
@@ -324,7 +331,10 @@ export function JobDetailScreen({ route, navigation }: any) {
       setApplicantResume(null);
       toast({ type: 'success', title: t.jobs2?.applicationSubmitted ?? 'Application Submitted!', message: 'The recruiter has been notified.' });
     } catch (e: any) {
-      toast({ type: 'error', title: t.common.error, message: e?.message ?? 'Failed to apply' });
+      if (uploadedResumeUrl) {
+        await deleteFile(BUCKETS.jobResumes, uploadedResumeUrl).catch(() => {});
+      }
+      setApplyError(e?.message ?? 'Failed to apply.');
     } finally {
       setApplying(false);
     }
@@ -687,6 +697,7 @@ export function JobDetailScreen({ route, navigation }: any) {
                     pdfViewer.open(job.apply_file_url, job.title, 'Job Circular');
                   } else {
                     setApplicantPhone((profile as any)?.whatsapp || '');
+                    setApplyError('');
                     setApplyModalOpen(true);
                   }
                 }}
@@ -830,7 +841,7 @@ export function JobDetailScreen({ route, navigation }: any) {
 
               {/* Applicant Summary */}
               <View style={[styles.applicantSummaryCard, { backgroundColor: C.surface2, borderColor: C.border }]}>
-                <Avatar name={profile?.full_name || 'BUBT'} size="sm" />
+                <Avatar uri={profile?.avatar_url} name={profile?.full_name || 'BUBT'} size="sm" />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={[styles.applicantName, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
                     {profile?.full_name || 'BUBT Student'}
@@ -901,6 +912,15 @@ export function JobDetailScreen({ route, navigation }: any) {
                 multiline
                 textAlignVertical="top"
               />
+
+              {applyError ? (
+                <View style={[styles.applyErrorBox, { backgroundColor: C.dangerBg, borderColor: C.danger }]}>
+                  <Feather name="alert-circle" size={16} color={C.danger} />
+                  <Text style={[styles.applyErrorTxt, { color: C.danger, fontFamily: FontFamily.jakartaSemiBold }]}>
+                    {applyError}
+                  </Text>
+                </View>
+              ) : null}
 
               {/* Submit Application Button */}
               <TouchableOpacity
@@ -1215,6 +1235,17 @@ const styles = StyleSheet.create({
   removedBanner: { alignItems: 'center', padding: 14, borderRadius: 14, marginTop: 18 } as ViewStyle,
   removedText: { fontSize: 13.5 } as any,
 
+  applyErrorBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    marginTop: 12,
+  } as ViewStyle,
+  applyErrorTxt: { flex: 1, fontSize: 13, lineHeight: 18 } as any,
   actionBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, height: 58, borderRadius: 16, marginTop: 18 } as ViewStyle,
   actionTxt: { fontSize: 15 } as any,
 

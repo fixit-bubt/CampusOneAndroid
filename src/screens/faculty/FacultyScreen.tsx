@@ -150,8 +150,9 @@ export function FacultyScreen({ navigation }: any) {
         setCache(CacheKeys.FACULTY_DEPTS, deptRes.data as Department[]);
       }
       if (facRes.data) {
-        setFaculty(facRes.data as FacultyMember[]);
-        setCache(CacheKeys.FACULTY_LIST, facRes.data as FacultyMember[]);
+        const loaded = facRes.data as unknown as FacultyMember[];
+        setFaculty(loaded);
+        setCache(CacheKeys.FACULTY_LIST, loaded);
       }
       if (savedRes.data) {
         const ids = savedRes.data.map((s: any) => s.faculty_id);
