@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import {
-  View, Text, TouchableOpacity, TextInput, ScrollView,
-  StyleSheet, ActivityIndicator, KeyboardAvoidingView, Animated,
+  View, Text, TouchableOpacity, TextInput,
+  StyleSheet, ActivityIndicator, Animated,
   type ViewStyle, type TextStyle,
 } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from '../../components/layout/SafeAreaView';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../../hooks/useTheme';
@@ -149,13 +150,14 @@ export function DonorRegisterScreen({ navigation }: any) {
           <ActivityIndicator size="small" color={C.brand} />
         </View>
       ) : (
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-          <ScrollView
-            contentContainerStyle={[styles.scroll, { paddingHorizontal: Layout.screenPadding }]}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
-          >
+        <KeyboardAwareScrollView
+          style={{ flex: 1 }}
+          bottomOffset={24}
+          contentContainerStyle={[styles.scroll, { paddingHorizontal: Layout.screenPadding }]}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+        >
         {isRegistered ? (
           <View style={[styles.lockedCard, { backgroundColor: C.surface, borderColor: C.border }]}>
             <View style={[styles.lockedBadge, { backgroundColor: SectorColors.blood + '20' }]}>
@@ -348,8 +350,7 @@ export function DonorRegisterScreen({ navigation }: any) {
         </TouchableOpacity>
 
           <View style={{ height: 30 }} />
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardAwareScrollView>
       )}
       <AreaPickerModal
         visible={areaModalVisible}

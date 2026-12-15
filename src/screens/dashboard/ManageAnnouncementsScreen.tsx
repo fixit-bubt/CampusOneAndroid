@@ -10,7 +10,6 @@ import {
   Alert,
   RefreshControl,
   Modal,
-  KeyboardAvoidingView,
   Platform,
   BackHandler,
   type ViewStyle,
@@ -532,10 +531,7 @@ export function ManageAnnouncementsScreen({ navigation }: any) {
         animationType="slide"
         onRequestClose={() => setFilterPickerVisible(false)}
       >
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.modalOverlay}
-        >
+        <View style={styles.modalOverlay}>
           <TouchableOpacity
             style={styles.modalBackdrop}
             activeOpacity={1}
@@ -612,7 +608,7 @@ export function ManageAnnouncementsScreen({ navigation }: any) {
               );
             })}
           </View>
-        </KeyboardAvoidingView>
+        </View>
       </Modal>
     </SafeAreaView>
   );

@@ -12,6 +12,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from '../../components/layout/SafeAreaView';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { WebView, type WebViewNavigation } from 'react-native-webview';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../../hooks/useTheme';
@@ -140,7 +141,7 @@ export function AnnexPortalScreen({ navigation }: any) {
           </TouchableOpacity>
         </View>
       ) : (
-        <View style={{ flex: 1 }}>
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" automaticOffset>
           <WebView
             ref={webRef}
             source={{ uri: ANNEX_URL }}
@@ -170,7 +171,7 @@ export function AnnexPortalScreen({ navigation }: any) {
               <ActivityIndicator color={C.brand} size="large" />
             </View>
           )}
-        </View>
+        </KeyboardAvoidingView>
       )}
     </SafeAreaView>
   );

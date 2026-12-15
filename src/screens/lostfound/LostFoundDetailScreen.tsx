@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
-  View, Text, TouchableOpacity, ScrollView, StyleSheet, Image,
-  TextInput, ActivityIndicator, Alert, KeyboardAvoidingView, Modal, RefreshControl,
+  View, Text, TouchableOpacity, StyleSheet, Image,
+  TextInput, ActivityIndicator, Alert, Modal, RefreshControl,
   type ViewStyle, type TextStyle,
 } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
 import { SafeAreaView } from '../../components/layout/SafeAreaView';
 import { Feather } from '@expo/vector-icons';
@@ -461,14 +462,15 @@ export function LostFoundDetailScreen({ route, navigation }: any) {
         visible={isOffline}
         message="Showing cached item details. Connect to the internet to submit claims or manage item."
       />
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-        <ScrollView
-          contentContainerStyle={[styles.content, { paddingHorizontal: Layout.screenPadding }]}
-          showsVerticalScrollIndicator={false}
-          keyboardDismissMode="on-drag"
-          keyboardShouldPersistTaps="handled"
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={SectorColors.lostfound} />}
-        >
+      <KeyboardAwareScrollView
+        style={{ flex: 1 }}
+        bottomOffset={24}
+        contentContainerStyle={[styles.content, { paddingHorizontal: Layout.screenPadding }]}
+        showsVerticalScrollIndicator={false}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={SectorColors.lostfound} />}
+      >
         {/* Large category thumb / photo */}
         <TouchableOpacity
           style={[styles.thumbLg, { backgroundColor: bg }]}
@@ -926,8 +928,7 @@ export function LostFoundDetailScreen({ route, navigation }: any) {
         )}
 
         <View style={{ height: 26 }} />
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
       {contact && (
         <ContactSheet
           visible={contactSheetOpen}

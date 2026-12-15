@@ -16,6 +16,7 @@ import {
   type TextStyle,
 } from 'react-native';
 import { SafeAreaView } from '../../components/layout/SafeAreaView';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { Feather } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from '../../hooks/useTheme';
@@ -461,9 +462,13 @@ export function ToolImagesScreen({ navigation }: any) {
     <SafeAreaView style={[styles.safe, { backgroundColor: C.bg }]}>
       {host}
       <SubBar title={t.pdfmaker.tools.imagesTitle} onBack={() => navigation.goBack()} />
-      <ScrollView
+      <KeyboardAwareScrollView
+        style={{ flex: 1 }}
+        bottomOffset={24}
         contentContainerStyle={[styles.scroll, { paddingHorizontal: Layout.screenPadding }]}
         showsVerticalScrollIndicator={false}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
       >
         {items.length === 0 ? (
           <>
@@ -878,7 +883,7 @@ export function ToolImagesScreen({ navigation }: any) {
           </>
         )}
         <View style={{ height: 24 }} />
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
       {/* Full-Screen Interactive Page Studio Modal */}
       <PageStudioModal

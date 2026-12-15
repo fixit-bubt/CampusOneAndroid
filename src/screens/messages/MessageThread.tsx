@@ -4,9 +4,10 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, FlatList, Modal, Alert,
-  KeyboardAvoidingView, Platform, ActivityIndicator, StyleSheet,
+  Platform, ActivityIndicator, StyleSheet,
   type ViewStyle, type TextStyle,
 } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from '../../components/layout/SafeAreaView';
 import { Feather } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
@@ -440,7 +441,8 @@ export function MessageThread({ route, navigation }: any) {
       ) : (
         <KeyboardAvoidingView
           style={{ flex: 1 }}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior="padding"
+          automaticOffset
         >
           {rendered.length === 0 ? (
             <View style={styles.center}>
@@ -538,7 +540,7 @@ export function MessageThread({ route, navigation }: any) {
 
       {/* Edit modal */}
       <Modal visible={!!editTarget} transparent animationType="fade" onRequestClose={() => setEditTarget(null)}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.editOverlay}>
+        <KeyboardAvoidingView behavior="padding" style={styles.editOverlay}>
           <View style={[styles.editCard, { backgroundColor: C.surface }]}>
             <Text style={[styles.editTitle, { color: C.text, fontFamily: FontFamily.jakartaExtraBold }]}>
               {t.messages.editTitle}

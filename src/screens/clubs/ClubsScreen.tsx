@@ -1,7 +1,7 @@
 import { useState, useCallback, useMemo } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet,
-  Modal, RefreshControl, ActivityIndicator, KeyboardAvoidingView,
+  Modal, RefreshControl, ActivityIndicator,
   type ViewStyle, type TextStyle,
 } from 'react-native';
 
@@ -343,7 +343,7 @@ export function ClubsScreen({ navigation }: any) {
         animationType="slide"
         onRequestClose={() => setFilterModalVisible(false)}
       >
-        <KeyboardAvoidingView style={styles.overlay} behavior="padding">
+        <View style={styles.overlay}>
           <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={() => setFilterModalVisible(false)} />
           <View style={[styles.sheet, { backgroundColor: C.surface }]}>
             <View style={styles.sheetHandle} />
@@ -395,7 +395,7 @@ export function ClubsScreen({ navigation }: any) {
               })}
             </View>
           </View>
-        </KeyboardAvoidingView>
+        </View>
       </Modal>
     </SafeAreaView>
   );

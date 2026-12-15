@@ -1,6 +1,7 @@
 import 'react-native-url-polyfill/auto';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { AppProvider, useApp } from './src/store/appStore';
 import { AuthProvider } from './src/store/authStore';
 import { MessagesProvider } from './src/store/messagesStore';
@@ -18,16 +19,18 @@ function ThemedStatusBar() {
 export default function App() {
   return (
     <SafeAreaProvider initialMetrics={initialWindowMetrics}>
-      <AppProvider>
-        <AuthProvider>
-          <MessagesProvider>
-            <ToastProvider>
-              <ThemedStatusBar />
-              <RootNavigator />
-            </ToastProvider>
-          </MessagesProvider>
-        </AuthProvider>
-      </AppProvider>
+      <KeyboardProvider>
+        <AppProvider>
+          <AuthProvider>
+            <MessagesProvider>
+              <ToastProvider>
+                <ThemedStatusBar />
+                <RootNavigator />
+              </ToastProvider>
+            </MessagesProvider>
+          </AuthProvider>
+        </AppProvider>
+      </KeyboardProvider>
     </SafeAreaProvider>
   );
 }

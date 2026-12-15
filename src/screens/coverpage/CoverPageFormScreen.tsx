@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   View, Text, TouchableOpacity, ScrollView, StyleSheet, Alert,
-  TextInput, KeyboardAvoidingView, ActivityIndicator,
-  Modal, FlatList, Image, Platform, BackHandler,
+  TextInput, ActivityIndicator,
+  Modal, FlatList, Image, BackHandler,
   type ViewStyle, type TextStyle,
 } from 'react-native';
+import { KeyboardAvoidingView, KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from '../../components/layout/SafeAreaView';
 import { Feather } from '@expo/vector-icons';
 import * as Print from 'expo-print';
@@ -730,13 +731,14 @@ export function CoverPageFormScreen({ navigation }: any) {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: C.bg }]}>
       <SubBar title={t.coverpage2?.title ?? 'Cover Page Generator'} onBack={() => navigation.goBack()} />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView
-          contentContainerStyle={[styles.scroll, { paddingHorizontal: Layout.screenPadding, paddingBottom: 100 }]}
-          showsVerticalScrollIndicator={false}
-          keyboardDismissMode="on-drag"
-          keyboardShouldPersistTaps="handled"
-        >
+      <KeyboardAwareScrollView
+        style={{ flex: 1 }}
+        bottomOffset={24}
+        contentContainerStyle={[styles.scroll, { paddingHorizontal: Layout.screenPadding, paddingBottom: 100 }]}
+        showsVerticalScrollIndicator={false}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
+      >
 
           {/* Section: Document Type */}
           <View style={styles.sectionHeader}>
@@ -1308,8 +1310,7 @@ export function CoverPageFormScreen({ navigation }: any) {
           )}
 
           <View style={{ height: 40 }} />
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
 
       {/* Document Type Picker Sheet (Each item is a 72-size bar) */}
       <BottomSheet visible={docTypeModal} onClose={() => setDocTypeModal(false)} title="Select Document Type" C={C}>
@@ -1681,7 +1682,7 @@ function BottomSheet({
     >
       <KeyboardAvoidingView
         style={styles.overlay}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
       >
         <TouchableOpacity
           style={styles.backdrop}

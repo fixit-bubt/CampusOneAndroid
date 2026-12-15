@@ -10,6 +10,7 @@ import {
   ScrollView,
   type ViewStyle,
 } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../../hooks/useTheme';
 import { FontFamily, Layout } from '../../theme';
@@ -64,7 +65,7 @@ export function ModerationReasonModal({
       animationType="fade"
       onRequestClose={loading ? undefined : onClose}
     >
-      <View style={styles.overlay}>
+      <KeyboardAvoidingView style={styles.overlay} behavior="padding">
         <View style={[styles.container, { backgroundColor: C.surface, borderColor: C.border }]}>
           {/* Header */}
           <View style={[styles.headerRow, { borderBottomColor: C.border }]}>
@@ -86,7 +87,7 @@ export function ModerationReasonModal({
             </TouchableOpacity>
           </View>
 
-          <ScrollView style={styles.contentScroll} showsVerticalScrollIndicator={false}>
+          <ScrollView style={styles.contentScroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
             <Text style={[styles.sectionHeading, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]}>
               {t.market2.takeDownPrompt ?? 'Select reason for taking down this listing. The seller will be notified.'}
             </Text>
@@ -172,7 +173,7 @@ export function ModerationReasonModal({
             </TouchableOpacity>
           </View>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

@@ -7,9 +7,10 @@ import { indexKey, listGap } from '../../components/ui/listHelpers';
 import { useState, useCallback, useMemo, memo } from 'react';
 import {
   View, Text, TouchableOpacity, FlatList, StyleSheet,
-  RefreshControl, ActivityIndicator, Modal, TextInput, KeyboardAvoidingView,
+  RefreshControl, ActivityIndicator, Modal, TextInput,
   Alert, Platform, type ViewStyle, type TextStyle,
 } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
 import { SafeAreaView } from '../../components/layout/SafeAreaView';
 import { Feather } from '@expo/vector-icons';

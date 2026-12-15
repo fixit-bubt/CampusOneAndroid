@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
-import { View, Text, TouchableOpacity, TextInput, ScrollView, KeyboardAvoidingView, StyleSheet, Modal, type ViewStyle, type TextStyle } from 'react-native';
+import { View, Text, TouchableOpacity, TextInput, ScrollView, StyleSheet, Modal, type ViewStyle, type TextStyle } from 'react-native';
+import { KeyboardAvoidingView, KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SafeAreaView } from '../../components/layout/SafeAreaView';
 import { Feather } from '@expo/vector-icons';
@@ -306,13 +307,14 @@ export function RidePostScreen({ route, navigation }: any) {
         onBack={() => navigation.goBack()}
       />
 
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView
-          contentContainerStyle={[styles.scroll, { paddingHorizontal: Layout.screenPadding }]}
-          showsVerticalScrollIndicator={false}
-          keyboardDismissMode="on-drag"
-          keyboardShouldPersistTaps="handled"
-        >
+      <KeyboardAwareScrollView
+        style={{ flex: 1 }}
+        bottomOffset={24}
+        contentContainerStyle={[styles.scroll, { paddingHorizontal: Layout.screenPadding }]}
+        showsVerticalScrollIndicator={false}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
+      >
           {/* Post Type Segmented Tab Switcher */}
           <SegmentedTabs<'offer' | 'request'>
             tabs={POST_TYPE_TABS}
@@ -722,8 +724,7 @@ export function RidePostScreen({ route, navigation }: any) {
             </Text>
           </TouchableOpacity>
           <View style={{ height: 28 }} />
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
 
       {/* 1. Commute Areas & Map Picker Bottom Sheet Modal (Full Parity with Blood Donation) */}
       <CommuteAreaPickerModal
@@ -756,23 +757,22 @@ export function RidePostScreen({ route, navigation }: any) {
         animationType="slide"
         onRequestClose={() => setTimeModalVisible(false)}
       >
-        <View style={styles.modalOverlay}>
+        <KeyboardAvoidingView behavior="padding" style={styles.modalOverlay}>
           <TouchableOpacity
             style={styles.modalBackdrop}
             activeOpacity={1}
             onPress={() => setTimeModalVisible(false)}
           />
-          <KeyboardAvoidingView behavior="padding" style={{ width: '100%', justifyContent: 'flex-end' }}>
-            <View
-              style={[
-                styles.modalSheet,
-                {
-                  backgroundColor: C.surface,
-                  borderColor: C.border,
-                  paddingBottom: Math.max(insets.bottom, 20),
-                },
-              ]}
-            >
+          <View
+            style={[
+              styles.modalSheet,
+              {
+                backgroundColor: C.surface,
+                borderColor: C.border,
+                paddingBottom: Math.max(insets.bottom, 20),
+              },
+            ]}
+          >
               <View style={[styles.modalHandle, { backgroundColor: C.border }]} />
 
               <View style={styles.modalHeader}>
@@ -900,8 +900,7 @@ export function RidePostScreen({ route, navigation }: any) {
                 ))}
               </ScrollView>
             </View>
-          </KeyboardAvoidingView>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* 3. Interactive MapLibre Vector Map & GPS Picker Modal */}

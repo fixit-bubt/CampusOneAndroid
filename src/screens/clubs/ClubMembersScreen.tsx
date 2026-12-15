@@ -11,7 +11,6 @@ import {
   StyleSheet,
   Modal,
   Alert,
-  KeyboardAvoidingView,
   type ViewStyle,
   type TextStyle,
 } from 'react-native';
@@ -260,7 +259,7 @@ export function ClubMembersScreen({ route, navigation }: any) {
 
       {/* Role Picker Sheet (Universal 58dp Option Bars) */}
       <Modal visible={!!roleTarget} transparent animationType="slide" onRequestClose={() => setRoleTarget(null)}>
-        <KeyboardAvoidingView style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.5)' }} behavior="padding">
+        <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.5)' }}>
           <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={() => setRoleTarget(null)} />
           <View style={[styles.sheet, { backgroundColor: C.surface }]}>
             <View style={styles.sheetHandle} />
@@ -306,7 +305,7 @@ export function ClubMembersScreen({ route, navigation }: any) {
               })}
             </View>
           </View>
-        </KeyboardAvoidingView>
+        </View>
       </Modal>
     </SafeAreaView>
   );

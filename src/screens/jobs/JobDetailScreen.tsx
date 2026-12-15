@@ -2,9 +2,10 @@ import { usePdfViewer } from '../../components/pdf/usePdfViewer';
 import { useState, useCallback, useEffect } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, TextInput, StyleSheet,
-  ActivityIndicator, Modal, Alert, KeyboardAvoidingView, Share,
+  ActivityIndicator, Modal, Alert, Share,
   type ViewStyle,
 } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from '../../components/layout/SafeAreaView';
 
 import * as DocumentPicker from 'expo-document-picker';

@@ -8,7 +8,6 @@ import {
   StyleSheet,
   ActivityIndicator,
   Modal,
-  KeyboardAvoidingView,
   type ViewStyle,
   type TextStyle,
 } from 'react-native';
@@ -303,7 +302,7 @@ export function ClubAddMemberScreen({ route, navigation }: any) {
         animationType="slide"
         onRequestClose={() => setDeptModalVisible(false)}
       >
-        <KeyboardAvoidingView style={styles.overlay} behavior="padding">
+        <View style={styles.overlay}>
           <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={() => setDeptModalVisible(false)} />
           <View style={[styles.sheet, { backgroundColor: C.surface, maxHeight: '80%' }]}>
             <View style={[styles.sheetHandle, { backgroundColor: C.border }]} />
@@ -353,7 +352,7 @@ export function ClubAddMemberScreen({ route, navigation }: any) {
               }}
             />
           </View>
-        </KeyboardAvoidingView>
+        </View>
       </Modal>
     </SafeAreaView>
   );

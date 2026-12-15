@@ -4,12 +4,11 @@ import {
   Text,
   TouchableOpacity,
   TextInput,
-  ScrollView,
-  KeyboardAvoidingView,
   StyleSheet,
   Image,
   type ViewStyle,
 } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { TactileSwitch } from '../../components/ui/TactileSwitch';
 import { SafeAreaView } from '../../components/layout/SafeAreaView';
 import { Feather } from '@expo/vector-icons';
@@ -158,8 +157,9 @@ export function AnnouncePostScreen({ navigation }: any) {
     <SafeAreaView style={[styles.safe, { backgroundColor: C.bg }]}>
       <SubBar title="New Announcement" onBack={() => navigation.goBack()} />
 
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-      <ScrollView
+      <KeyboardAwareScrollView
+        style={{ flex: 1 }}
+        bottomOffset={24}
         contentContainerStyle={[styles.scroll, { paddingHorizontal: Layout.screenPadding }]}
         showsVerticalScrollIndicator={false}
         keyboardDismissMode="on-drag"
@@ -265,8 +265,7 @@ export function AnnouncePostScreen({ navigation }: any) {
         </TouchableOpacity>
 
         <View style={{ height: 30 }} />
-      </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
     </SafeAreaView>
   );
 }

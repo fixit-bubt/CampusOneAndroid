@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   ScrollView,
   Modal,
-  KeyboardAvoidingView,
   StyleSheet,
   ActivityIndicator,
   Share,
@@ -14,6 +13,7 @@ import {
   NativeModules,
   type ViewStyle,
 } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { LinearGradient } from 'expo-linear-gradient';
 import { TactileSwitch } from '../../components/ui/TactileSwitch';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -621,7 +621,8 @@ export function SettingsScreen({ navigation }: any) {
       <Modal visible={pwOpen} transparent animationType="slide" onRequestClose={() => setPwOpen(false)}>
         <KeyboardAvoidingView behavior="padding" style={styles.sheetOverlay}>
           <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={() => setPwOpen(false)} />
-          <View style={[styles.sheetContent, { backgroundColor: C.surface }]}>
+          <View style={[styles.sheetContent, { backgroundColor: C.surface, maxHeight: '85%' }]}>
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
             <Text style={[styles.sheetTitle, { color: C.text, fontFamily: FontFamily.jakartaExtraBold }]}>
               {t.mainx.changePassword}
             </Text>
@@ -662,6 +663,7 @@ export function SettingsScreen({ navigation }: any) {
                 {t.mainx.cancel}
               </Text>
             </TouchableOpacity>
+            </ScrollView>
           </View>
         </KeyboardAvoidingView>
       </Modal>

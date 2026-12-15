@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
-  KeyboardAvoidingView, Platform, ScrollView, ActivityIndicator,
-  Modal, FlatList, type ViewStyle,
+  ActivityIndicator, Modal, FlatList, type ViewStyle,
 } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from '../../components/layout/SafeAreaView';
 import { useTheme } from '../../hooks/useTheme';
 import { useAuth } from '../../store/authStore';
@@ -74,16 +74,14 @@ export function OnboardingScreen() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: C.bg }]}>
-      <KeyboardAvoidingView
+      <KeyboardAwareScrollView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        bottomOffset={24}
+        contentContainerStyle={[styles.content, { paddingHorizontal: Layout.screenPadding }]}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
       >
-        <ScrollView
-          contentContainerStyle={[styles.content, { paddingHorizontal: Layout.screenPadding }]}
-          keyboardDismissMode="on-drag"
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
           <View style={{ marginBottom: 20 }}><Brand size={44} /></View>
 
           <Text style={[styles.h1, { color: C.text, fontFamily: FontFamily.jakartaExtraBold }]}>
@@ -138,8 +136,7 @@ export function OnboardingScreen() {
           <TouchableOpacity onPress={() => signOut()} style={{ alignSelf: 'center', marginTop: 16 }} hitSlop={8}>
             <Text style={[styles.signout, { color: C.textMuted, fontFamily: FontFamily.jakartaSemiBold }]}>Sign out</Text>
           </TouchableOpacity>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
 
       {/* 58dp Department Picker Modal */}
       <DeptPickerSheet

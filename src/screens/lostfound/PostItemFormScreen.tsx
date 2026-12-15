@@ -1,9 +1,10 @@
 import { useState, useEffect, useMemo } from 'react';
 import {
   View, Text, TouchableOpacity, ScrollView, StyleSheet, Image,
-  TextInput, KeyboardAvoidingView, ActivityIndicator, Modal,
+  TextInput, ActivityIndicator, Modal,
   type ViewStyle, type TextStyle,
 } from 'react-native';
+import { KeyboardAvoidingView, KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SafeAreaView } from '../../components/layout/SafeAreaView';
@@ -394,13 +395,14 @@ export function PostItemFormScreen({ route, navigation }: any) {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: C.bg }]}>
       <SubBar title={isEdit ? t.lf.editItem : t.lf.postItem} onBack={() => navigation.goBack()} />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView
-          contentContainerStyle={[styles.content, { paddingHorizontal: Layout.screenPadding }]}
-          keyboardDismissMode="on-drag"
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
+      <KeyboardAwareScrollView
+        style={{ flex: 1 }}
+        bottomOffset={24}
+        contentContainerStyle={[styles.content, { paddingHorizontal: Layout.screenPadding }]}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
           {/* Type toggle: Lost / Found */}
           <Text style={[styles.label, { color: C.text2, fontFamily: FontFamily.jakartaSemiBold, marginTop: 4 }]}>
             {t.lf.typeLabel}
@@ -656,8 +658,7 @@ export function PostItemFormScreen({ route, navigation }: any) {
           </TouchableOpacity>
 
           <View style={{ height: 28 }} />
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
 
       {/* Photo Picker Source Modal (Camera vs Gallery) */}
       <Modal
@@ -827,7 +828,7 @@ export function PostItemFormScreen({ route, navigation }: any) {
         animationType="slide"
         onRequestClose={() => setLocModalVisible(false)}
       >
-        <View style={styles.sheetOverlay}>
+        <KeyboardAvoidingView style={styles.sheetOverlay} behavior="padding">
           <TouchableOpacity
             style={styles.sheetBackdrop}
             activeOpacity={1}
@@ -1048,7 +1049,7 @@ export function PostItemFormScreen({ route, navigation }: any) {
               </View>
             </ScrollView>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* Unified Interactive Map & GPS Picker Modal */}

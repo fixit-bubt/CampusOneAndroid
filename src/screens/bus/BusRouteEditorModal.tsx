@@ -4,16 +4,14 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
-  ScrollView,
   StyleSheet,
   Modal,
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   Alert,
   type ViewStyle,
   type TextStyle,
 } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SafeAreaView } from '../../components/layout/SafeAreaView';
 import { Feather } from '@expo/vector-icons';
@@ -475,18 +473,17 @@ export function BusRouteEditorModal({
           }
         />
 
-        <KeyboardAvoidingView
+        <KeyboardAwareScrollView
           style={{ flex: 1 }}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          bottomOffset={24}
+          contentContainerStyle={[
+            styles.scroll,
+            { paddingHorizontal: Layout.screenPadding, paddingBottom: Math.max(insets.bottom + 80, 100) },
+          ]}
+          keyboardDismissMode="on-drag"
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
-          <ScrollView
-            contentContainerStyle={[
-              styles.scroll,
-              { paddingHorizontal: Layout.screenPadding, paddingBottom: Math.max(insets.bottom + 80, 100) },
-            ]}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
             {/* Section 1: Route Status Bar (58dp Standard) */}
             <TouchableOpacity
               style={[
@@ -1170,8 +1167,7 @@ export function BusRouteEditorModal({
             </View>
 
             <View style={{ height: 20 }} />
-          </ScrollView>
-        </KeyboardAvoidingView>
+        </KeyboardAwareScrollView>
 
         {/* Floating Bottom CTA Dock (58dp Standard) */}
         <View

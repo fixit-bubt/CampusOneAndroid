@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
-  KeyboardAvoidingView, Platform, ScrollView,
   ActivityIndicator, type ViewStyle,
 } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from '../../components/layout/SafeAreaView';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTheme } from '../../hooks/useTheme';
@@ -109,15 +109,13 @@ export function ResetPasswordScreen({ route, navigation }: Props) {
         </View>
       </View>
 
-      <KeyboardAvoidingView
+      <KeyboardAwareScrollView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        bottomOffset={24}
+        contentContainerStyle={[styles.content, { paddingHorizontal: Layout.screenPadding }]}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
       >
-        <ScrollView
-          contentContainerStyle={[styles.content, { paddingHorizontal: Layout.screenPadding }]}
-          keyboardDismissMode="on-drag"
-          keyboardShouldPersistTaps="handled"
-        >
           <Text style={[styles.h1, { color: C.text, fontFamily: FontFamily.jakartaExtraBold }]}>
             {t.auth.resetTitle}
           </Text>
@@ -253,8 +251,7 @@ export function ResetPasswordScreen({ route, navigation }: Props) {
               </View>
             )}
           </TouchableOpacity>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
     </SafeAreaView>
   );
 }

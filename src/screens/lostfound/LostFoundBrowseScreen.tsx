@@ -3,7 +3,7 @@ import { useAfterInteractions } from '../../hooks/useAfterInteractions';
 import { useState, useCallback, useRef, useMemo } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Image,
-  RefreshControl, Keyboard, Modal, KeyboardAvoidingView, type ViewStyle, type TextStyle,
+  RefreshControl, Keyboard, Modal, type ViewStyle, type TextStyle,
 } from 'react-native';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -498,10 +498,7 @@ export function LostFoundBrowseScreen({ navigation }: any) {
         animationType="slide"
         onRequestClose={() => setFilterModalVisible(false)}
       >
-        <KeyboardAvoidingView
-          style={styles.sheetOverlay}
-          behavior="padding"
-        >
+        <View style={styles.sheetOverlay}>
           {/* Backdrop (dismiss on tap outside) */}
           <TouchableOpacity
             style={styles.sheetBackdrop}
@@ -746,7 +743,7 @@ export function LostFoundBrowseScreen({ navigation }: any) {
               </TouchableOpacity>
             </View>
           </View>
-        </KeyboardAvoidingView>
+        </View>
       </Modal>
     </SafeAreaView>
   );

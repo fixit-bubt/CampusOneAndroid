@@ -10,10 +10,10 @@ import {
   ScrollView,
   StyleSheet,
   Modal,
-  KeyboardAvoidingView,
   type ViewStyle,
   type TextStyle,
 } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from '../../components/layout/SafeAreaView';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../../hooks/useTheme';
@@ -60,13 +60,14 @@ export function CgpaScreen({ navigation }: any) {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: C.bg }]}>
       <SubBar title={t.cgpa.title} onBack={() => navigation.goBack()} />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView
-          contentContainerStyle={[styles.scroll, { paddingHorizontal: Layout.screenPadding }]}
-          showsVerticalScrollIndicator={false}
-          keyboardDismissMode="on-drag"
-          keyboardShouldPersistTaps="handled"
-        >
+      <KeyboardAwareScrollView
+        style={{ flex: 1 }}
+        bottomOffset={24}
+        contentContainerStyle={[styles.scroll, { paddingHorizontal: Layout.screenPadding }]}
+        showsVerticalScrollIndicator={false}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
+      >
           <Text style={[styles.subtitle, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]}>
             {t.cgpa.subtitle}
           </Text>
@@ -136,8 +137,7 @@ export function CgpaScreen({ navigation }: any) {
             {t.cgpa.note}
           </Text>
           <View style={{ height: 24 }} />
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
 
       {/* Grade picker */}
       <Modal visible={gradeTarget !== null} transparent animationType="slide" onRequestClose={() => setGradeTarget(null)}>

@@ -6,13 +6,12 @@ import {
   TouchableOpacity,
   TextInput,
   ScrollView,
-  KeyboardAvoidingView,
   ActivityIndicator,
   StyleSheet,
-  Platform,
   type ViewStyle,
   type TextStyle,
 } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
@@ -371,15 +370,14 @@ export function EditProfileModal({
         </View>
 
         {/* Scrollable Form Body */}
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        <KeyboardAwareScrollView
           style={{ flex: 1 }}
+          bottomOffset={24}
+          showsVerticalScrollIndicator={false}
+          keyboardDismissMode="on-drag"
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.formScroll}
         >
-          <ScrollView
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={styles.formScroll}
-          >
             {/* Academic tab */}
             {(activeTab === 'academic' || paneReady) && (
               <View style={activeTab === 'academic' ? undefined : { display: 'none' }}>
@@ -797,8 +795,7 @@ export function EditProfileModal({
             )}
 
             <View style={{ height: 28 }} />
-          </ScrollView>
-        </KeyboardAvoidingView>
+        </KeyboardAwareScrollView>
 
         {saveError ? (
           <View style={[styles.errorBanner, { backgroundColor: C.dangerBg, borderTopColor: C.danger }]}>

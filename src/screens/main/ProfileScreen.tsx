@@ -7,10 +7,10 @@ import {
   ScrollView,
   Modal,
   StyleSheet,
-  KeyboardAvoidingView,
   type ViewStyle,
   type TextStyle,
 } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from '../../components/layout/SafeAreaView';
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -234,11 +234,12 @@ function AddSheet({
     <Modal visible animationType="slide" transparent onRequestClose={onClose}>
       <KeyboardAvoidingView behavior="padding" style={sheetStyles.overlay}>
         <TouchableOpacity style={{ flex: 1 }} onPress={onClose} />
-        <View style={[sheetStyles.sheet, { backgroundColor: C.surface, borderColor: C.border }]}>
+        <View style={[sheetStyles.sheet, { backgroundColor: C.surface, borderColor: C.border, maxHeight: '85%' }]}>
           <View style={[sheetStyles.handle, { backgroundColor: C.border }]} />
           <Text style={[sheetStyles.sheetTitle, { color: C.text, fontFamily: FontFamily.jakartaExtraBold }]}>
             {t.mainx.addAccomplishment}
           </Text>
+          <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
 
           <Text style={[sheetStyles.flabel, { color: C.textMuted, fontFamily: FontFamily.jakartaBold }]}>
             {t.mainx.fieldType}
@@ -323,6 +324,7 @@ function AddSheet({
               {t.mainx.addToProfile}
             </Text>
           </TouchableOpacity>
+          </ScrollView>
         </View>
       </KeyboardAvoidingView>
     </Modal>

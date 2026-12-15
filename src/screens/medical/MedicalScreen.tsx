@@ -12,11 +12,10 @@ import {
   ActivityIndicator,
   TextInput,
   Modal,
-  Platform,
-  KeyboardAvoidingView,
   type ViewStyle,
   type TextStyle,
 } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { TactileSwitch } from '../../components/ui/TactileSwitch';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -1523,7 +1522,7 @@ export function MedicalScreen({ navigation }: any) {
         onRequestClose={() => setEditModalDoc(null)}
       >
         <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'padding'}
+          behavior="padding"
           style={styles.modalOverlay}
         >
           <TouchableOpacity
@@ -1555,6 +1554,11 @@ export function MedicalScreen({ navigation }: any) {
             </Text>
 
             {editModalDoc && (
+              <ScrollView
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                style={{ maxHeight: 460 }}
+              >
               <View style={styles.modalContent}>
                 <Text
                   style={[
@@ -1688,6 +1692,7 @@ export function MedicalScreen({ navigation }: any) {
                   )}
                 </TouchableOpacity>
               </View>
+              </ScrollView>
             )}
           </View>
         </KeyboardAvoidingView>

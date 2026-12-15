@@ -11,7 +11,6 @@ import {
   StyleSheet,
   RefreshControl,
   Modal,
-  KeyboardAvoidingView,
   BackHandler,
   ActivityIndicator,
   type ViewStyle,
@@ -696,10 +695,7 @@ export function FacultyScreen({ navigation }: any) {
         animationType="slide"
         onRequestClose={() => setDeptPickerVisible(false)}
       >
-        <KeyboardAvoidingView
-          behavior="padding"
-          style={styles.modalOverlay}
-        >
+        <View style={styles.modalOverlay}>
           <TouchableOpacity
             style={styles.modalBackdrop}
             activeOpacity={1}
@@ -829,7 +825,7 @@ export function FacultyScreen({ navigation }: any) {
               </Text>
             </TouchableOpacity>
           </View>
-        </KeyboardAvoidingView>
+        </View>
       </Modal>
 
       {/* =========================================================================
@@ -841,10 +837,7 @@ export function FacultyScreen({ navigation }: any) {
         animationType="slide"
         onRequestClose={() => setDomainPickerVisible(false)}
       >
-        <KeyboardAvoidingView
-          behavior="padding"
-          style={styles.modalOverlay}
-        >
+        <View style={styles.modalOverlay}>
           <TouchableOpacity
             style={styles.modalBackdrop}
             activeOpacity={1}
@@ -973,7 +966,7 @@ export function FacultyScreen({ navigation }: any) {
               </Text>
             </TouchableOpacity>
           </View>
-        </KeyboardAvoidingView>
+        </View>
       </Modal>
 
       {/* Institutional Contact Sheet */}

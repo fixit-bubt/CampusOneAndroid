@@ -1,9 +1,10 @@
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import {
   View, Text, TouchableOpacity, TextInput, Modal,
-  FlatList, ScrollView, StyleSheet, Keyboard, KeyboardAvoidingView,
-  Platform, type ViewStyle, type TextStyle,
+  FlatList, ScrollView, StyleSheet, Keyboard,
+  type ViewStyle, type TextStyle,
 } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../hooks/useTheme';
@@ -282,7 +283,7 @@ export function CommuteAreaPickerModal({
       >
         <KeyboardAvoidingView
           style={styles.overlay}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior="padding"
         >
           <TouchableOpacity
             style={styles.backdrop}

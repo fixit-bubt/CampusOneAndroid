@@ -11,13 +11,13 @@ import {
   Modal,
   Image,
   RefreshControl,
-  KeyboardAvoidingView,
   Platform,
   Share,
   type ViewStyle,
   type TextStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { Feather } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
@@ -368,7 +368,8 @@ export function ManageAcademicCalendarScreen({ navigation }: any) {
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
+        automaticOffset
       >
         <FlatList
           data={calendars}

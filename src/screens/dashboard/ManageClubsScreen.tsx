@@ -11,13 +11,12 @@ import {
   Modal,
   RefreshControl,
   ActivityIndicator,
-  KeyboardAvoidingView,
   Alert,
   FlatList,
-  Platform,
   type ViewStyle,
   type TextStyle,
 } from 'react-native';
+import { KeyboardAvoidingView, KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
 import { SafeAreaView } from '../../components/layout/SafeAreaView';
 import { Feather } from '@expo/vector-icons';
@@ -588,15 +587,14 @@ export function ManageClubsScreen({ navigation }: any) {
       <Modal visible={createOpen} animationType="slide" onRequestClose={() => setCreateOpen(false)}>
         <SafeAreaView style={[styles.safe, { backgroundColor: C.bg }]}>
           <SubBar title="Create New Club" onBack={() => setCreateOpen(false)} />
-          <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          <KeyboardAwareScrollView
             style={{ flex: 1 }}
+            bottomOffset={24}
+            contentContainerStyle={[styles.scroll, { paddingHorizontal: Layout.screenPadding }]}
+            keyboardDismissMode="on-drag"
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
           >
-            <ScrollView
-              contentContainerStyle={[styles.scroll, { paddingHorizontal: Layout.screenPadding }]}
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-            >
               <Text style={[styles.fieldLabel, { color: C.text2, fontFamily: FontFamily.jakartaBold, marginTop: 8 }]}>
                 CLUB NAME
               </Text>
@@ -669,8 +667,7 @@ export function ManageClubsScreen({ navigation }: any) {
                   </Text>
                 )}
               </TouchableOpacity>
-            </ScrollView>
-          </KeyboardAvoidingView>
+          </KeyboardAwareScrollView>
         </SafeAreaView>
       </Modal>
 
@@ -681,7 +678,7 @@ export function ManageClubsScreen({ navigation }: any) {
         animationType="slide"
         onRequestClose={() => setCreateCategoryModalVisible(false)}
       >
-        <KeyboardAvoidingView style={styles.overlay} behavior="padding">
+        <View style={styles.overlay}>
           <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={() => setCreateCategoryModalVisible(false)} />
           <View style={[styles.sheet, { backgroundColor: C.surface }]}>
             <View style={[styles.sheetHandle, { backgroundColor: C.border2 }]} />
@@ -731,7 +728,7 @@ export function ManageClubsScreen({ navigation }: any) {
               })}
             </View>
           </View>
-        </KeyboardAvoidingView>
+        </View>
       </Modal>
 
       {/* Main Screen Category Filter Bottom Sheet */}
@@ -741,7 +738,7 @@ export function ManageClubsScreen({ navigation }: any) {
         animationType="slide"
         onRequestClose={() => setFilterModalVisible(false)}
       >
-        <KeyboardAvoidingView style={styles.overlay} behavior="padding">
+        <View style={styles.overlay}>
           <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={() => setFilterModalVisible(false)} />
           <View style={[styles.sheet, { backgroundColor: C.surface }]}>
             <View style={[styles.sheetHandle, { backgroundColor: C.border2 }]} />
@@ -793,7 +790,7 @@ export function ManageClubsScreen({ navigation }: any) {
               })}
             </View>
           </View>
-        </KeyboardAvoidingView>
+        </View>
       </Modal>
 
       {/* Full-Page Appoint President View */}
@@ -808,7 +805,7 @@ export function ManageClubsScreen({ navigation }: any) {
             onBack={() => { setPresTarget(null); setStudentQuery(''); setSelectedDept('All'); }}
           />
 
-          <View style={[styles.fullPageContent, { paddingHorizontal: Layout.screenPadding }]}>
+          <KeyboardAvoidingView style={[styles.fullPageContent, { paddingHorizontal: Layout.screenPadding }]} behavior="padding" automaticOffset>
             {/* Club Target Banner */}
             <View style={[styles.targetClubBanner, { backgroundColor: C.surface, borderColor: C.border }]}>
               <View style={styles.thumb}>
@@ -914,7 +911,7 @@ export function ManageClubsScreen({ navigation }: any) {
                 removeClippedSubviews={true}
               />
             )}
-          </View>
+          </KeyboardAvoidingView>
         </SafeAreaView>
       </Modal>
 
@@ -925,7 +922,7 @@ export function ManageClubsScreen({ navigation }: any) {
         animationType="slide"
         onRequestClose={() => setDeptModalVisible(false)}
       >
-        <KeyboardAvoidingView style={styles.overlay} behavior="padding">
+        <View style={styles.overlay}>
           <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={() => setDeptModalVisible(false)} />
           <View style={[styles.sheet, { backgroundColor: C.surface, maxHeight: '80%' }]}>
             <View style={[styles.sheetHandle, { backgroundColor: C.border2 }]} />
@@ -976,7 +973,7 @@ export function ManageClubsScreen({ navigation }: any) {
               })}
             </ScrollView>
           </View>
-        </KeyboardAvoidingView>
+        </View>
       </Modal>
     </SafeAreaView>
   );

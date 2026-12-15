@@ -9,9 +9,9 @@ import {
   Alert,
   StyleSheet,
   RefreshControl,
-  KeyboardAvoidingView,
   type ViewStyle,
 } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
 import { SafeAreaView } from '../../components/layout/SafeAreaView';
 import { LinearGradient } from 'expo-linear-gradient';

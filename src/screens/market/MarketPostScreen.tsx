@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   TextInput,
   ScrollView,
-  KeyboardAvoidingView,
   StyleSheet,
   Image,
   Modal,
@@ -13,6 +12,7 @@ import {
   type ViewStyle,
   type TextStyle,
 } from 'react-native';
+import { KeyboardAvoidingView, KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { TactileSwitch } from '../../components/ui/TactileSwitch';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SafeAreaView } from '../../components/layout/SafeAreaView';
@@ -335,13 +335,14 @@ export function MarketPostScreen({ route, navigation }: any) {
         onBack={() => navigation.goBack()}
       />
 
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView
-          contentContainerStyle={[styles.scroll, { paddingHorizontal: Layout.screenPadding }]}
-          showsVerticalScrollIndicator={false}
-          keyboardDismissMode="on-drag"
-          keyboardShouldPersistTaps="handled"
-        >
+      <KeyboardAwareScrollView
+        style={{ flex: 1 }}
+        bottomOffset={24}
+        contentContainerStyle={[styles.scroll, { paddingHorizontal: Layout.screenPadding }]}
+        showsVerticalScrollIndicator={false}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
+      >
           {/* 1. Category Selector Bar */}
           <Text style={[styles.label, { color: C.textMuted, fontFamily: FontFamily.jakartaBold }]}>
             {t.market2.category}
@@ -663,8 +664,7 @@ export function MarketPostScreen({ route, navigation }: any) {
               {uploading ? 'Uploading photo…' : loading ? t.common.save : isEdit ? t.market2.saveChanges : t.market2.postListing}
             </Text>
           </TouchableOpacity>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
 
       {/* MODAL 1: Camera vs Gallery Photo Picker */}
       <Modal
@@ -794,20 +794,19 @@ export function MarketPostScreen({ route, navigation }: any) {
         animationType="slide"
         onRequestClose={() => setLocationModalOpen(false)}
       >
-        <View style={styles.modalOverlay}>
+        <KeyboardAvoidingView behavior="padding" style={styles.modalOverlay}>
           <TouchableOpacity style={styles.modalBackdrop} activeOpacity={1} onPress={() => setLocationModalOpen(false)} />
-          <KeyboardAvoidingView behavior="padding" style={{ width: '100%', justifyContent: 'flex-end' }}>
-            <View
-              style={[
-                styles.modalSheet,
-                {
-                  backgroundColor: C.surface,
-                  borderColor: C.border,
-                  paddingBottom: Math.max(insets.bottom, 20),
-                  maxHeight: '88%',
-                },
-              ]}
-            >
+          <View
+            style={[
+              styles.modalSheet,
+              {
+                backgroundColor: C.surface,
+                borderColor: C.border,
+                paddingBottom: Math.max(insets.bottom, 20),
+                maxHeight: '88%',
+              },
+            ]}
+          >
             <View style={[styles.modalHandle, { backgroundColor: C.border }]} />
 
             {/* Header */}
@@ -996,7 +995,6 @@ export function MarketPostScreen({ route, navigation }: any) {
             </ScrollView>
           </View>
         </KeyboardAvoidingView>
-      </View>
     </Modal>
 
     {/* Interactive Map & GPS Picker Modal */}

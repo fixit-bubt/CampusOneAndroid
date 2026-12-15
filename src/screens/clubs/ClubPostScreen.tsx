@@ -4,12 +4,11 @@ import {
   Text,
   TouchableOpacity,
   TextInput,
-  ScrollView,
-  KeyboardAvoidingView,
   StyleSheet,
   Image,
   type ViewStyle,
 } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from '../../components/layout/SafeAreaView';
 import { Feather } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
@@ -111,8 +110,9 @@ export function ClubPostScreen({ route, navigation }: any) {
     <SafeAreaView style={[styles.safe, { backgroundColor: C.bg }]}>
       <SubBar title={t.clubs2.newPost} onBack={() => navigation.goBack()} />
 
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-      <ScrollView
+      <KeyboardAwareScrollView
+        style={{ flex: 1 }}
+        bottomOffset={24}
         contentContainerStyle={[styles.scroll, { paddingHorizontal: Layout.screenPadding }]}
         showsVerticalScrollIndicator={false}
         keyboardDismissMode="on-drag"
@@ -182,8 +182,7 @@ export function ClubPostScreen({ route, navigation }: any) {
         </TouchableOpacity>
 
         <View style={{ height: 30 }} />
-      </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
     </SafeAreaView>
   );
 }

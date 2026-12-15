@@ -1,8 +1,9 @@
 import { useState, useEffect, useMemo } from 'react';
 import {
-  View, Text, TouchableOpacity, TextInput, ScrollView, KeyboardAvoidingView,
-  StyleSheet, ActivityIndicator, Modal, Platform, type ViewStyle, type TextStyle,
+  View, Text, TouchableOpacity, TextInput, ScrollView,
+  StyleSheet, ActivityIndicator, Modal, type ViewStyle, type TextStyle,
 } from 'react-native';
+import { KeyboardAvoidingView, KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from '../../components/layout/SafeAreaView';
 import * as DocumentPicker from 'expo-document-picker';
 import { Feather } from '@expo/vector-icons';
@@ -223,7 +224,7 @@ function CompensationModalSheet({
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView
         style={styles.pickerBackdrop}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
       >
         <TouchableOpacity style={styles.pickerOverlay} activeOpacity={1} onPress={onClose} />
         <View style={[styles.pickerSheet, { backgroundColor: C.surface, borderColor: C.border, maxHeight: '85%' }]}>
@@ -355,7 +356,7 @@ function LocationModalSheet({
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView
         style={styles.pickerBackdrop}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
       >
         <TouchableOpacity style={styles.pickerOverlay} activeOpacity={1} onPress={onClose} />
         <View style={[styles.pickerSheet, { backgroundColor: C.surface, borderColor: C.border, maxHeight: '85%' }]}>
@@ -651,13 +652,14 @@ export function JobPostScreen({ navigation }: any) {
     <SafeAreaView style={[styles.safe, { backgroundColor: C.bg }]}>
       <SubBar title={t.jobs2.postAJob} onBack={() => navigation.goBack()} />
 
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView
-          contentContainerStyle={[styles.scroll, { paddingHorizontal: Layout.screenPadding }]}
-          showsVerticalScrollIndicator={false}
-          keyboardDismissMode="on-drag"
-          keyboardShouldPersistTaps="handled"
-        >
+      <KeyboardAwareScrollView
+        style={{ flex: 1 }}
+        bottomOffset={24}
+        contentContainerStyle={[styles.scroll, { paddingHorizontal: Layout.screenPadding }]}
+        showsVerticalScrollIndicator={false}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
+      >
           {/* Post as Club Attribution */}
           {myClubs.length > 0 && (
             <>
@@ -1003,8 +1005,7 @@ export function JobPostScreen({ navigation }: any) {
           </TouchableOpacity>
 
           <View style={{ height: 36 }} />
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
 
       {/* Dropdown Modal Sheets (All with 58dp Option Rows) */}
       <PickerModalSheet

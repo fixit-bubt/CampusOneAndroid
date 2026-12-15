@@ -4746,3 +4746,22 @@ A friend shared a physical BUBT notice (Supplementary Mid-Term revised to 16 Nov
 - Live Postgres rollback check verified valid `social_links` updates succeed and non-object JSON is rejected by `profiles_social_links_object_check`; Supabase security advisor reported 0 new warnings.
 - `npx tsc --noEmit` passed with 0 errors.
 - Jest test suite: 18 suites, 143 tests passing (added `src/services/__tests__/profileService.test.ts`).
+
+
+---
+
+### 128. App-Wide Keyboard Avoidance Migration (`react-native-keyboard-controller`) (Dec 15, 2026)
+
+#### 128.1 Root Cause & Architecture
+- **Android 15–17 Edge-to-Edge IME Behavior:** With `edgeToEdgeEnabled=true` in `android/gradle.properties` (and enforced by Android 15–17 on targetSdk 36), `WindowCompat.setDecorFitsSystemWindows(window, false)` disables legacy `adjustResize` resizing on both `MainActivity` and React Native `<Modal>` dialogs. Previously, 35 of 72 `KeyboardAvoidingView` instances passed `behavior={Platform.OS === 'ios' ? 'padding' : undefined}` (a no-op on Android), several forms/modals lacked keyboard avoidance entirely, and RN 0.85's built-in `KeyboardAvoidingView` had a `keyboardDidHide` bottom-gap bug under edge-to-edge.
+- **Root Provider & Native Dependencies:** Installed Expo SDK 56-matched `react-native-keyboard-controller@1.21.6`, `react-native-reanimated@4.3.1`, and `react-native-worklets@0.8.3`. Wrapped `App.tsx` in `<KeyboardProvider>` (auto-detects edge-to-edge and attaches native `ModalAttachedWatcher` to Android `<Modal>` dialogs) and added `-keep class com.reactnativekeyboardcontroller.** { *; }` to `android/app/proguard-rules.pro`.
+- **Unified Migration & Dead-Code Removal (49 Files):**
+  - Replaced `<KeyboardAvoidingView><ScrollView>` across all scrollable form screens and full-screen form modals (Auth, Reports, Cover Page, Study Upload, Club Manage, Announcements, Blood, Donor, CGPA, Club Post, Event Post, Job Post, Lost & Found, Market Post, Ride Post, PDF Tools, Study Hub main scroll, Create Staff/Admin, Edit Profile Modal, Bus Route Editor Modal, Manage Faculty Modal, Manage Clubs Modal) with `<KeyboardAwareScrollView bottomOffset={24}>` so focused inputs auto-scroll into view above the keyboard.
+  - Migrated all bottom-sheet modals, pinned-bottom composers (`MessageThread`, `ChatbotScreen`), `ManageAcademicCalendarScreen`, and `AnnexPortalScreen` WebView to `KeyboardAvoidingView` from `react-native-keyboard-controller` with `behavior="padding"` (and `automaticOffset` when mounted below a header/`SubBar`), fixed broken non-`flex: 1` modal KAV wrappers in `MarketPostScreen` and `RidePostScreen`, wrapped missing modals (`ModerationReasonModal`, `PostItemFormScreen` location sheet, `ManageClubsScreen` appoint modal, `ManageStudyHubScreen` assign-CR modal), and added inner `ScrollView`s to tall bottom-sheet forms (`ProfileScreen`, `SettingsScreen`, `MedicalScreen`, `StudyHubScreen` `CreateSheet`).
+  - Deleted 17 dead `<KeyboardAvoidingView>` wrappers from static picker modals that contain zero text inputs, along with unused `KeyboardAvoidingView`/`ScrollView`/`Platform` imports.
+- **Regression Guard:** Added `src/utils/__tests__/keyboardHygiene.test.ts` enforcing zero imports of RN's built-in `KeyboardAvoidingView`, zero `behavior={Platform.OS === 'ios' ? 'padding' : undefined}`, and `<KeyboardProvider>` in `App.tsx`.
+
+#### 128.2 Verification
+- `npx tsc --noEmit` passed with 0 errors.
+- Jest test suite: 19 suites, 146 tests passing.
+- Local Android signed release APK (`gradlew assembleRelease`) built cleanly with R8 minification and installed + verified live launch on physical Android 17 USB device (`8734b5da`).

@@ -2,7 +2,8 @@
 // Materials -> study_materials, Questions -> study_question_bank (exam tag),
 // Books -> study_books (author, optional external URL instead of a file).
 import { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, TextInput, ScrollView, KeyboardAvoidingView, Platform, StyleSheet, type ViewStyle } from 'react-native';
+import { View, Text, TouchableOpacity, TextInput, StyleSheet, type ViewStyle } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as DocumentPicker from 'expo-document-picker';
 import { Feather } from '@expo/vector-icons';
@@ -401,8 +402,9 @@ export function StudyUploadScreen({ route, navigation }: any) {
     <View style={[styles.safe, { backgroundColor: C.bg, paddingTop: insets.top }]}>
       <SubBar title={t.study2.upload} onBack={() => navigation.goBack()} />
 
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView
+      <KeyboardAwareScrollView
+        style={{ flex: 1 }}
+        bottomOffset={24}
         contentContainerStyle={[styles.scroll, { paddingHorizontal: Layout.screenPadding }]}
         showsVerticalScrollIndicator={false}
         keyboardDismissMode="on-drag"
@@ -576,8 +578,7 @@ export function StudyUploadScreen({ route, navigation }: any) {
         </TouchableOpacity>
 
         <View style={{ height: 30 }} />
-      </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
     </View>
   );
 }

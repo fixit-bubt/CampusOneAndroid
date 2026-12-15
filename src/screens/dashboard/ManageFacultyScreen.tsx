@@ -4,10 +4,11 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
-  Modal, ActivityIndicator, KeyboardAvoidingView, Platform,
+  Modal, ActivityIndicator, Platform,
   FlatList, RefreshControl, BackHandler, Alert, ScrollView,
   type ViewStyle, type TextStyle,
 } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { TactileSwitch } from '../../components/ui/TactileSwitch';
 
 import { SafeAreaView } from '../../components/layout/SafeAreaView';
@@ -757,10 +758,7 @@ export function ManageFacultyScreen({ navigation }: any) {
         animationType="slide"
         onRequestClose={() => setDeptPickerVisible(false)}
       >
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.modalOverlay}
-        >
+        <View style={styles.modalOverlay}>
           <TouchableOpacity
             style={styles.modalBackdrop}
             activeOpacity={1}
@@ -885,7 +883,7 @@ export function ManageFacultyScreen({ navigation }: any) {
               </Text>
             </TouchableOpacity>
           </View>
-        </KeyboardAvoidingView>
+        </View>
       </Modal>
 
       {/* Form Department Picker Modal */}
@@ -895,10 +893,7 @@ export function ManageFacultyScreen({ navigation }: any) {
         animationType="slide"
         onRequestClose={() => setFormDeptPickerVisible(false)}
       >
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.modalOverlay}
-        >
+        <View style={styles.modalOverlay}>
           <TouchableOpacity
             style={styles.modalBackdrop}
             activeOpacity={1}
@@ -981,7 +976,7 @@ export function ManageFacultyScreen({ navigation }: any) {
               </Text>
             </TouchableOpacity>
           </View>
-        </KeyboardAvoidingView>
+        </View>
       </Modal>
 
       {/* Designation Picker Modal */}
@@ -991,10 +986,7 @@ export function ManageFacultyScreen({ navigation }: any) {
         animationType="slide"
         onRequestClose={() => setDesignationPickerVisible(false)}
       >
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.modalOverlay}
-        >
+        <View style={styles.modalOverlay}>
           <TouchableOpacity
             style={styles.modalBackdrop}
             activeOpacity={1}
@@ -1073,7 +1065,7 @@ export function ManageFacultyScreen({ navigation }: any) {
               </Text>
             </TouchableOpacity>
           </View>
-        </KeyboardAvoidingView>
+        </View>
       </Modal>
 
       {/* Blood Group Picker Modal */}
@@ -1083,10 +1075,7 @@ export function ManageFacultyScreen({ navigation }: any) {
         animationType="slide"
         onRequestClose={() => setBloodPickerVisible(false)}
       >
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.modalOverlay}
-        >
+        <View style={styles.modalOverlay}>
           <TouchableOpacity
             style={styles.modalBackdrop}
             activeOpacity={1}
@@ -1164,7 +1153,7 @@ export function ManageFacultyScreen({ navigation }: any) {
               </Text>
             </TouchableOpacity>
           </View>
-        </KeyboardAvoidingView>
+        </View>
       </Modal>
 
       {/* Campus Building Picker Modal */}
@@ -1174,10 +1163,7 @@ export function ManageFacultyScreen({ navigation }: any) {
         animationType="slide"
         onRequestClose={() => setBuildingPickerVisible(false)}
       >
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.modalOverlay}
-        >
+        <View style={styles.modalOverlay}>
           <TouchableOpacity
             style={styles.modalBackdrop}
             activeOpacity={1}
@@ -1255,7 +1241,7 @@ export function ManageFacultyScreen({ navigation }: any) {
               </Text>
             </TouchableOpacity>
           </View>
-        </KeyboardAvoidingView>
+        </View>
       </Modal>
 
       {/* Sync Status Modal */}
@@ -1315,15 +1301,14 @@ export function ManageFacultyScreen({ navigation }: any) {
             onBack={() => setTarget(null)}
           />
 
-          <KeyboardAvoidingView
+          <KeyboardAwareScrollView
             style={{ flex: 1 }}
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            bottomOffset={24}
+            contentContainerStyle={[styles.fullPageScroll, { paddingHorizontal: Layout.screenPadding }]}
+            keyboardDismissMode="on-drag"
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
           >
-            <ScrollView
-              contentContainerStyle={[styles.fullPageScroll, { paddingHorizontal: Layout.screenPadding }]}
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-            >
               {/* Profile Photo Row */}
               <TouchableOpacity style={styles.photoRow} onPress={pickPhoto} activeOpacity={0.75}>
                 <Avatar uri={photoUri ?? target?.photo_url} name={name || target?.name} size="lg" />
@@ -1559,8 +1544,7 @@ export function ManageFacultyScreen({ navigation }: any) {
               )}
 
               <View style={{ height: 40 }} />
-            </ScrollView>
-          </KeyboardAvoidingView>
+          </KeyboardAwareScrollView>
         </SafeAreaView>
       </Modal>
     </SafeAreaView>

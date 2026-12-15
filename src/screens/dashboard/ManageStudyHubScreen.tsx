@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View, Text, TouchableOpacity, TextInput, ScrollView, FlatList, StyleSheet,
-  Modal, Alert, RefreshControl, ActivityIndicator, KeyboardAvoidingView,
+  Modal, Alert, RefreshControl, ActivityIndicator,
   Platform, BackHandler, type ViewStyle,
 } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SafeAreaView } from '../../components/layout/SafeAreaView';
@@ -1094,7 +1095,6 @@ export function ManageStudyHubScreen({ navigation }: any) {
         <KeyboardAvoidingView
           style={styles.overlay}
           behavior="padding"
-          keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
         >
           <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={() => setAddIntakeOpen(false)} />
           <View style={[styles.sheet, { backgroundColor: C.surface, maxHeight: '85%' }]}>
@@ -1199,7 +1199,6 @@ export function ManageStudyHubScreen({ navigation }: any) {
         <KeyboardAvoidingView
           style={styles.overlay}
           behavior="padding"
-          keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
         >
           <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={() => setRejectTarget(null)} />
           <View style={[styles.sheet, { backgroundColor: C.surface, maxHeight: '85%' }]}>
@@ -1266,10 +1265,7 @@ export function ManageStudyHubScreen({ navigation }: any) {
         animationType="slide"
         onRequestClose={() => setDeptPickerVisible(false)}
       >
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.overlay}
-        >
+        <View style={styles.overlay}>
           <TouchableOpacity
             style={{ flex: 1 }}
             activeOpacity={1}
@@ -1329,7 +1325,7 @@ export function ManageStudyHubScreen({ navigation }: any) {
               })}
             </ScrollView>
           </View>
-        </KeyboardAvoidingView>
+        </View>
       </Modal>
     </SafeAreaView>
   );
@@ -1349,7 +1345,6 @@ export function ManageStudyHubScreen({ navigation }: any) {
         <KeyboardAvoidingView
           style={styles.overlay}
           behavior="padding"
-          keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
         >
           <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={() => setAddSectionIntakeId(null)} />
           <View style={[styles.sheet, { backgroundColor: C.surface, maxHeight: '85%' }]}>
@@ -1440,6 +1435,7 @@ export function ManageStudyHubScreen({ navigation }: any) {
             title="Assign CR"
             onBack={() => setAssignTargetSection(null)}
           />
+          <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" automaticOffset>
 
           {/* Search Bar strictly 58dp */}
           <View style={{ paddingHorizontal: Layout.screenPadding, marginTop: 6, marginBottom: 10 }}>
@@ -1509,6 +1505,7 @@ export function ManageStudyHubScreen({ navigation }: any) {
               )}
             />
           )}
+          </KeyboardAvoidingView>
         </SafeAreaView>
       </Modal>
     );

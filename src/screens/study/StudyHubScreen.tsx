@@ -1,8 +1,9 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import {
   View, Text, TouchableOpacity, TextInput, ScrollView, Modal,
-  StyleSheet, Alert, KeyboardAvoidingView, Platform, ActivityIndicator, BackHandler, type ViewStyle,
+  StyleSheet, Alert, ActivityIndicator, BackHandler, type ViewStyle,
 } from 'react-native';
+import { KeyboardAvoidingView, KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { TactileSwitch } from '../../components/ui/TactileSwitch';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -345,7 +346,7 @@ function AddCourseSheet({
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <KeyboardAvoidingView style={sheetStyles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={sheetStyles.overlay} behavior="padding">
         <TouchableOpacity style={{ flex: 1 }} onPress={() => { reset(); onClose(); }} />
         <View style={[sheetStyles.sheet, { backgroundColor: C.surface }]}>
           <View style={[sheetStyles.handle, { backgroundColor: C.border }]} />
@@ -541,11 +542,12 @@ function CreateSheet({ visible, C, depts, onClose, onSubmit }: { visible: boolea
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <KeyboardAvoidingView style={sheetStyles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={sheetStyles.overlay} behavior="padding">
         <TouchableOpacity style={{ flex: 1 }} onPress={() => { reset(); onClose(); }} />
-        <View style={[sheetStyles.sheet, { backgroundColor: C.surface }]}>
+        <View style={[sheetStyles.sheet, { backgroundColor: C.surface, maxHeight: '85%' }]}>
           <View style={[sheetStyles.handle, { backgroundColor: C.border }]} />
           <Text style={[sheetStyles.sheetTitle, { color: C.text, fontFamily: FontFamily.jakartaExtraBold }]}>{t.study2.requestASection}</Text>
+          <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
 
           <Text style={[sheetStyles.flabel, { color: C.textMuted, fontFamily: FontFamily.jakartaBold }]}>{t.study2.department}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
@@ -603,6 +605,7 @@ function CreateSheet({ visible, C, depts, onClose, onSubmit }: { visible: boolea
             <Icon name="check" size={18} color={ok ? '#fff' : C.textMuted} />
             <Text style={[sheetStyles.submitTxt, { color: ok ? '#fff' : C.textMuted, fontFamily: FontFamily.jakartaBold }]}>{t.study2.submitRequest}</Text>
           </TouchableOpacity>
+          </ScrollView>
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -614,7 +617,7 @@ function RejectSheet({ visible, C, onClose, onReject }: { visible: boolean; C: a
   const [note, setNote] = useState('');
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <KeyboardAvoidingView style={sheetStyles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={sheetStyles.overlay} behavior="padding">
         <TouchableOpacity style={{ flex: 1 }} onPress={onClose} />
         <View style={[sheetStyles.sheet, { backgroundColor: C.surface }]}>
           <View style={[sheetStyles.handle, { backgroundColor: C.border }]} />
@@ -3009,7 +3012,9 @@ export function StudyHubScreen({ navigation }: any) {
       ) : (
         <SubBar title={barTitle} onBack={handleBack} />
       )}
-      <ScrollView
+      <KeyboardAwareScrollView
+        style={{ flex: 1 }}
+        bottomOffset={24}
         contentContainerStyle={[s.scroll, { paddingHorizontal: Layout.screenPadding }]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -3044,7 +3049,7 @@ export function StudyHubScreen({ navigation }: any) {
                         : renderMemberHome()
         }
         <View style={{ height: 28 }} />
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
       <Toast msg={toastMsg} C={C} />
 
@@ -3090,7 +3095,7 @@ export function StudyHubScreen({ navigation }: any) {
 
       {/* Admin: add intake */}
       <Modal visible={addIntakeOpen} animationType="slide" transparent onRequestClose={() => setAddIntakeOpen(false)}>
-        <KeyboardAvoidingView style={sheetStyles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={sheetStyles.overlay} behavior="padding">
           <TouchableOpacity style={{ flex: 1 }} onPress={() => setAddIntakeOpen(false)} />
           <View style={[sheetStyles.sheet, { backgroundColor: C.surface }]}>
             <View style={[sheetStyles.handle, { backgroundColor: C.border }]} />
@@ -3115,7 +3120,7 @@ export function StudyHubScreen({ navigation }: any) {
 
       {/* Admin: add section */}
       <Modal visible={!!addSectionFor} animationType="slide" transparent onRequestClose={() => setAddSectionFor(null)}>
-        <KeyboardAvoidingView style={sheetStyles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={sheetStyles.overlay} behavior="padding">
           <TouchableOpacity style={{ flex: 1 }} onPress={() => setAddSectionFor(null)} />
           <View style={[sheetStyles.sheet, { backgroundColor: C.surface }]}>
             <View style={[sheetStyles.handle, { backgroundColor: C.border }]} />
@@ -3135,7 +3140,7 @@ export function StudyHubScreen({ navigation }: any) {
 
       {/* Admin: assign CR */}
       <Modal visible={!!setCrFor} animationType="slide" transparent onRequestClose={() => setSetCrFor(null)}>
-        <KeyboardAvoidingView style={sheetStyles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={sheetStyles.overlay} behavior="padding">
           <TouchableOpacity style={{ flex: 1 }} onPress={() => setSetCrFor(null)} />
           <View style={[sheetStyles.sheet, { backgroundColor: C.surface, maxHeight: '70%' }]}>
             <View style={[sheetStyles.handle, { backgroundColor: C.border }]} />

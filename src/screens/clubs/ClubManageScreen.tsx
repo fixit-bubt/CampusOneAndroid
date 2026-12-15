@@ -1,9 +1,10 @@
 // Edit club details + transfer presidency.
 import { useState, useEffect } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet,
-  Modal, ActivityIndicator, KeyboardAvoidingView, Platform, type ViewStyle, type TextStyle,
+  View, Text, TextInput, TouchableOpacity, StyleSheet,
+  Modal, ActivityIndicator, type ViewStyle, type TextStyle,
 } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from '../../components/layout/SafeAreaView';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../../hooks/useTheme';
@@ -133,16 +134,14 @@ export function ClubManageScreen({ route, navigation }: any) {
     <SafeAreaView style={[styles.safe, { backgroundColor: C.bg }]}>
       <SubBar title={t.clubs2.manageClub} onBack={() => navigation.goBack()} />
 
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      <KeyboardAwareScrollView
         style={{ flex: 1 }}
+        bottomOffset={24}
+        contentContainerStyle={[styles.scroll, { paddingHorizontal: Layout.screenPadding }]}
+        showsVerticalScrollIndicator={false}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
       >
-        <ScrollView
-          contentContainerStyle={[styles.scroll, { paddingHorizontal: Layout.screenPadding }]}
-          showsVerticalScrollIndicator={false}
-          keyboardDismissMode="on-drag"
-          keyboardShouldPersistTaps="handled"
-        >
           {/* Section 1: Club Identity */}
           <Text style={[styles.sectionLabel, { color: C.textMuted, fontFamily: FontFamily.jakartaExtraBold }]}>
             {t.clubs2.clubDetailsSection.toUpperCase()}
@@ -295,8 +294,7 @@ export function ClubManageScreen({ route, navigation }: any) {
           )}
 
           <View style={{ height: 32 }} />
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
 
       {/* Category Picker Bottom Sheet (58dp Bars) */}
       <Modal
@@ -305,7 +303,7 @@ export function ClubManageScreen({ route, navigation }: any) {
         animationType="slide"
         onRequestClose={() => setCategoryModalVisible(false)}
       >
-        <KeyboardAvoidingView style={styles.overlay} behavior="padding">
+        <View style={styles.overlay}>
           <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={() => setCategoryModalVisible(false)} />
           <View style={[styles.sheet, { backgroundColor: C.surface }]}>
             <View style={styles.sheetHandle} />
@@ -357,7 +355,7 @@ export function ClubManageScreen({ route, navigation }: any) {
               })}
             </View>
           </View>
-        </KeyboardAvoidingView>
+        </View>
       </Modal>
 
       {/* Confirm Transfer Modal */}
