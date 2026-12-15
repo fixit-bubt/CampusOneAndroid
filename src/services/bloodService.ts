@@ -88,7 +88,7 @@ export async function getBloodFeed(userId: string | undefined): Promise<ServiceR
           ? supabase.from('donors').select('*').eq('user_id', userId).maybeSingle()
           : Promise.resolve({ data: null, error: null }),
         userId
-          ? supabase.from('blood_pledges').select('id', { count: 'exact', head: true }).eq('donor_id', userId).not('fulfilled_at', 'is', null)
+          ? supabase.from('blood_pledges').select('request_id', { count: 'exact', head: true }).eq('donor_id', userId).not('fulfilled_at', 'is', null)
           : Promise.resolve({ count: 0, error: null }),
         supabase.from('blood_requests').select('blood_group', { count: 'exact' })
           .is('fulfilled_at', null)

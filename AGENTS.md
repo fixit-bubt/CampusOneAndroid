@@ -4577,7 +4577,8 @@ A friend shared a physical BUBT notice (Supplementary Mid-Term revised to 16 Nov
   - `src/components/home/HomeStatusStrips.tsx`: Replaced 500-row `blood_requests` fetch with head-only exact `count` queries (`fetchBloodStats`) and trimmed `rides` query from `.limit(500)` -> `.limit(100)` selecting only needed columns.
 - **Regression Guard:** Added `src/utils/__tests__/listPerformanceHygiene.test.ts` verifying `useProgressiveCount.ts` stays deleted, converted screens never regress to `ScrollView` / `display: 'none'`, `SegmentedTabs` keeps constant font weight, `Intl.DateTimeFormat` stays hoisted, and unbounded `.limit(500)` / `.limit(600)` queries stay removed.
 
-#### 130.2 Verification
+#### 130.2 Verification & Live Log Audit
 - `npx tsc --noEmit` passed with 0 errors.
-- Jest test suite: 22 suites, 161 tests passing.
-- Local Android signed release APK (`gradlew assembleRelease`) built cleanly in 56s and installed + launched on physical Android USB device (`8734b5da`) with 0 runtime errors in `logcat`.
+- Jest test suite: 22 suites, 162 tests passing (including schema-column guards for `blood_pledges`, `donors`, and `rides`).
+- Live on-device UI + `dumpsys gfxinfo` + `adb logcat` + Supabase `edge_logs`/`postgres_logs` verification on physical Android USB device (`8734b5da`) across Home, Blood Donation (`Requests`/`Donors`: 0.80% jank, p95 11ms), Rides, Marketplace, Directory, Events (`Upcoming`/`Past`: 1.13% jank, p95 15ms), Announcements (1.60% jank, p95 16ms), Jobs, Medical, Lost & Found, and Faculty.
+- Live log audit caught and fixed 3 real SQL column mismatches (`blood_pledges.id` -> `request_id`, `donors.id` -> `user_id`, `rides.seats_available` -> `seats_total`); re-verified 100% HTTP `200`/`204` responses and 0 JS/Postgres errors after rebuild and reinstall.

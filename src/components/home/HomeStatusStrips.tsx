@@ -213,7 +213,7 @@ async function fetchBloodStats(staleCutoff: string) {
   const vals = await Promise.all([
     countOf(activeReqs()),
     countOf(activeReqs().eq('urgency', 'Urgent')),
-    countOf(supabase.from('donors').select('id', HEAD)),
+    countOf(supabase.from('donors').select('user_id', HEAD)),
   ]);
   const n = allCounted(vals);
   if (!n) return null;
@@ -488,7 +488,7 @@ export function HomeStatusStrips({ refreshTrigger }: { refreshTrigger?: number }
           needed.has('bus') ? supabase.from('saved_bus_routes').select('route_id').eq('user_id', user.id).limit(50) : Promise.resolve({ data: null, error: null }),
           needed.has('prayer') ? supabase.from('prayer_times').select('en, azan, key').order('sort').limit(20) : Promise.resolve({ data: null, error: null }),
           needed.has('blood') ? fetchBloodStats(staleCutoff) : Promise.resolve(null),
-          needed.has('rides') ? supabase.from('rides').select('post_type, seats_total, seats_available').gte('date', todayISO).limit(100) : Promise.resolve({ data: null, error: null }),
+          needed.has('rides') ? supabase.from('rides').select('post_type, seats_total').gte('date', todayISO).limit(100) : Promise.resolve({ data: null, error: null }),
           needed.has('market') ? fetchMarketStats(user.id) : Promise.resolve(null),
           needed.has('lostfound') ? fetchLostStats(user.id) : Promise.resolve(null),
           needed.has('jobs') ? fetchJobStats(user.id, todayISO) : Promise.resolve(null),
@@ -524,7 +524,7 @@ export function HomeStatusStrips({ refreshTrigger }: { refreshTrigger?: number }
       if (ridesRes.data) {
         const offers = ridesRes.data.filter((r: any) => r.post_type === 'offer').length;
         const requests = ridesRes.data.filter((r: any) => r.post_type === 'request').length;
-        const seats = ridesRes.data.reduce((sum: number, r: any) => sum + (r.seats_available ?? r.seats_total ?? 1), 0);
+        const seats = ridesRes.data.reduce((sum: number, r: any) => sum + (r.seats_total ?? 1), 0);
         nextRides = { offers, requests, seats };
       }
 

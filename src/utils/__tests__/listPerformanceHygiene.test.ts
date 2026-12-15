@@ -53,4 +53,10 @@ describe('list performance hygiene', () => {
     expect(read('components/home/HomeStatusStrips.tsx')).not.toContain('.limit(500)');
     expect(read('services/eventsService.ts')).not.toContain('new Intl.DateTimeFormat');
   });
+
+  it('selects real schema columns on blood_pledges, donors, and rides queries', () => {
+    expect(read('services/bloodService.ts')).not.toMatch(/from\('blood_pledges'\)\.select\('id'/);
+    expect(read('components/home/HomeStatusStrips.tsx')).not.toMatch(/from\('donors'\)\.select\('id'/);
+    expect(read('components/home/HomeStatusStrips.tsx')).not.toContain('seats_available');
+  });
 });
