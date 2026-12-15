@@ -429,7 +429,10 @@ export function EditProfileModal({
                           STAFF TRADE
                         </Text>
                         <View style={[styles.inputBar58, { backgroundColor: C.surface2, borderColor: C.border }]}>
-                          <Text style={[styles.barText, { color: C.text, fontFamily: FontFamily.jakartaSemiBold }]}>
+                          <Text
+                            style={[styles.barText, { color: C.text, fontFamily: FontFamily.jakartaSemiBold }]}
+                            numberOfLines={1}
+                          >
                             {profile.expertise}
                           </Text>
                         </View>
@@ -823,13 +826,13 @@ export function EditProfileModal({
             disabled={saving}
             activeOpacity={0.7}
           >
-            <Text style={[styles.cancelBtnTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+            <Text style={[styles.cancelBtnTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
               Cancel
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.bottomBtn, styles.primaryBtn, { backgroundColor: C.brand, opacity: saving ? 0.7 : 1 }]}
+            style={[styles.bottomBtn, { backgroundColor: C.brand, opacity: saving ? 0.7 : 1 }]}
             onPress={handleSave}
             disabled={saving}
             activeOpacity={0.82}
@@ -839,7 +842,7 @@ export function EditProfileModal({
             ) : (
               <View style={styles.btnContentRow}>
                 <Feather name="check" size={18} color="#ffffff" />
-                <Text style={[styles.primaryBtnTxt, { color: '#ffffff', fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.primaryBtnTxt, { color: '#ffffff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   Save Changes
                 </Text>
               </View>
@@ -930,6 +933,7 @@ export function EditProfileModal({
                                 fontFamily: FontFamily.jakartaBold,
                               },
                             ]}
+                            numberOfLines={1}
                           >
                             {d.code} · {d.name}
                           </Text>
@@ -978,6 +982,7 @@ export function EditProfileModal({
                                 fontFamily: FontFamily.jakartaBold,
                               },
                             ]}
+                            numberOfLines={1}
                           >
                             {p.name}
                           </Text>
@@ -1023,6 +1028,7 @@ export function EditProfileModal({
                                   fontFamily: FontFamily.jakartaBold,
                                 },
                               ]}
+                              numberOfLines={1}
                             >
                               {bg} Blood Group
                             </Text>
@@ -1063,6 +1069,7 @@ export function EditProfileModal({
                               fontFamily: FontFamily.jakartaSemiBold,
                             },
                           ]}
+                          numberOfLines={1}
                         >
                           Clear / Not Specified
                         </Text>
@@ -1196,12 +1203,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
+    minWidth: 0,
     paddingRight: 8,
   } as ViewStyle,
   barIcon: {
     marginRight: 12,
   } as TextStyle,
   barText: {
+    flex: 1,
     fontSize: 14.5,
   } as TextStyle,
   textInput: {
@@ -1216,7 +1225,8 @@ const styles = StyleSheet.create({
   } as ViewStyle,
 
   privacyBar58: {
-    height: 58,
+    minHeight: 58,
+    paddingVertical: 8,
     borderRadius: 16,
     borderWidth: 1,
     paddingHorizontal: 16,
@@ -1228,9 +1238,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
+    minWidth: 0,
     paddingRight: 12,
   } as ViewStyle,
   privacyBarTitle: {
+    flex: 1,
     fontSize: 14,
   } as TextStyle,
 
@@ -1258,12 +1270,10 @@ const styles = StyleSheet.create({
   bottomBtn: {
     flex: 1,
     height: 58,
+    paddingHorizontal: 10,
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-  } as ViewStyle,
-  primaryBtn: {
-    // inherits from bottomBtn
   } as ViewStyle,
   cancelBtn: {
     borderWidth: 1,
@@ -1274,9 +1284,11 @@ const styles = StyleSheet.create({
     gap: 8,
   } as ViewStyle,
   primaryBtnTxt: {
+    flexShrink: 1,
     fontSize: 15,
   } as TextStyle,
   cancelBtnTxt: {
+    flexShrink: 1,
     fontSize: 14.5,
   } as TextStyle,
 
@@ -1324,7 +1336,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   } as ViewStyle,
   modalRow58: {
-    height: 58,
+    minHeight: 58,
+    paddingVertical: 8,
     borderRadius: 14,
     borderWidth: 1,
     paddingHorizontal: 14,
@@ -1336,9 +1349,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
+    minWidth: 0,
     paddingRight: 8,
   } as ViewStyle,
   modalRowLabel: {
+    flex: 1,
     fontSize: 14.5,
     lineHeight: 19,
   } as TextStyle,

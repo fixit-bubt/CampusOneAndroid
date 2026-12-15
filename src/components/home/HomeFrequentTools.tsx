@@ -329,7 +329,7 @@ export function HomeFrequentTools({ refreshTrigger }: HomeFrequentToolsProps = {
                         <AnimatedIcon name={item.icon} size={32} color={C.text} />
                       </View>
 
-                      <View style={{ flex: 1, justifyContent: 'center' }}>
+                      <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
                         <Text
                           style={[
                             styles.pickerItemTitle,
@@ -391,6 +391,7 @@ export function HomeFrequentTools({ refreshTrigger }: HomeFrequentToolsProps = {
                     styles.resetBtnText,
                     { color: C.textMuted, fontFamily: FontFamily.jakartaBold },
                   ]}
+                  numberOfLines={1}
                 >
                   {t.frequentTools?.reset ?? 'Reset Defaults'}
                 </Text>
@@ -422,6 +423,7 @@ export function HomeFrequentTools({ refreshTrigger }: HomeFrequentToolsProps = {
                       fontFamily: FontFamily.jakartaBold,
                     },
                   ]}
+                  numberOfLines={1}
                 >
                   {t.frequentTools?.save ?? 'Save Shortcuts'}
                 </Text>
@@ -444,11 +446,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     marginBottom: 8,
     paddingHorizontal: 2,
   } as ViewStyle,
 
   headerLeft: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -457,6 +462,7 @@ const styles = StyleSheet.create({
   headerText: {
     fontSize: 11,
     letterSpacing: 0.8,
+    flexShrink: 1,
   },
 
   customizePill: {
@@ -479,13 +485,15 @@ const styles = StyleSheet.create({
 
   toolCard: {
     flex: 1,
-    height: 72,
+    minWidth: 0,
+    minHeight: 72,
     borderRadius: 14,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 4,
     paddingVertical: 6,
+    overflow: 'hidden',
   } as ViewStyle,
 
   iconBox: {
@@ -574,8 +582,9 @@ const styles = StyleSheet.create({
   pickerItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 68,
+    minHeight: 68,
     paddingHorizontal: 14,
+    paddingVertical: 10,
     borderRadius: 14,
     borderWidth: 1,
     gap: 12,
@@ -622,7 +631,9 @@ const styles = StyleSheet.create({
 
   resetBtn: {
     flex: 1,
-    height: 50,
+    minHeight: 50,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
     borderRadius: 14,
     borderWidth: 1,
     alignItems: 'center',
@@ -631,11 +642,14 @@ const styles = StyleSheet.create({
 
   resetBtnText: {
     fontSize: 14,
+    flexShrink: 1,
   },
 
   saveBtn: {
     flex: 1,
-    height: 50,
+    minHeight: 50,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
     borderRadius: 14,
     flexDirection: 'row',
     alignItems: 'center',
@@ -645,5 +659,6 @@ const styles = StyleSheet.create({
 
   saveBtnText: {
     fontSize: 14,
+    flexShrink: 1,
   },
 });

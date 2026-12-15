@@ -245,7 +245,7 @@ export function BloodRequestScreen({ navigation }: any) {
                   color={C.text}
                 />
               </View>
-              <View style={{ justifyContent: 'center' }}>
+              <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
                 <Text style={[styles.unitsLabel, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
                   {units} {parseInt(units, 10) === 1 ? 'Bag Needed' : 'Bags Needed'}
                 </Text>
@@ -705,6 +705,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     marginTop: 18,
     marginBottom: 8,
     marginHorizontal: 2,
@@ -714,6 +715,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+    flexShrink: 0,
   } as ViewStyle,
 
   toggleModeTxt: {
@@ -755,6 +757,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     flex: 1,
+    minWidth: 0,
+    marginRight: 8,
   } as ViewStyle,
 
   unitsIconBox: {
@@ -838,6 +842,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     flex: 1,
+    minWidth: 0,
   } as ViewStyle,
 
   dropdownIconBox: {
@@ -850,6 +855,7 @@ const styles = StyleSheet.create({
 
   dropdownInfo: {
     flex: 1,
+    minWidth: 0,
     justifyContent: 'center',
   } as ViewStyle,
 
@@ -862,6 +868,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingLeft: 4,
+    flexShrink: 0,
   } as ViewStyle,
 
   clearPill: {
@@ -924,7 +931,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 9,
-    height: 58,
+    minHeight: 58,
+    paddingHorizontal: 16,
     borderRadius: 16,
     marginTop: 22,
   } as ViewStyle,
@@ -964,6 +972,9 @@ const styles = StyleSheet.create({
 
   sheetTitle: {
     fontSize: 14.5,
+    flex: 1,
+    minWidth: 0,
+    marginRight: 8,
   } as TextStyle,
 
   sheetOptionRow: {

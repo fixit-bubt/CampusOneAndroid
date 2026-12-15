@@ -519,9 +519,9 @@ export function MarketDetailScreen({ route, navigation }: any) {
           activeOpacity={0.8}
         >
           <Avatar name={sellerProfile?.full_name ?? undefined} size="md" />
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-              <Text style={[styles.sellerName, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+              <Text style={[styles.sellerName, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                 {sellerProfile?.full_name ?? t.market2.verifiedStudent}
               </Text>
               <Feather name="check-circle" size={13} color="#16a34a" />
@@ -548,7 +548,7 @@ export function MarketDetailScreen({ route, navigation }: any) {
                 activeOpacity={0.8}
               >
                 <Icon name="sliders" size={16} color={C.text} />
-                <Text style={[styles.halfBtnTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.halfBtnTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   {t.common.edit}
                 </Text>
               </TouchableOpacity>
@@ -559,7 +559,7 @@ export function MarketDetailScreen({ route, navigation }: any) {
                 activeOpacity={0.8}
               >
                 <Feather name={isSold ? 'rotate-ccw' : 'check'} size={16} color={isSold ? MARKET_COLOR : '#16a34a'} />
-                <Text style={[styles.halfBtnTxt, { color: isSold ? MARKET_COLOR : '#16a34a', fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.halfBtnTxt, { color: isSold ? MARKET_COLOR : '#16a34a', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   {isSold ? t.market2.relistListing : t.market2.markSold}
                 </Text>
               </TouchableOpacity>
@@ -606,13 +606,13 @@ export function MarketDetailScreen({ route, navigation }: any) {
                 onPress={() => setContactSheetOpen(true)}
                 activeOpacity={0.8}
               >
-                <View style={{ flex: 1 }}>
+                <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={[styles.contactLabel, { color: Accent.teal, fontFamily: FontFamily.jakartaBold }]}>
                     {t.market2.contactInfo}
                   </Text>
                   <View style={styles.contactRow}>
                     <Feather name="phone" size={15} color={C.textMuted} />
-                    <Text style={[styles.contactTxt, { color: C.text, fontFamily: FontFamily.jakartaMedium }]}>
+                    <Text style={[styles.contactTxt, { color: C.text, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
                       {contactInfo?.whatsapp ?? t.market2.whatsappNotShared}
                     </Text>
                   </View>
@@ -814,7 +814,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
   } as ViewStyle,
-  sellerName: { fontSize: 14.5 } as any,
+  sellerName: { fontSize: 14.5, flexShrink: 1 } as any,
   sellerSub: { fontSize: 12, marginTop: 2 } as any,
   profileChevron: { flexDirection: 'row', alignItems: 'center', gap: 3 } as ViewStyle,
   profileLinkTxt: { fontSize: 12 } as any,
@@ -849,11 +849,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 7,
-    height: 46,
+    minHeight: 46,
+    paddingHorizontal: 10,
     borderRadius: 14,
     borderWidth: 1,
   } as ViewStyle,
-  halfBtnTxt: { fontSize: 14 } as any,
+  halfBtnTxt: { fontSize: 14, flexShrink: 1 } as any,
 
   deleteBtn: {
     flexDirection: 'row',
@@ -904,7 +905,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   contactLabel: { fontSize: 11.5, marginBottom: 2 } as any,
   contactRow: { flexDirection: 'row', alignItems: 'center', gap: 8 } as ViewStyle,
-  contactTxt: { fontSize: 13.5 } as any,
+  contactTxt: { fontSize: 13.5, flex: 1 } as any,
 
   lightboxOverlay: {
     flex: 1,

@@ -176,7 +176,7 @@ export function ClubPostScreen({ route, navigation }: any) {
           activeOpacity={0.8}
         >
           <Icon name="check" size={18} color={canSubmit ? C.white : C.textMuted} />
-          <Text style={[styles.submitText, { color: canSubmit ? C.white : C.textMuted, fontFamily: FontFamily.jakartaBold }]}>
+          <Text style={[styles.submitText, { color: canSubmit ? C.white : C.textMuted, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
             {t.clubs2.postBtn}
           </Text>
         </TouchableOpacity>
@@ -265,10 +265,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 9,
-    height: 58,
+    minHeight: 58,
+    paddingHorizontal: 16,
     borderRadius: 16,
     marginTop: 16,
   } as ViewStyle,
 
-  submitText: { fontSize: 15 } as any,
+  submitText: { fontSize: 15, flexShrink: 1 } as any,
 });

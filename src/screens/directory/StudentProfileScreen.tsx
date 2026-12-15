@@ -329,7 +329,7 @@ export function StudentProfileScreen({ route, navigation }: any) {
                 {student.is_cr ? (
                   <View style={[styles.crBadge, { backgroundColor: '#fef3c7', borderColor: '#fde68a' }]}>
                     <Icon name="award" size={14} color="#b45309" />
-                    <Text style={[styles.crBadgeTxt, { color: '#b45309', fontFamily: FontFamily.jakartaBold }]}>
+                    <Text style={[styles.crBadgeTxt, { color: '#b45309', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                       {t.directory2.classRep}
                     </Text>
                   </View>
@@ -376,6 +376,7 @@ export function StudentProfileScreen({ route, navigation }: any) {
                             fontFamily: FontFamily.jakartaBold,
                           },
                         ]}
+                        numberOfLines={1}
                       >
                         {c.name}{isLead ? ` · ${roleTxt}` : ''}
                       </Text>
@@ -385,21 +386,21 @@ export function StudentProfileScreen({ route, navigation }: any) {
                 {connected ? (
                   <View style={[styles.connBadge, { backgroundColor: pillBg(Accent.teal, isDark), borderColor: isDark ? 'rgba(20, 184, 166, 0.4)' : '#99f6e4' }]}>
                     <View style={[styles.connDot, { backgroundColor: Accent.teal }]} />
-                    <Text style={[styles.connBadgeTxt, { color: Accent.teal, fontFamily: FontFamily.jakartaBold }]}>
+                    <Text style={[styles.connBadgeTxt, { color: Accent.teal, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                       {t.directory2.connected}
                     </Text>
                   </View>
                 ) : student.connState === 'requested' ? (
                   <View style={[styles.connBadge, { backgroundColor: pillBg(SectorColors.jobs, isDark), borderColor: isDark ? 'rgba(245, 158, 11, 0.4)' : '#fde68a' }]}>
                     <View style={[styles.connDot, { backgroundColor: C.warn }]} />
-                    <Text style={[styles.connBadgeTxt, { color: isDark ? '#fbbf24' : '#b45309', fontFamily: FontFamily.jakartaBold }]}>
+                    <Text style={[styles.connBadgeTxt, { color: isDark ? '#fbbf24' : '#b45309', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                       {t.directory2.requested}
                     </Text>
                   </View>
                 ) : student.connState === 'incoming' ? (
                   <View style={[styles.connBadge, { backgroundColor: pillBg(SectorColors.directory, isDark), borderColor: isDark ? 'rgba(59, 130, 246, 0.4)' : '#bfdbfe' }]}>
                     <View style={[styles.connDot, { backgroundColor: C.brand }]} />
-                    <Text style={[styles.connBadgeTxt, { color: C.brand, fontFamily: FontFamily.jakartaBold }]}>
+                    <Text style={[styles.connBadgeTxt, { color: C.brand, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                       {t.directory2.wantsToConnect}
                     </Text>
                   </View>
@@ -429,7 +430,7 @@ export function StudentProfileScreen({ route, navigation }: any) {
                 <AnimatedIcon family="feather" name="message-circle" size={32} color={C.text} />
               </View>
               <View style={styles.actionCardContent}>
-                <Text style={[styles.actionCardTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.actionCardTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   CampusOne Chat
                 </Text>
                 <Text style={[styles.actionCardDesc, { color: C.text3, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
@@ -450,7 +451,7 @@ export function StudentProfileScreen({ route, navigation }: any) {
                   <AnimatedIcon family="feather" name="message-square" size={32} color={C.text} />
                 </View>
                 <View style={styles.actionCardContent}>
-                  <Text style={[styles.actionCardTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                  <Text style={[styles.actionCardTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                     Chat on WhatsApp
                   </Text>
                   <Text style={[styles.actionCardDesc, { color: C.text3, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
@@ -472,7 +473,7 @@ export function StudentProfileScreen({ route, navigation }: any) {
                   <AnimatedIcon family="feather" name="phone-call" size={32} color={C.text} />
                 </View>
                 <View style={styles.actionCardContent}>
-                  <Text style={[styles.actionCardTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                  <Text style={[styles.actionCardTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                     Call Phone
                   </Text>
                   <Text style={[styles.actionCardDesc, { color: C.text3, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
@@ -494,7 +495,7 @@ export function StudentProfileScreen({ route, navigation }: any) {
                   <AnimatedIcon family="feather" name="mail" size={32} color={C.text} />
                 </View>
                 <View style={styles.actionCardContent}>
-                  <Text style={[styles.actionCardTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                  <Text style={[styles.actionCardTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                     Send Email
                   </Text>
                   <Text style={[styles.actionCardDesc, { color: C.text3, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
@@ -511,7 +512,7 @@ export function StudentProfileScreen({ route, navigation }: any) {
                   <AnimatedIcon family="feather" name="info" size={32} color={C.textMuted} />
                 </View>
                 <View style={styles.actionCardContent}>
-                  <Text style={[styles.actionCardTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                  <Text style={[styles.actionCardTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                     No External Contacts
                   </Text>
                   <Text style={[styles.actionCardDesc, { color: C.text3, fontFamily: FontFamily.jakartaMedium }]}>
@@ -673,10 +674,10 @@ const styles = StyleSheet.create({
 
   badgeRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginTop: 7 } as ViewStyle,
   crBadge: {
-    flexDirection: 'row', alignItems: 'center', gap: 4,
+    flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%',
     paddingHorizontal: 7, paddingVertical: 2.5, borderRadius: 6, borderWidth: 1,
   } as ViewStyle,
-  crBadgeTxt: { fontSize: 11 } as TextStyle,
+  crBadgeTxt: { fontSize: 11, flexShrink: 1 } as TextStyle,
   bloodBadge: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
     paddingHorizontal: 7, paddingVertical: 2.5, borderRadius: 6, borderWidth: 1,
@@ -684,17 +685,17 @@ const styles = StyleSheet.create({
   bloodBadgeTxt: { fontSize: 11 } as TextStyle,
 
   clubBadge: {
-    flexDirection: 'row', alignItems: 'center', gap: 4,
+    flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%',
     paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, borderWidth: 1,
   } as ViewStyle,
-  clubBadgeTxt: { fontSize: 11 } as TextStyle,
+  clubBadgeTxt: { fontSize: 11, flexShrink: 1 } as TextStyle,
 
   connBadge: {
-    flexDirection: 'row', alignItems: 'center', gap: 5,
+    flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%',
     paddingHorizontal: 8, paddingVertical: 2.5, borderRadius: 6, borderWidth: 1,
   } as ViewStyle,
   connDot: { width: 6, height: 6, borderRadius: 3 } as ViewStyle,
-  connBadgeTxt: { fontSize: 11 } as TextStyle,
+  connBadgeTxt: { fontSize: 11, flexShrink: 1 } as TextStyle,
 
   actionControlBtn: {
     flexDirection: 'row',
@@ -744,7 +745,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 13,
-    height: 72,
+    minHeight: 72,
+    paddingVertical: 12,
     paddingHorizontal: 14,
     borderRadius: 16,
     borderWidth: 1,

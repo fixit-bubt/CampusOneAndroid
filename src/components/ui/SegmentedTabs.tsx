@@ -225,6 +225,7 @@ export function SegmentedTabs<T extends string = string>({
                       fontFamily: isActive ? FontFamily.jakartaBold : FontFamily.jakartaMedium,
                     },
                   ]}
+                  numberOfLines={1}
                 >
                   {typeof tab.count === 'number' ? (tab.count > 99 ? 99 : tab.count) : tab.count}
                 </Text>
@@ -244,6 +245,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     position: 'relative',
+    overflow: 'hidden',
   } as ViewStyle,
 
   indicator: {
@@ -259,6 +261,7 @@ const styles = StyleSheet.create({
 
   tabBtn: {
     flex: 1,
+    minWidth: 0,
     height: '100%',
     flexDirection: 'row',
     alignItems: 'center',
@@ -266,6 +269,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 0,
     borderRadius: 12,
+    overflow: 'hidden',
     zIndex: 1,
   } as ViewStyle,
 
@@ -282,6 +286,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
     minWidth: 20,
+    flexShrink: 0,
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,

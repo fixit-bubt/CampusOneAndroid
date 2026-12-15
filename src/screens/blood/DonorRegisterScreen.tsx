@@ -165,7 +165,7 @@ export function DonorRegisterScreen({ navigation }: any) {
                 {group}
               </Text>
             </View>
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Text style={[styles.lockedTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   Blood Group: {group}
@@ -272,10 +272,10 @@ export function DonorRegisterScreen({ navigation }: any) {
         </Text>
 
         <View style={styles.labelRow}>
-          <Text style={[styles.label, { color: C.textMuted, fontFamily: FontFamily.jakartaBold, marginTop: 0 }]}>
+          <Text style={[styles.label, { color: C.textMuted, fontFamily: FontFamily.jakartaBold, marginTop: 0, flexShrink: 1, marginRight: 8 }]}>
             {t.blood2.lastDonatedOptional}
           </Text>
-          <View style={{ flexDirection: 'row', gap: 6 }}>
+          <View style={{ flexDirection: 'row', gap: 6, flexShrink: 0 }}>
             <TouchableOpacity
               style={[styles.quickDateBtn, { backgroundColor: C.surface2 }]}
               onPress={() => setLastDonated(localToday())}
@@ -387,7 +387,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   } as ViewStyle,
   lockedGroupTxt: { fontSize: 16 } as any,
-  lockedTitle: { fontSize: 14.5 } as any,
+  lockedTitle: { fontSize: 14.5, flexShrink: 1 } as any,
   lockedNote: { fontSize: 11.5, marginTop: 2 } as any,
   permPill: {
     paddingHorizontal: 7,

@@ -422,13 +422,13 @@ export function HomeCommunityUpdates({ refreshTrigger }: HomeCommunityUpdatesPro
       <View style={styles.headerRow}>
         <View style={styles.headerLeft}>
           <Feather name="rss" size={13} color={C.textMuted} />
-          <Text style={[styles.headerText, { color: C.textMuted, fontFamily: FontFamily.jakartaExtraBold }]}>
+          <Text style={[styles.headerText, { color: C.textMuted, fontFamily: FontFamily.jakartaExtraBold }]} numberOfLines={1}>
             {t.communityUpdates?.header ?? 'COMMUNITY UPDATES'}
           </Text>
         </View>
         <View style={[styles.liveBadge, { backgroundColor: isDark ? 'rgba(59, 130, 246, 0.15)' : '#eff6ff' }]}>
           <View style={styles.pulseDot} />
-          <Text style={[styles.liveText, { color: SectorColors.announce, fontFamily: FontFamily.jakartaBold }]}>
+          <Text style={[styles.liveText, { color: SectorColors.announce, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
             {activeTab === 'Notices'
               ? (counts.Notices > 0 ? t.communityUpdates.unreadCount(counts.Notices) : t.communityUpdates.allCaughtUp)
               : (filtered.length > 99 ? '99+' : `${filtered.length} ${t.statusStrips?.metrics?.active ?? 'updates'}`)}
@@ -523,6 +523,7 @@ export function HomeCommunityUpdates({ refreshTrigger }: HomeCommunityUpdatesPro
                           fontFamily: FontFamily.jakartaBold,
                         },
                       ]}
+                      numberOfLines={1}
                     >
                       {item.category}
                     </Text>
@@ -606,7 +607,7 @@ export function HomeCommunityUpdates({ refreshTrigger }: HomeCommunityUpdatesPro
             }}
             activeOpacity={0.75}
           >
-            <Text style={[styles.viewAllTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+            <Text style={[styles.viewAllTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
               {activeTab === 'Notices'
                 ? (t.communityUpdates?.viewAllNotices ?? 'View All Campus Notices')
                 : activeTab === 'Clubs'
@@ -631,11 +632,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     marginBottom: 10,
     paddingHorizontal: 2,
   } as ViewStyle,
 
   headerLeft: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -644,6 +648,7 @@ const styles = StyleSheet.create({
   headerText: {
     fontSize: 11,
     letterSpacing: 0.8,
+    flexShrink: 1,
   },
 
   liveBadge: {
@@ -653,6 +658,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 12,
+    flexShrink: 0,
+    maxWidth: '50%',
   } as ViewStyle,
 
   pulseDot: {
@@ -664,6 +671,7 @@ const styles = StyleSheet.create({
 
   liveText: {
     fontSize: 10.5,
+    flexShrink: 1,
   },
 
   loadingBox: {
@@ -692,7 +700,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
 
   card: {
-    height: 72,
+    minHeight: 72,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 12,
@@ -700,6 +708,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     gap: 12,
+    overflow: 'hidden',
   } as ViewStyle,
 
   thumbBox: {
@@ -740,6 +749,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     borderRadius: 6,
     borderWidth: 1,
+    flexShrink: 0,
   } as ViewStyle,
 
   catBadgeText: {
@@ -761,11 +771,12 @@ const styles = StyleSheet.create({
 
   sourceText: {
     fontSize: 10.5,
-    maxWidth: 110,
+    flexShrink: 1,
   },
 
   dateText: {
     fontSize: 10.5,
+    flexShrink: 0,
   },
 
   cardTitle: {
@@ -788,7 +799,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    height: 58,
+    minHeight: 58,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
     borderRadius: 16,
     borderWidth: 1,
     marginTop: 6,
@@ -796,5 +809,6 @@ const styles = StyleSheet.create({
 
   viewAllTxt: {
     fontSize: 14,
+    flexShrink: 1,
   },
 });

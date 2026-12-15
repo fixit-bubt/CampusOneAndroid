@@ -342,7 +342,7 @@ export function MediaPickerModal({
               activeOpacity={0.7}
             >
               <Feather name="x" size={16} color={C.text} style={{ marginRight: 6 }} />
-              <Text style={[styles.segmentLabel, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+              <Text numberOfLines={1} style={[styles.segmentLabel, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
                 Cancel
               </Text>
             </TouchableOpacity>
@@ -389,6 +389,7 @@ export function MediaPickerModal({
                 style={{ marginRight: 5 }}
               />
               <Text
+                numberOfLines={1}
                 style={[
                   styles.segmentLabel,
                   {
@@ -506,6 +507,7 @@ export function MediaPickerModal({
             activeOpacity={0.7}
           >
             <Text
+              numberOfLines={1}
               style={[
                 styles.bottomBarPreviewText,
                 {
@@ -525,7 +527,7 @@ export function MediaPickerModal({
             activeOpacity={0.8}
           >
             <Feather name={sortOrder === 'newest' ? 'arrow-down' : 'arrow-up'} size={12} color={C.brand} />
-            <Text style={[styles.bottomSortText, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+            <Text numberOfLines={1} style={[styles.bottomSortText, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
               {sortOrder === 'newest' ? 'Newest' : 'Page 1 First'}
             </Text>
           </TouchableOpacity>
@@ -557,50 +559,52 @@ export function MediaPickerModal({
                 </TouchableOpacity>
               </View>
 
-              <TouchableOpacity
-                style={[
-                  styles.albumRow,
-                  { borderBottomColor: C.border },
-                  selectedAlbum === null && { backgroundColor: C.surface2 },
-                ]}
-                onPress={() => {
-                  setSelectedAlbum(null);
-                  setShowAlbumPicker(false);
-                }}
-              >
-                <Feather name="image" size={18} color={selectedAlbum === null ? C.brand : C.text2} />
-                <Text style={[styles.albumRowText, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
-                  All Photos
-                </Text>
-              </TouchableOpacity>
+              <ScrollView showsVerticalScrollIndicator={false}>
+                <TouchableOpacity
+                  style={[
+                    styles.albumRow,
+                    { borderBottomColor: C.border },
+                    selectedAlbum === null && { backgroundColor: C.surface2 },
+                  ]}
+                  onPress={() => {
+                    setSelectedAlbum(null);
+                    setShowAlbumPicker(false);
+                  }}
+                >
+                  <Feather name="image" size={18} color={selectedAlbum === null ? C.brand : C.text2} />
+                  <Text style={[styles.albumRowText, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                    All Photos
+                  </Text>
+                </TouchableOpacity>
 
-              {albums.map((alb) => {
-                const active = selectedAlbum?.id === alb.id;
-                return (
-                  <TouchableOpacity
-                    key={alb.id}
-                    style={[
-                      styles.albumRow,
-                      { borderBottomColor: C.border },
-                      active && { backgroundColor: C.surface2 },
-                    ]}
-                    onPress={() => {
-                      setSelectedAlbum(alb);
-                      setShowAlbumPicker(false);
-                    }}
-                  >
-                    <Feather name="folder" size={18} color={active ? C.brand : C.text2} />
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text numberOfLines={1} style={[styles.albumRowText, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
-                        {alb.title}
-                      </Text>
-                      <Text style={[styles.albumRowCount, { color: C.text3, fontFamily: FontFamily.jakartaMedium }]}>
-                        {`${alb.assetCount ?? 0} photos`}
-                      </Text>
-                    </View>
-                  </TouchableOpacity>
-                );
-              })}
+                {albums.map((alb) => {
+                  const active = selectedAlbum?.id === alb.id;
+                  return (
+                    <TouchableOpacity
+                      key={alb.id}
+                      style={[
+                        styles.albumRow,
+                        { borderBottomColor: C.border },
+                        active && { backgroundColor: C.surface2 },
+                      ]}
+                      onPress={() => {
+                        setSelectedAlbum(alb);
+                        setShowAlbumPicker(false);
+                      }}
+                    >
+                      <Feather name="folder" size={18} color={active ? C.brand : C.text2} />
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text numberOfLines={1} style={[styles.albumRowText, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                          {alb.title}
+                        </Text>
+                        <Text style={[styles.albumRowCount, { color: C.text3, fontFamily: FontFamily.jakartaMedium }]}>
+                          {`${alb.assetCount ?? 0} photos`}
+                        </Text>
+                      </View>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
             </View>
           </TouchableOpacity>
         </Modal>
@@ -633,7 +637,7 @@ export function MediaPickerModal({
                   activeOpacity={0.7}
                 >
                   <Feather name="arrow-left" size={16} color="#ffffff" style={{ marginRight: 6 }} />
-                  <Text style={[styles.segmentLabel, { color: '#ffffff', fontFamily: FontFamily.jakartaBold }]}>
+                  <Text numberOfLines={1} style={[styles.segmentLabel, { color: '#ffffff', fontFamily: FontFamily.jakartaBold }]}>
                     Back
                   </Text>
                 </TouchableOpacity>
@@ -642,7 +646,7 @@ export function MediaPickerModal({
 
                 {/* Tab 2: Counter */}
                 <View style={styles.segmentTab}>
-                  <Text style={[styles.segmentLabel, { color: '#ffffff', fontFamily: FontFamily.jakartaBold }]}>
+                  <Text numberOfLines={1} style={[styles.segmentLabel, { color: '#ffffff', fontFamily: FontFamily.jakartaBold }]}>
                     {`${(previewIndex ?? 0) + 1} / ${previewList.length}`}
                   </Text>
                 </View>
@@ -669,6 +673,7 @@ export function MediaPickerModal({
                     style={{ marginRight: 5 }}
                   />
                   <Text
+                    numberOfLines={1}
                     style={[
                       styles.segmentLabel,
                       {
@@ -853,9 +858,11 @@ const styles = StyleSheet.create({
   },
   segmentLabel: {
     fontSize: 13.5,
+    flexShrink: 1,
   },
   bottomBar: {
-    height: 52,
+    minHeight: 52,
+    paddingTop: 6,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

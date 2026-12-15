@@ -322,7 +322,7 @@ function TeacherBarComponent({
           {f.is_chairman ? (
             <View style={[styles.miniBadge, { backgroundColor: C.infoBg }]}>
               <Feather name="star" size={10} color={C.info} />
-              <Text style={[styles.miniBadgeTxt, { color: C.info, fontFamily: FontFamily.jakartaBold }]}>
+              <Text style={[styles.miniBadgeTxt, { color: C.info, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                 {t.faculty2.chairmanBadge}
               </Text>
             </View>
@@ -330,7 +330,7 @@ function TeacherBarComponent({
 
           {f.on_leave ? (
             <View style={[styles.miniBadge, { backgroundColor: C.warnBg }]}>
-              <Text style={[styles.miniBadgeTxt, { color: C.warn, fontFamily: FontFamily.jakartaBold }]}>
+              <Text style={[styles.miniBadgeTxt, { color: C.warn, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                 {t.manage.onLeave}
               </Text>
             </View>
@@ -338,7 +338,7 @@ function TeacherBarComponent({
 
           {status?.active ? (
             <View style={[styles.miniBadge, { backgroundColor: C.successBg }]}>
-              <Text style={[styles.miniBadgeTxt, { color: C.success, fontFamily: FontFamily.jakartaBold }]}>
+              <Text style={[styles.miniBadgeTxt, { color: C.success, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                 {t.faculty2.counselingAvailableNow}
               </Text>
             </View>
@@ -630,9 +630,11 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   locTxt: {
     fontSize: 11.5,
+    flex: 1,
   } as TextStyle,
   statusPill: {
     alignSelf: 'flex-start',
+    maxWidth: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
@@ -648,6 +650,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   statusTxt: {
     fontSize: 11,
+    flexShrink: 1,
   } as TextStyle,
   saveBtn: {
     padding: 4,
@@ -755,20 +758,26 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
+    maxWidth: '100%',
+    flexShrink: 1,
     paddingHorizontal: 6,
     paddingVertical: 1.5,
     borderRadius: 6,
   } as ViewStyle,
   miniBadgeTxt: {
     fontSize: 10,
+    flexShrink: 1,
   } as TextStyle,
   barLocRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
+    maxWidth: '100%',
+    flexShrink: 1,
   } as ViewStyle,
   barLocTxt: {
     fontSize: 11,
+    flexShrink: 1,
   } as TextStyle,
   barRightSlot: {
     justifyContent: 'center',

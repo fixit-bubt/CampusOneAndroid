@@ -196,7 +196,7 @@ const ReportCard = memo(function ReportCard({
         {r.reporter_name ? (
           <View style={styles.byRow}>
             <Avatar name={r.reporter_name} size="xs" />
-            <Text style={[styles.byName, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]}>
+            <Text style={[styles.byName, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
               {r.reporter_name}
             </Text>
           </View>
@@ -610,7 +610,7 @@ export function AdminDashboardScreen({ navigation }: any) {
 
             {/* Section Header with Direct All Reports Route */}
             <View style={styles.sectionRow}>
-              <Text style={[styles.sectionLabel, { color: C.textMuted, fontFamily: FontFamily.jakartaExtraBold }]}>
+              <Text style={[styles.sectionLabel, { color: C.textMuted, fontFamily: FontFamily.jakartaExtraBold }]} numberOfLines={1}>
                 {filterTab === 'unassigned'
                   ? t.dash.needsAssignment
                   : filterTab === 'active'
@@ -729,7 +729,7 @@ export function AdminDashboardScreen({ navigation }: any) {
                   <Avatar name={s.full_name} size="sm" />
                   <View style={styles.staffCardBody}>
                     <View style={styles.staffCardTopRow}>
-                      <Text style={[styles.staffNameTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                      <Text style={[styles.staffNameTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                         {s.full_name}
                       </Text>
                       {isMatch && (
@@ -740,7 +740,7 @@ export function AdminDashboardScreen({ navigation }: any) {
                         </View>
                       )}
                     </View>
-                    <Text style={[styles.staffMetaTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]}>
+                    <Text style={[styles.staffMetaTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
                       {s.expertise ?? s.department ?? t.dash.noTradeSet} · {activeCount === 1 ? '1 active job' : `${activeCount} active jobs`}
                     </Text>
                   </View>
@@ -888,12 +888,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     paddingHorizontal: 2,
     marginBottom: 10,
   } as ViewStyle,
   sectionLabel: {
     fontSize: 11,
     letterSpacing: 0.8,
+    flex: 1,
   } as any,
   seeAll: {
     fontSize: 13,
@@ -919,6 +921,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   reportBody: {
     flex: 1,
+    minWidth: 0,
   } as ViewStyle,
   codeRow: {
     marginBottom: 2,
@@ -939,6 +942,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   reportLocTxt: {
     fontSize: 12,
+    flex: 1,
   } as any,
   statusPill: {
     flexDirection: 'row',
@@ -967,13 +971,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    flex: 1,
+    minWidth: 0,
   } as ViewStyle,
   byName: {
     fontSize: 12,
+    flexShrink: 1,
   } as any,
   reportTime: {
     fontSize: 11,
     marginLeft: 'auto',
+    flexShrink: 0,
   } as any,
 
   // Action Buttons
@@ -1091,6 +1099,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     paddingHorizontal: Layout.screenPadding,
     paddingVertical: 10,
     borderBottomWidth: 1,
@@ -1100,6 +1109,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     flex: 1,
+    minWidth: 0,
   } as ViewStyle,
   contextDot: {
     width: 7,
@@ -1108,6 +1118,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   contextTxt: {
     fontSize: 12.5,
+    flex: 1,
   } as TextStyle,
   categoryBadgeTiny: {
     paddingHorizontal: 8,
@@ -1128,7 +1139,8 @@ const styles = StyleSheet.create({
     paddingBottom: 28,
   } as ViewStyle,
   staffCard58: {
-    height: 58,
+    minHeight: 58,
+    paddingVertical: 8,
     borderRadius: 16,
     borderWidth: 1,
     paddingHorizontal: 14,
@@ -1157,6 +1169,7 @@ const styles = StyleSheet.create({
     paddingVertical: 1.5,
     borderRadius: 6,
     borderWidth: 1,
+    flexShrink: 0,
   } as ViewStyle,
   matchBadgeTxt: {
     fontSize: 9.5,

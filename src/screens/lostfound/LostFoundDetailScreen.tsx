@@ -585,7 +585,7 @@ export function LostFoundDetailScreen({ route, navigation }: any) {
                   activeOpacity={0.75}
                 >
                   <Feather name="edit-2" size={13} color={C.text} />
-                  <Text style={[styles.ownerBtnTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                  <Text style={[styles.ownerBtnTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                     {t.lf.editPost}
                   </Text>
                 </TouchableOpacity>
@@ -599,7 +599,7 @@ export function LostFoundDetailScreen({ route, navigation }: any) {
                   activeOpacity={0.75}
                 >
                   <Feather name="check-circle" size={13} color={C.success} />
-                  <Text style={[styles.ownerBtnTxt, { color: C.success, fontFamily: FontFamily.jakartaBold }]}>
+                  <Text style={[styles.ownerBtnTxt, { color: C.success, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                     {t.lf.markResolvedBtn}
                   </Text>
                 </TouchableOpacity>
@@ -612,7 +612,7 @@ export function LostFoundDetailScreen({ route, navigation }: any) {
                 activeOpacity={0.75}
               >
                 <Feather name="trash-2" size={13} color={C.danger} />
-                <Text style={[styles.ownerBtnTxt, { color: C.danger, fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.ownerBtnTxt, { color: C.danger, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   {t.lf.deletePost}
                 </Text>
               </TouchableOpacity>
@@ -1084,12 +1084,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    height: 48,
+    minHeight: 48,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     borderRadius: 14,
     marginTop: 18,
   } as ViewStyle,
 
-  resolvedTxt: { fontSize: 14 } as any,
+  resolvedTxt: { fontSize: 14, flexShrink: 1 } as any,
 
   contactCard: {
     flexDirection: 'row',
@@ -1116,8 +1118,10 @@ const styles = StyleSheet.create({
   claimMsg: { fontSize: 13, lineHeight: 19, marginTop: 9 } as any,
   claimActions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     marginTop: 11,
   } as ViewStyle,
   claimBtn: {
@@ -1131,7 +1135,7 @@ const styles = StyleSheet.create({
     minWidth: 76,
     borderRadius: 10,
   } as ViewStyle,
-  claimBtnTxt: { fontSize: 12.5 } as any,
+  claimBtnTxt: { fontSize: 12.5, flexShrink: 1 } as any,
 
   ownerCard: {
     borderRadius: 14,
@@ -1151,6 +1155,7 @@ const styles = StyleSheet.create({
   } as TextStyle,
   ownerActionsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
   } as ViewStyle,
   ownerBtn: {
@@ -1159,12 +1164,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    height: 48,
+    minHeight: 48,
+    minWidth: 96,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
     borderRadius: 12,
     borderWidth: 1,
   } as ViewStyle,
   ownerBtnTxt: {
     fontSize: 12.5,
+    flexShrink: 1,
   } as TextStyle,
 
   myClaimCard: {
@@ -1206,13 +1215,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    height: 48,
+    minHeight: 48,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     borderRadius: 12,
     borderWidth: 1,
     marginTop: 4,
   } as ViewStyle,
   resubmitBtnTxt: {
     fontSize: 12.5,
+    flexShrink: 1,
   } as TextStyle,
 
   claimBox: { marginTop: 18 } as ViewStyle,
@@ -1231,7 +1243,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    height: 58,
+    minHeight: 58,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     borderRadius: 16,
     borderWidth: 1.5,
     borderStyle: 'dashed',
@@ -1247,14 +1261,16 @@ const styles = StyleSheet.create({
   } as ViewStyle,
 
   actionBtn: {
-    height: 58,
+    minHeight: 58,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,
 
   btnRow: { flexDirection: 'row', alignItems: 'center', gap: 9 } as ViewStyle,
-  btnTxt: { fontSize: 15 } as any,
+  btnTxt: { fontSize: 15, flexShrink: 1 } as any,
 
   zoomHint: {
     position: 'absolute',

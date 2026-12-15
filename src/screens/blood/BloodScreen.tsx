@@ -153,7 +153,7 @@ const DonorCardItem = memo(function DonorCardItem({
           {t.blood2.donorMeta(d.area || 'BUBT', d.last_donated ?? t.blood2.never)}
         </Text>
         <View style={[styles.eligPill, { backgroundColor: eligible ? C.successBg : C.warnBg }]}>
-          <Text style={[styles.eligTxt, { color: eligible ? C.success : C.warn, fontFamily: FontFamily.jakartaBold }]}>
+          <Text style={[styles.eligTxt, { color: eligible ? C.success : C.warn, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
             {eligible ? t.blood2.eligible : t.blood2.eligibleInDays(daysLeft)}
           </Text>
         </View>
@@ -167,7 +167,7 @@ const DonorCardItem = memo(function DonorCardItem({
             activeOpacity={0.75}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <Text style={[styles.contactTxt, { color: C.success, fontFamily: FontFamily.jakartaBold }]}>
+            <Text style={[styles.contactTxt, { color: C.success, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
               {t.blood2.iDonated}
             </Text>
           </TouchableOpacity>
@@ -189,7 +189,7 @@ const DonorCardItem = memo(function DonorCardItem({
             size={12}
             color={eligible ? BLOOD_COLOR : C.textMuted}
           />
-          <Text style={[styles.contactTxt, { color: eligible ? BLOOD_COLOR : C.textMuted, fontFamily: FontFamily.jakartaBold }]}>
+          <Text style={[styles.contactTxt, { color: eligible ? BLOOD_COLOR : C.textMuted, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
             {busy ? '…' : t.blood2.contact}
           </Text>
         </TouchableOpacity>
@@ -748,6 +748,7 @@ export function BloodScreen({ route, navigation }: any) {
                       fontFamily: FontFamily.jakartaBold,
                     },
                   ]}
+                  numberOfLines={1}
                 >
                   {isHospitalFilter ? 'HOSPITAL' : 'LOCATION'}
                 </Text>
@@ -797,16 +798,16 @@ export function BloodScreen({ route, navigation }: any) {
             {/* Compact 8-Group Grid (De-bloated: Neutral by default, Red accent only on selected) */}
             <View style={[styles.compactGridCard, { backgroundColor: C.surface, borderColor: C.border }]}>
               <View style={styles.compactGridHeader}>
-                <Text style={[styles.compactGridTitle, { color: C.textMuted, fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.compactGridTitle, { color: C.textMuted, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   {t.blood2.requestsByGroup}
                 </Text>
                 {groupFilter !== 'All' && (
                   <TouchableOpacity
                     onPress={() => setGroupFilter('All')}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 }}
                   >
-                    <Text style={{ fontSize: 11, color: SectorColors.blood, fontFamily: FontFamily.jakartaBold }}>
+                    <Text style={{ fontSize: 11, color: SectorColors.blood, fontFamily: FontFamily.jakartaBold, flexShrink: 1 }} numberOfLines={1}>
                       {t.blood2.showingGroupRequests(groupFilter)}
                     </Text>
                   </TouchableOpacity>
@@ -993,7 +994,7 @@ export function BloodScreen({ route, navigation }: any) {
                     <View style={styles.clinicalBadgesRow}>
                       <View style={[styles.neutralPill, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : C.surface2, borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : C.border }]}>
                         <Feather name="droplet" size={11} color={C.textMuted} />
-                        <Text style={[styles.neutralPillTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                        <Text style={[styles.neutralPillTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                           {meta.unitCount} {meta.unitCount === 1 ? 'Bag Needed' : 'Bags Needed'}
                         </Text>
                       </View>
@@ -1001,7 +1002,7 @@ export function BloodScreen({ route, navigation }: any) {
                       {meta.medicalReason ? (
                         <View style={[styles.neutralPill, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : C.surface2, borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : C.border }]}>
                           <Feather name="activity" size={11} color={C.textMuted} />
-                          <Text style={[styles.neutralPillTxt, { color: C.text2, fontFamily: FontFamily.jakartaMedium }]}>
+                          <Text style={[styles.neutralPillTxt, { color: C.text2, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
                             {meta.medicalReason}
                           </Text>
                         </View>
@@ -1055,7 +1056,7 @@ export function BloodScreen({ route, navigation }: any) {
                         activeOpacity={0.8}
                       >
                         <AnimatedIcon family="feather" name="users" size={15} color={C.text} />
-                        <Text style={[styles.cardActionBtnTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                        <Text style={[styles.cardActionBtnTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                           {t.blood2.manageResponses} {pledgeCount > 0 ? `(${pledgeCount})` : ''}
                         </Text>
                       </TouchableOpacity>
@@ -1067,7 +1068,7 @@ export function BloodScreen({ route, navigation }: any) {
                         disabled={busyId === r.id}
                       >
                         <AnimatedIcon family="feather" name="phone-call" size={15} color="#fff" />
-                        <Text style={[styles.cardActionBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]}>
+                        <Text style={[styles.cardActionBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                           {busyId === r.id ? 'Connecting…' : 'Call / WhatsApp Requester'}
                         </Text>
                       </TouchableOpacity>
@@ -1078,7 +1079,7 @@ export function BloodScreen({ route, navigation }: any) {
                         activeOpacity={0.85}
                       >
                         <AnimatedIcon family="feather" name="droplet" size={15} color="#fff" />
-                        <Text style={[styles.cardActionBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]}>
+                        <Text style={[styles.cardActionBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                           {unitsLeft > 0 && meta.unitCount > 1 && pledgeCount > 0
                             ? `I Can Help (${unitsLeft} More Needed)`
                             : t.blood2.iCanHelp}
@@ -1111,7 +1112,7 @@ export function BloodScreen({ route, navigation }: any) {
                         const { eligible, daysLeft } = donorEligibility(myDonor.last_donated, (profile as any)?.gender);
                         return (
                           <View style={[styles.eligPill, { backgroundColor: eligible ? C.successBg : C.warnBg, marginTop: 0 }]}>
-                            <Text style={[styles.eligTxt, { color: eligible ? C.success : C.warn, fontFamily: FontFamily.jakartaBold }]}>
+                            <Text style={[styles.eligTxt, { color: eligible ? C.success : C.warn, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                               {eligible ? t.blood2.eligible : t.blood2.eligibleInDays(daysLeft)}
                             </Text>
                           </View>
@@ -1124,7 +1125,7 @@ export function BloodScreen({ route, navigation }: any) {
                     </Text>
                   </View>
                 </View>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 }}>
                   {(() => {
                     const { eligible } = donorEligibility(myDonor.last_donated, (profile as any)?.gender);
                     if (!eligible || myDonor.last_donated === localToday()) return null;
@@ -1179,16 +1180,16 @@ export function BloodScreen({ route, navigation }: any) {
             {/* Compact 8-Group Grid */}
             <View style={[styles.compactGridCard, { backgroundColor: C.surface, borderColor: C.border }]}>
               <View style={styles.compactGridHeader}>
-                <Text style={[styles.compactGridTitle, { color: C.textMuted, fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.compactGridTitle, { color: C.textMuted, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   {t.blood2.availableDonors}
                 </Text>
                 {groupFilter !== 'All' && (
                   <TouchableOpacity
                     onPress={() => setGroupFilter('All')}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 }}
                   >
-                    <Text style={{ fontSize: 11, color: SectorColors.blood, fontFamily: FontFamily.jakartaBold }}>
+                    <Text style={{ fontSize: 11, color: SectorColors.blood, fontFamily: FontFamily.jakartaBold, flexShrink: 1 }} numberOfLines={1}>
                       {t.blood2.showingGroupFilter(groupFilter)}
                     </Text>
                   </TouchableOpacity>
@@ -1354,7 +1355,8 @@ const styles = StyleSheet.create({
   areaPickerTrigger: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 58,
+    minHeight: 58,
+    overflow: 'hidden',
     paddingHorizontal: 12,
     borderRadius: 16,
     borderWidth: 1,
@@ -1366,6 +1368,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 7,
     flex: 1,
+    minWidth: 0,
     height: '100%',
   } as ViewStyle,
   areaIconBox: {
@@ -1377,6 +1380,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   areaTextStack: {
     flex: 1,
+    minWidth: 0,
     justifyContent: 'center',
   } as ViewStyle,
   areaMicroLabel: {
@@ -1410,7 +1414,7 @@ const styles = StyleSheet.create({
   miniBloodTxt: {
     fontSize: 15.5,
   } as any,
-  eligPill: { alignSelf: 'flex-start', paddingHorizontal: 7, paddingVertical: 2.5, borderRadius: 999, marginTop: 4 } as ViewStyle,
+  eligPill: { alignSelf: 'flex-start', paddingHorizontal: 7, paddingVertical: 2.5, borderRadius: 999, marginTop: 4, flexShrink: 0 } as ViewStyle,
   eligTxt: { fontSize: 10 } as any,
   scroll: { paddingTop: 4, paddingBottom: 20 } as ViewStyle,
   list: { gap: 11 } as ViewStyle,
@@ -1433,6 +1437,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   targetBannerTxt: {
     fontSize: 12,
+    flex: 1,
   } as TextStyle,
   reqBloodBadge: {
     width: 44,
@@ -1513,6 +1518,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 7,
     flex: 1,
+    minWidth: 0,
   } as ViewStyle,
   hospitalTxt: {
     fontSize: 13,
@@ -1525,6 +1531,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 7,
     paddingVertical: 3,
     borderRadius: 6,
+    flexShrink: 0,
   } as ViewStyle,
   mapLinkTxt: {
     fontSize: 11.5,
@@ -1544,9 +1551,11 @@ const styles = StyleSheet.create({
     paddingVertical: 4.5,
     borderRadius: 7,
     borderWidth: 1,
+    maxWidth: '100%',
   } as ViewStyle,
   neutralPillTxt: {
     fontSize: 11.5,
+    flexShrink: 1,
   } as TextStyle,
   pledgeStatusRow: {
     flexDirection: 'row',
@@ -1557,18 +1566,23 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   pledgeStatusTxt: {
     fontSize: 12,
+    flex: 1,
+    minWidth: 0,
   } as TextStyle,
   cardActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    height: 44,
+    minHeight: 44,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
     borderRadius: 12,
     marginTop: 10,
   } as ViewStyle,
   cardActionBtnTxt: {
     fontSize: 14,
+    flexShrink: 1,
   } as TextStyle,
   compactGridCard: {
     padding: 10,
@@ -1580,12 +1594,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     marginBottom: 8,
     paddingHorizontal: 2,
   } as ViewStyle,
   compactGridTitle: {
     fontSize: 11,
     letterSpacing: 0.4,
+    flexShrink: 1,
   } as TextStyle,
   compactGridBody: {
     flexDirection: 'row',
@@ -1623,12 +1639,13 @@ const styles = StyleSheet.create({
   donorName: { fontSize: 14.5 } as any,
   donorMeta: { fontSize: 11.5, marginTop: 2 } as any,
   contactBtn: {
-    height: 32,
+    minHeight: 32,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
     justifyContent: 'center',
     paddingHorizontal: 12,
+    paddingVertical: 6,
     borderRadius: 10,
   } as ViewStyle,
   contactTxt: { fontSize: 11.5 } as any,
@@ -1646,7 +1663,7 @@ const styles = StyleSheet.create({
     gap: 12,
   } as ViewStyle,
   myStatusLeft: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 } as ViewStyle,
-  myStatusTitle: { fontSize: 14.5 } as any,
+  myStatusTitle: { fontSize: 14.5, flexShrink: 1 } as any,
   myStatusMeta: { fontSize: 11.5, marginTop: 2 } as any,
   myStatusEditBtn: {
     width: 36,

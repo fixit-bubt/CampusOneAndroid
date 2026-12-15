@@ -901,7 +901,7 @@ export function RoutinesBrowseScreen({ route, navigation }: any) {
                   style={[styles.fullscreenViewBtn, { backgroundColor: C.brand }]}
                 >
                   <Feather name="maximize-2" size={18} color="#ffffff" style={{ marginRight: 8 }} />
-                  <Text style={[styles.fullscreenViewBtnText, { fontFamily: FontFamily.jakartaBold }]}>
+                  <Text style={[styles.fullscreenViewBtnText, { fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                     Open In-App PDF Viewer
                   </Text>
                 </TouchableOpacity>
@@ -918,7 +918,7 @@ export function RoutinesBrowseScreen({ route, navigation }: any) {
                     ) : (
                       <>
                         <Feather name="download" size={16} color={C.text} style={{ marginRight: 6 }} />
-                        <Text style={[styles.downloadActionBtnText, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                        <Text style={[styles.downloadActionBtnText, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                           Download PDF
                         </Text>
                       </>
@@ -931,7 +931,7 @@ export function RoutinesBrowseScreen({ route, navigation }: any) {
                     style={[styles.shareActionBtn, { backgroundColor: C.surface2, borderColor: C.border }]}
                   >
                     <Feather name="share-2" size={16} color={C.text} style={{ marginRight: 6 }} />
-                    <Text style={[styles.shareActionBtnText, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                    <Text style={[styles.shareActionBtnText, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                       Share
                     </Text>
                   </TouchableOpacity>
@@ -1357,7 +1357,7 @@ export function RoutinesBrowseScreen({ route, navigation }: any) {
                       style={[styles.primaryActionBtn, { backgroundColor: C.brand, marginTop: 14 }]}
                     >
                       <Feather name="file-text" size={15} color="#ffffff" style={{ marginRight: 6 }} />
-                      <Text style={[styles.primaryActionBtnText, { fontFamily: FontFamily.jakartaBold }]}>
+                      <Text style={[styles.primaryActionBtnText, { fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                         Open Department Master PDF
                       </Text>
                     </TouchableOpacity>
@@ -1450,7 +1450,7 @@ export function RoutinesBrowseScreen({ route, navigation }: any) {
                       style={[styles.primaryActionBtn, { backgroundColor: C.brand, marginTop: 14 }]}
                     >
                       <Feather name="file-text" size={15} color="#ffffff" style={{ marginRight: 6 }} />
-                      <Text style={[styles.primaryActionBtnText, { fontFamily: FontFamily.jakartaBold }]}>
+                      <Text style={[styles.primaryActionBtnText, { fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                         Open Master Exam Routine PDF
                       </Text>
                     </TouchableOpacity>
@@ -1463,7 +1463,7 @@ export function RoutinesBrowseScreen({ route, navigation }: any) {
           {/* In-app PDF view and download bar for section */}
           {departmentPdfs.length > 0 && (
             <View style={[styles.sectionPdfCard, { backgroundColor: C.surface, borderColor: C.border }]}>
-              <View style={{ flex: 1 }}>
+              <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={[styles.sectionPdfTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
                   Official Department Document Available
                 </Text>
@@ -1478,7 +1478,7 @@ export function RoutinesBrowseScreen({ route, navigation }: any) {
                   style={[styles.primaryActionBtn, { backgroundColor: C.brand, paddingHorizontal: 12, height: 38 }]}
                 >
                   <Feather name="eye" size={14} color="#ffffff" style={{ marginRight: 4 }} />
-                  <Text style={[styles.primaryActionBtnText, { fontSize: 13, fontFamily: FontFamily.jakartaBold }]}>
+                  <Text style={[styles.primaryActionBtnText, { fontSize: 13, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                     View
                   </Text>
                 </TouchableOpacity>
@@ -1494,7 +1494,7 @@ export function RoutinesBrowseScreen({ route, navigation }: any) {
                   ) : (
                     <>
                       <Feather name="download" size={14} color={C.text} style={{ marginRight: 4 }} />
-                      <Text style={[styles.secondaryActionBtnText, { fontSize: 13, color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                      <Text style={[styles.secondaryActionBtnText, { fontSize: 13, color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                         Download
                       </Text>
                     </>
@@ -1550,8 +1550,8 @@ const styles = StyleSheet.create({
 
   /* ─── 72-SIZE BAR STANDARD ─── */
   bar72: {
-    height: 72,
     minHeight: 72,
+    paddingVertical: 12,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
@@ -1576,6 +1576,7 @@ const styles = StyleSheet.create({
     fontSize: 15.5,
     letterSpacing: -0.2,
     lineHeight: 21,
+    flexShrink: 1,
   },
   barSubtitle: {
     fontSize: 12,
@@ -1591,6 +1592,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 1.5,
     borderRadius: 6,
+    flexShrink: 0,
   },
   codeBadgeText: {
     fontSize: 10.5,
@@ -1682,6 +1684,8 @@ const styles = StyleSheet.create({
   },
   docHeaderBadgeRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: 14,
@@ -1743,14 +1747,16 @@ const styles = StyleSheet.create({
   fullscreenViewBtnText: {
     color: '#ffffff',
     fontSize: 15,
+    flexShrink: 1,
   },
   secondaryActionsRow: {
     flexDirection: 'row',
     gap: 8,
   },
   downloadActionBtn: {
-    flex: 1,
+    flex: 1.35,
     height: 44,
+    paddingHorizontal: 8,
     borderRadius: Radius.md,
     borderWidth: 1,
     flexDirection: 'row',
@@ -1759,10 +1765,12 @@ const styles = StyleSheet.create({
   },
   downloadActionBtnText: {
     fontSize: 13.5,
+    flexShrink: 1,
   },
   shareActionBtn: {
     flex: 1,
     height: 44,
+    paddingHorizontal: 8,
     borderRadius: Radius.md,
     borderWidth: 1,
     flexDirection: 'row',
@@ -1771,6 +1779,7 @@ const styles = StyleSheet.create({
   },
   shareActionBtnText: {
     fontSize: 13.5,
+    flexShrink: 1,
   },
   externalActionBtn: {
     width: 44,
@@ -1893,6 +1902,8 @@ const styles = StyleSheet.create({
   },
   slotTimeRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: 8,
@@ -1928,14 +1939,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
   },
   metaItem: {
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
+    minWidth: 0,
   },
   metaItemText: {
     fontSize: 12,
+    flexShrink: 1,
   },
   teacherPill: {
     flexDirection: 'row',
@@ -1974,6 +1988,7 @@ const styles = StyleSheet.create({
   primaryActionBtnText: {
     color: '#ffffff',
     fontSize: 14,
+    flexShrink: 1,
   },
   secondaryActionBtn: {
     height: 42,
@@ -1986,6 +2001,7 @@ const styles = StyleSheet.create({
   },
   secondaryActionBtnText: {
     fontSize: 14,
+    flexShrink: 1,
   },
   sectionPdfCard: {
     flexDirection: 'row',

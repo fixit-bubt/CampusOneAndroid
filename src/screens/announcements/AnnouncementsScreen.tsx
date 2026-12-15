@@ -735,7 +735,7 @@ export function AnnouncementsScreen({ navigation }: any) {
                   >
                     <Feather name="chevron-down" size={18} color={C.brand} />
                   </View>
-                  <Text style={[styles.viewMoreTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                  <Text style={[styles.viewMoreTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                     View More Notices ({remainingCount} remaining)
                   </Text>
                 </View>
@@ -761,9 +761,9 @@ export function AnnouncementsScreen({ navigation }: any) {
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setCategoryModalVisible(false)} />
           <View style={[styles.modalSheet, { backgroundColor: C.surface, borderColor: C.border }]}>
             <View style={styles.modalHeader}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
                 <Feather name="layers" size={32} color={C.text} />
-                <Text style={[styles.modalTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.modalTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   {t.announce2.categoryDropdown}
                 </Text>
               </View>
@@ -809,6 +809,7 @@ export function AnnouncementsScreen({ navigation }: any) {
                               fontFamily: active ? FontFamily.jakartaBold : FontFamily.jakartaMedium,
                             },
                           ]}
+                          numberOfLines={2}
                         >
                           {cat.label}
                         </Text>
@@ -840,9 +841,9 @@ export function AnnouncementsScreen({ navigation }: any) {
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setDeptModalVisible(false)} />
           <View style={[styles.modalSheet, { backgroundColor: C.surface, borderColor: C.border }]}>
             <View style={styles.modalHeader}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
                 <Feather name="shield" size={32} color={C.text} />
-                <Text style={[styles.modalTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.modalTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   {t.announce2.officeDropdown}
                 </Text>
               </View>
@@ -888,6 +889,7 @@ export function AnnouncementsScreen({ navigation }: any) {
                               fontFamily: active ? FontFamily.jakartaBold : FontFamily.jakartaMedium,
                             },
                           ]}
+                          numberOfLines={2}
                         >
                           {dept.label}
                         </Text>
@@ -956,6 +958,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   dualBarBtn: {
     flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -970,6 +973,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     flex: 1,
+    minWidth: 0,
   } as ViewStyle,
   dualBarTxt: {
     flex: 1,
@@ -1080,12 +1084,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 10,
     marginBottom: 16,
     paddingBottom: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: 'rgba(0,0,0,0.06)',
   } as ViewStyle,
   modalTitle: {
+    flex: 1,
     fontSize: 16,
   } as any,
   modalBarsContainer: {
@@ -1098,8 +1104,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 10,
     paddingHorizontal: 16,
-    height: 58,
+    paddingVertical: 10,
+    minHeight: 58,
     borderRadius: 16,
     borderWidth: 1,
   } as ViewStyle,
@@ -1108,6 +1116,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     flex: 1,
+    minWidth: 0,
   } as ViewStyle,
   pickerBarIconBox: {
     width: 38,
@@ -1129,7 +1138,8 @@ const styles = StyleSheet.create({
 
   // 58dp View More Notices Bar
   viewMoreBtn: {
-    height: 58,
+    minHeight: 58,
+    gap: 8,
     borderRadius: 16,
     borderWidth: 1,
     paddingHorizontal: 16,
@@ -1147,6 +1157,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     flex: 1,
+    minWidth: 0,
   } as ViewStyle,
   viewMoreIconBox: {
     width: 36,
@@ -1156,6 +1167,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   } as ViewStyle,
   viewMoreTxt: {
+    flex: 1,
     fontSize: 14,
   } as any,
 });

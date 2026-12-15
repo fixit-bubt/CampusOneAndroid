@@ -801,7 +801,7 @@ export function ManageBannerScreen({ navigation }: any) {
         >
           <View style={styles.barLeft}>
             <Feather name={categoryIcon as any} size={20} color={C.text} />
-            <Text style={[styles.barTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+            <Text style={[styles.barTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
               {categoryLabel}
             </Text>
           </View>
@@ -917,6 +917,7 @@ export function ManageBannerScreen({ navigation }: any) {
                             fontFamily: isSelected ? FontFamily.jakartaBold : FontFamily.jakartaMedium,
                           },
                         ]}
+                        numberOfLines={1}
                       >
                         {item.label} ({item.count})
                       </Text>
@@ -1085,6 +1086,7 @@ const styles = StyleSheet.create({
   },
   slotRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
     marginTop: 10,
     justifyContent: 'center',
@@ -1151,10 +1153,12 @@ const styles = StyleSheet.create({
   },
   activeSlideInfo: {
     flex: 1,
+    minWidth: 0,
     gap: 2,
   },
   badgeRowTiny: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 6,
   },
@@ -1254,9 +1258,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     flex: 1,
+    minWidth: 0,
   },
   barTitle: {
     fontSize: 14.5,
+    flex: 1,
   },
   emptyPoolCard: {
     padding: 20,
@@ -1292,6 +1298,7 @@ const styles = StyleSheet.create({
   },
   candidateInfo: {
     flex: 1,
+    minWidth: 0,
     gap: 2,
   },
   candidateTitle: {
@@ -1353,5 +1360,6 @@ const styles = StyleSheet.create({
   },
   sheetOptionTxt: {
     fontSize: 14,
+    flex: 1,
   },
 });

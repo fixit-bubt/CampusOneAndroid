@@ -288,9 +288,11 @@ export function ClubMembersScreen({ route, navigation }: any) {
                     activeOpacity={0.75}
                   >
                     <Text
+                      numberOfLines={1}
                       style={[
                         styles.name,
                         {
+                          flex: 1,
                           color: C.text,
                           fontFamily: isSelected ? FontFamily.jakartaBold : FontFamily.jakartaMedium,
                           textTransform: 'capitalize',
@@ -324,7 +326,7 @@ const styles = StyleSheet.create({
   reqMsg: { fontSize: 12, marginTop: 2, lineHeight: 16 } as TextStyle,
   reqBtn: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' } as ViewStyle,
   name: { fontSize: 14 } as TextStyle,
-  rolePill: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 999 } as ViewStyle,
+  rolePill: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 999, flexShrink: 0 } as ViewStyle,
   roleTxt: { fontSize: 11 } as TextStyle,
 
   // Universal 58dp Bar Standard

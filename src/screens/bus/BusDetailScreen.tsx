@@ -196,7 +196,7 @@ export function BusDetailScreen({ route, navigation }: any) {
           <View style={styles.nextIcon}>
             <AnimatedIcon key={direction} family="feather" name="clock" size={32} color="#fff" />
           </View>
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
             <View style={styles.heroRow}>
               <Text style={[styles.nextLabel, { fontFamily: FontFamily.jakartaMedium }]}>
                 {direction === 'to'
@@ -335,7 +335,7 @@ export function BusDetailScreen({ route, navigation }: any) {
               <View style={styles.helperAvatar}>
                 <Feather name="user-check" size={32} color={C.text} />
               </View>
-              <View style={{ flex: 1 }}>
+              <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={[styles.helperRole, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]}>
                   {isBn ? 'রুট ইনচার্জ / হেল্পার' : 'Route In-Charge / Helper'}
                 </Text>
@@ -356,7 +356,7 @@ export function BusDetailScreen({ route, navigation }: any) {
                   activeOpacity={0.75}
                 >
                   <Feather name="phone" size={16} color={C.text} />
-                  <Text style={[styles.actionBtnTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                  <Text style={[styles.actionBtnTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                     {isBn ? 'হেল্পারকে কল করুন' : 'Call Helper'}
                   </Text>
                 </TouchableOpacity>
@@ -368,7 +368,7 @@ export function BusDetailScreen({ route, navigation }: any) {
                     activeOpacity={0.75}
                   >
                     <Feather name="message-circle" size={16} color="#fff" />
-                    <Text style={[styles.actionBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]}>
+                    <Text style={[styles.actionBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                       WhatsApp
                     </Text>
                   </TouchableOpacity>
@@ -493,17 +493,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     marginBottom: 2,
   } as ViewStyle,
   nextLabel: {
     fontSize: 12,
     color: 'rgba(255,255,255,0.9)',
+    flex: 1,
   } as any,
   heroCountdownBadge: {
     backgroundColor: 'rgba(255,255,255,0.22)',
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 12,
+    flexShrink: 0,
   } as ViewStyle,
   heroCountdownTxt: {
     fontSize: 11,
@@ -539,17 +542,21 @@ const styles = StyleSheet.create({
 
   timetableHeader: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 6,
     marginBottom: 8,
   } as ViewStyle,
   timetableTripHint: {
     fontSize: 11.5,
+    flexShrink: 1,
   } as any,
 
   sectionLabel: {
     fontSize: 11,
     letterSpacing: 0.8,
+    flexShrink: 1,
   } as any,
 
   timetable: {
@@ -641,7 +648,9 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   actionBtn: {
     flex: 1,
-    height: 58,
+    minHeight: 58,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
     borderRadius: 16,
     borderWidth: 1,
     flexDirection: 'row',
@@ -651,6 +660,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   actionBtnTxt: {
     fontSize: 14.5,
+    flexShrink: 1,
   } as any,
 
   policyCard: {

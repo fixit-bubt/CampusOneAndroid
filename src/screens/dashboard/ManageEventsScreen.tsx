@@ -723,12 +723,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     marginBottom: 10,
   } as ViewStyle,
   badgeWrapRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 6,
+    flex: 1,
+    minWidth: 0,
   } as ViewStyle,
   categoryPill: {
     paddingHorizontal: 8,
@@ -745,6 +749,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 8,
+    flexShrink: 0,
   } as ViewStyle,
   statusDot: {
     width: 6,
@@ -767,6 +772,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   organizerTxt: {
     fontSize: 12.5,
+    flex: 1,
   } as TextStyle,
   metaGrid: {
     borderTopWidth: 1,
@@ -782,6 +788,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   metaTxt: {
     fontSize: 12.5,
+    flex: 1,
   } as TextStyle,
 
   // Action Buttons

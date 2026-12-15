@@ -727,8 +727,8 @@ export function JobPostScreen({ navigation }: any) {
             <View style={styles.barIconSlot}>
               <Feather name={selectedType.icon ?? 'briefcase'} size={32} color={C.text} />
             </View>
-            <View style={{ flex: 1, justifyContent: 'center' }}>
-              <Text style={[styles.barTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+            <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
+              <Text style={[styles.barTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                 {selectedType.label}
               </Text>
             </View>
@@ -747,8 +747,8 @@ export function JobPostScreen({ navigation }: any) {
             <View style={styles.barIconSlot}>
               <Feather name={selectedDept.icon ?? 'layers'} size={32} color={C.text} />
             </View>
-            <View style={{ flex: 1, justifyContent: 'center' }}>
-              <Text style={[styles.barTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+            <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
+              <Text style={[styles.barTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                 {selectedDept.label}
               </Text>
             </View>
@@ -767,8 +767,8 @@ export function JobPostScreen({ navigation }: any) {
             <View style={styles.barIconSlot}>
               <Feather name={selectedMode.icon ?? 'map-pin'} size={32} color={C.text} />
             </View>
-            <View style={{ flex: 1, justifyContent: 'center' }}>
-              <Text style={[styles.barTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+            <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
+              <Text style={[styles.barTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                 {selectedMode.label}
               </Text>
             </View>
@@ -787,7 +787,7 @@ export function JobPostScreen({ navigation }: any) {
             <View style={styles.barIconSlot}>
               <Feather name={selectedComp.icon ?? 'dollar-sign'} size={32} color={C.text} />
             </View>
-            <View style={{ flex: 1, justifyContent: 'center' }}>
+            <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
               <Text style={[styles.barTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                 {salary.trim() ? `${selectedComp.label} · ${salary.trim()}` : selectedComp.label}
               </Text>
@@ -807,7 +807,7 @@ export function JobPostScreen({ navigation }: any) {
             <View style={styles.barIconSlot}>
               <Feather name="map-pin" size={32} color={C.text} />
             </View>
-            <View style={{ flex: 1, justifyContent: 'center' }}>
+            <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
               <Text style={[styles.barTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                 {specificLocation.trim()
                   ? `${areaName} · ${specificLocation.trim()}`
@@ -829,8 +829,8 @@ export function JobPostScreen({ navigation }: any) {
             <View style={styles.barIconSlot}>
               <Feather name={selectedSem.icon ?? 'award'} size={32} color={C.text} />
             </View>
-            <View style={{ flex: 1, justifyContent: 'center' }}>
-              <Text style={[styles.barTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+            <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
+              <Text style={[styles.barTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                 {selectedSem.label}
               </Text>
             </View>
@@ -854,8 +854,8 @@ export function JobPostScreen({ navigation }: any) {
             <View style={styles.barIconSlot}>
               <Feather name="award" size={32} color={isAlumniReferral ? Accent.gold : C.text} />
             </View>
-            <View style={{ flex: 1, justifyContent: 'center' }}>
-              <Text style={[styles.barTxt, { color: isAlumniReferral ? Accent.gold : C.text, fontFamily: FontFamily.jakartaBold }]}>
+            <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
+              <Text style={[styles.barTxt, { color: isAlumniReferral ? Accent.gold : C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                 {isAlumniReferral ? 'Alumni Referral Priority Active' : 'Regular Opportunity'}
               </Text>
             </View>
@@ -974,7 +974,7 @@ export function JobPostScreen({ navigation }: any) {
                   activeOpacity={0.75}
                 >
                   <Feather name="upload" size={22} color={C.brand} />
-                  <Text style={[styles.filePickTxt, { color: C.brand, fontFamily: FontFamily.jakartaBold }]}>
+                  <Text style={[styles.filePickTxt, { color: C.brand, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                     {t.jobs2?.uploadResume ?? 'Upload Circular PDF'}
                   </Text>
                 </TouchableOpacity>
@@ -997,7 +997,7 @@ export function JobPostScreen({ navigation }: any) {
             ) : (
               <>
                 <Icon name="check" size={22} color={canSubmit ? '#fff' : C.textMuted} />
-                <Text style={[styles.submitText, { color: canSubmit ? '#fff' : C.textMuted, fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.submitText, { color: canSubmit ? '#fff' : C.textMuted, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   {t.jobs2?.postListing ?? 'Post Listing'}
                 </Text>
               </>
@@ -1100,7 +1100,7 @@ const styles = StyleSheet.create({
   } as any,
 
   dropdownBar58: {
-    height: 58,
+    minHeight: 58,
     borderRadius: 16,
     borderWidth: 1,
     flexDirection: 'row',
@@ -1142,7 +1142,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    height: 58,
+    minHeight: 58,
+    paddingHorizontal: 16,
     borderRadius: 16,
     borderWidth: 1,
     borderStyle: 'dashed',
@@ -1150,6 +1151,7 @@ const styles = StyleSheet.create({
 
   filePickTxt: {
     fontSize: 13.5,
+    flexShrink: 1,
   } as any,
 
   filePickedCard: {
@@ -1175,12 +1177,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 9,
-    height: 58,
+    minHeight: 58,
+    paddingHorizontal: 16,
     borderRadius: 16,
     marginTop: 24,
   } as ViewStyle,
 
-  submitText: { fontSize: 15 } as any,
+  submitText: { fontSize: 15, flexShrink: 1 } as any,
 
   // Picker Bottom Sheet Modal Styles
   pickerBackdrop: {

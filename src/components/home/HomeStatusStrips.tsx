@@ -1576,6 +1576,7 @@ export function HomeStatusStrips({ refreshTrigger }: { refreshTrigger?: number }
                       fontFamily: FontFamily.jakartaBold,
                     },
                   ]}
+                  numberOfLines={1}
                 >
                   {t.statusStrips?.save ?? 'Save Changes'}
                 </Text>
@@ -1597,9 +1598,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     marginBottom: 10,
   },
   headerLeft: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -1607,6 +1611,7 @@ const styles = StyleSheet.create({
   headerText: {
     fontSize: 11.5,
     letterSpacing: 0.8,
+    flexShrink: 1,
   },
   customizePill: {
     flexDirection: 'row',
@@ -1623,12 +1628,14 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   strip: {
-    height: 72,
+    minHeight: 72,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 10,
+    paddingVertical: 8,
     borderRadius: 16,
     borderWidth: 1,
+    overflow: 'hidden',
   },
   leftPill: {
     width: 100,
@@ -1655,6 +1662,8 @@ const styles = StyleSheet.create({
   },
   metricCol: {
     flex: 1,
+    minWidth: 0,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 1,
@@ -1795,7 +1804,9 @@ const styles = StyleSheet.create({
   },
   cancelBtn: {
     flex: 1,
-    height: 50,
+    minHeight: 50,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     borderRadius: 14,
     borderWidth: 1,
     alignItems: 'center',
@@ -1803,10 +1814,13 @@ const styles = StyleSheet.create({
   },
   cancelBtnText: {
     fontSize: 14,
+    flexShrink: 1,
   },
   saveBtn: {
     flex: 1,
-    height: 50,
+    minHeight: 50,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     borderRadius: 14,
     flexDirection: 'row',
     alignItems: 'center',
@@ -1815,5 +1829,6 @@ const styles = StyleSheet.create({
   },
   saveBtnText: {
     fontSize: 14,
+    flexShrink: 1,
   },
 });

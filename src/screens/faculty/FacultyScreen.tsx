@@ -551,7 +551,7 @@ export function FacultyScreen({ navigation }: any) {
 
             {/* Mentors Results Header */}
             <View style={styles.resultsHead}>
-              <Text style={[styles.resultsTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]}>
+              <Text style={[styles.resultsTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
                 {results.length} mentor{results.length === 1 ? '' : 's'}
                 {interest ? ` · ${interest}` : ''}
               </Text>
@@ -601,7 +601,7 @@ export function FacultyScreen({ navigation }: any) {
             </TouchableOpacity>
 
             <View style={styles.resultsHead}>
-              <Text style={[styles.resultsTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]}>
+              <Text style={[styles.resultsTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
                 {results.length} saved teacher{results.length === 1 ? '' : 's'}
               </Text>
               {selectedDeptId !== 'All' && (
@@ -630,7 +630,7 @@ export function FacultyScreen({ navigation }: any) {
         {isSearchActive && (
           <View>
             <View style={styles.resultsHead}>
-              <Text style={[styles.resultsTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]}>
+              <Text style={[styles.resultsTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
                 {results.length} teacher{results.length === 1 ? '' : 's'} found
               </Text>
               <TouchableOpacity onPress={() => setQuery('')} hitSlop={8}>
@@ -1115,6 +1115,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   bannerTitle: {
     fontSize: 13.5,
+    flex: 1,
   } as TextStyle,
   bannerDesc: {
     fontSize: 12,
@@ -1126,11 +1127,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     marginTop: 4,
     marginBottom: 10,
   } as ViewStyle,
   resultsTxt: {
     fontSize: 12.5,
+    flex: 1,
   } as TextStyle,
   clearTxt: {
     fontSize: 12.5,

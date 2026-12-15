@@ -326,7 +326,7 @@ export function ClubDetailScreen({ route, navigation }: any) {
               activeOpacity={0.8}
             >
               <Feather name="user-plus" size={18} color={C.white} />
-              <Text style={[styles.joinBtnTxt, { color: C.white, fontFamily: FontFamily.jakartaBold }]}>
+              <Text style={[styles.joinBtnTxt, { color: C.white, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                 {t.clubs.requestToJoin}
               </Text>
             </TouchableOpacity>
@@ -339,7 +339,7 @@ export function ClubDetailScreen({ route, navigation }: any) {
             activeOpacity={0.75}
           >
             <Feather name="log-out" size={18} color={C.text2} />
-            <Text style={[styles.joinBtnTxt, { color: C.text2, fontFamily: FontFamily.jakartaBold }]}>{t.clubs.leave}</Text>
+            <Text style={[styles.joinBtnTxt, { color: C.text2, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>{t.clubs.leave}</Text>
           </TouchableOpacity>
         )}
 
@@ -354,7 +354,7 @@ export function ClubDetailScreen({ route, navigation }: any) {
             activeOpacity={0.75}
           >
             <Feather name="plus-circle" size={24} color={C.text} />
-            <Text style={[styles.barTitleCenter, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+            <Text style={[styles.barTitleCenter, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
               Create Club Post
             </Text>
           </TouchableOpacity>
@@ -374,7 +374,7 @@ export function ClubDetailScreen({ route, navigation }: any) {
               activeOpacity={0.75}
             >
               <Feather name="user-plus" size={20} color={C.text} />
-              <Text style={[styles.dualBarTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+              <Text style={[styles.dualBarTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                 Add Member
               </Text>
             </TouchableOpacity>
@@ -387,7 +387,7 @@ export function ClubDetailScreen({ route, navigation }: any) {
               activeOpacity={0.75}
             >
               <Feather name="users" size={20} color={C.text} />
-              <Text style={[styles.dualBarTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+              <Text style={[styles.dualBarTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                 Manage
               </Text>
             </TouchableOpacity>
@@ -498,6 +498,7 @@ const styles = StyleSheet.create({
   dualBarTab: {
     flex: 1,
     height: 58,
+    paddingHorizontal: 10,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -505,13 +506,14 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   dualBarTxt: {
     fontSize: 14,
+    flexShrink: 1,
   } as TextStyle,
   dualBarDivider: {
     width: 1,
     height: 28,
   } as ViewStyle,
   bar58Center: {
-    height: 58,
+    minHeight: 58,
     borderRadius: 16,
     borderWidth: 1,
     paddingHorizontal: 16,
@@ -522,6 +524,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   barTitleCenter: {
     fontSize: 15,
+    flexShrink: 1,
   } as TextStyle,
   bar58: {
     height: 58,
@@ -537,6 +540,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     flex: 1,
+    minWidth: 0,
   } as ViewStyle,
   barTitle: {
     fontSize: 14,
@@ -583,7 +587,7 @@ const styles = StyleSheet.create({
   membersCard: { borderRadius: 16, borderWidth: 1, overflow: 'hidden', marginTop: 12 } as ViewStyle,
   memberRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingHorizontal: 15 } as ViewStyle,
   memberName: { fontSize: 14 } as any,
-  memberRolePill: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 20 } as ViewStyle,
+  memberRolePill: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 20, flexShrink: 0 } as ViewStyle,
   memberRoleTxt: { fontSize: 11 } as any,
   divider: { height: StyleSheet.hairlineWidth } as ViewStyle,
 
@@ -592,6 +596,6 @@ const styles = StyleSheet.create({
 
   empty: { alignItems: 'center', padding: 24 } as ViewStyle,
   emptyTxt: { fontSize: 13.5 } as any,
-  joinBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, height: 58, borderRadius: 16, marginTop: 12 } as ViewStyle,
-  joinBtnTxt: { fontSize: 14.5 } as any,
+  joinBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, minHeight: 58, paddingHorizontal: 16, borderRadius: 16, marginTop: 12 } as ViewStyle,
+  joinBtnTxt: { fontSize: 14.5, flexShrink: 1 } as any,
 });

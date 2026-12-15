@@ -10,6 +10,7 @@ import {
   Image,
   Modal,
   Pressable,
+  ScrollView,
   type ViewStyle,
   type TextStyle,
 } from 'react-native';
@@ -543,7 +544,8 @@ export function ReportFormScreen({ route, navigation }: any) {
         animationType="fade"
         onRequestClose={() => setCatModalOpen(false)}
       >
-        <Pressable style={styles.modalBackdrop} onPress={() => setCatModalOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setCatModalOpen(false)} />
           <View style={[styles.modalSheet, { backgroundColor: C.surface, borderColor: C.border }]}>
             <View style={styles.modalHeader}>
               <Text style={[styles.modalTitle, { color: C.text, fontFamily: FontFamily.jakartaExtraBold }]}>
@@ -554,6 +556,7 @@ export function ReportFormScreen({ route, navigation }: any) {
               </TouchableOpacity>
             </View>
 
+            <ScrollView showsVerticalScrollIndicator={false}>
             {CATEGORIES.map(c => {
               const active = cat === c.id;
               return (
@@ -577,7 +580,7 @@ export function ReportFormScreen({ route, navigation }: any) {
                   <View style={styles.modalRowLeft}>
                     <Icon name={c.icon} size={28} color={active ? C.brand : C.text} />
                     <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
-                      <Text style={[styles.modalRowLabel, { color: active ? C.text : C.text2, fontFamily: FontFamily.jakartaBold }]}>
+                      <Text style={[styles.modalRowLabel, { color: active ? C.text : C.text2, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                         {c.label}
                       </Text>
                     </View>
@@ -586,8 +589,9 @@ export function ReportFormScreen({ route, navigation }: any) {
                 </TouchableOpacity>
               );
             })}
+            </ScrollView>
           </View>
-        </Pressable>
+        </View>
       </Modal>
 
       {/* ── MODAL 2: BUILDING SELECTION (58dp Item Rows) ── */}
@@ -597,7 +601,8 @@ export function ReportFormScreen({ route, navigation }: any) {
         animationType="fade"
         onRequestClose={() => setBldgModalOpen(false)}
       >
-        <Pressable style={styles.modalBackdrop} onPress={() => setBldgModalOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setBldgModalOpen(false)} />
           <View style={[styles.modalSheet, { backgroundColor: C.surface, borderColor: C.border }]}>
             <View style={styles.modalHeader}>
               <Text style={[styles.modalTitle, { color: C.text, fontFamily: FontFamily.jakartaExtraBold }]}>
@@ -608,6 +613,7 @@ export function ReportFormScreen({ route, navigation }: any) {
               </TouchableOpacity>
             </View>
 
+            <ScrollView showsVerticalScrollIndicator={false}>
             {BUILDINGS.map(b => {
               const active = building === b.id;
               return (
@@ -629,7 +635,7 @@ export function ReportFormScreen({ route, navigation }: any) {
                   <View style={styles.modalRowLeft}>
                     <Feather name="map-pin" size={20} color={active ? C.brand : C.textMuted} />
                     <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text style={[styles.modalRowLabel, { color: active ? C.text : C.text2, fontFamily: FontFamily.jakartaBold }]}>
+                      <Text style={[styles.modalRowLabel, { color: active ? C.text : C.text2, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                         {b.label}
                       </Text>
                       <Text style={[styles.modalRowDesc, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
@@ -641,8 +647,9 @@ export function ReportFormScreen({ route, navigation }: any) {
                 </TouchableOpacity>
               );
             })}
+            </ScrollView>
           </View>
-        </Pressable>
+        </View>
       </Modal>
 
       {/* ── MODAL 3: FLOOR SELECTION (58dp Item Rows) ── */}
@@ -652,7 +659,8 @@ export function ReportFormScreen({ route, navigation }: any) {
         animationType="fade"
         onRequestClose={() => setFloorModalOpen(false)}
       >
-        <Pressable style={styles.modalBackdrop} onPress={() => setFloorModalOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setFloorModalOpen(false)} />
           <View style={[styles.modalSheet, { backgroundColor: C.surface, borderColor: C.border }]}>
             <View style={styles.modalHeader}>
               <Text style={[styles.modalTitle, { color: C.text, fontFamily: FontFamily.jakartaExtraBold }]}>
@@ -663,6 +671,7 @@ export function ReportFormScreen({ route, navigation }: any) {
               </TouchableOpacity>
             </View>
 
+            <ScrollView showsVerticalScrollIndicator={false}>
             {FLOORS.map(f => {
               const active = floor === f.id;
               return (
@@ -683,7 +692,7 @@ export function ReportFormScreen({ route, navigation }: any) {
                 >
                   <View style={styles.modalRowLeft}>
                     <Feather name="layers" size={20} color={active ? C.brand : C.textMuted} />
-                    <Text style={[styles.modalRowLabel, { color: active ? C.text : C.text2, fontFamily: FontFamily.jakartaBold }]}>
+                    <Text style={[styles.modalRowLabel, { flex: 1, color: active ? C.text : C.text2, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                       {f.label}
                     </Text>
                   </View>
@@ -691,8 +700,9 @@ export function ReportFormScreen({ route, navigation }: any) {
                 </TouchableOpacity>
               );
             })}
+            </ScrollView>
           </View>
-        </Pressable>
+        </View>
       </Modal>
 
       {/* ── MODAL 4: SPACE TYPE SELECTION (58dp Item Rows) ── */}
@@ -702,7 +712,8 @@ export function ReportFormScreen({ route, navigation }: any) {
         animationType="fade"
         onRequestClose={() => setSpaceModalOpen(false)}
       >
-        <Pressable style={styles.modalBackdrop} onPress={() => setSpaceModalOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setSpaceModalOpen(false)} />
           <View style={[styles.modalSheet, { backgroundColor: C.surface, borderColor: C.border }]}>
             <View style={styles.modalHeader}>
               <Text style={[styles.modalTitle, { color: C.text, fontFamily: FontFamily.jakartaExtraBold }]}>
@@ -713,6 +724,7 @@ export function ReportFormScreen({ route, navigation }: any) {
               </TouchableOpacity>
             </View>
 
+            <ScrollView showsVerticalScrollIndicator={false}>
             {PLACES.map(p => {
               const active = place === p.id;
               return (
@@ -733,7 +745,7 @@ export function ReportFormScreen({ route, navigation }: any) {
                 >
                   <View style={styles.modalRowLeft}>
                     <Feather name={p.icon} size={20} color={active ? C.brand : C.textMuted} />
-                    <Text style={[styles.modalRowLabel, { color: active ? C.text : C.text2, fontFamily: FontFamily.jakartaBold }]}>
+                    <Text style={[styles.modalRowLabel, { flex: 1, color: active ? C.text : C.text2, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                       {p.label}
                     </Text>
                   </View>
@@ -741,8 +753,9 @@ export function ReportFormScreen({ route, navigation }: any) {
                 </TouchableOpacity>
               );
             })}
+            </ScrollView>
           </View>
-        </Pressable>
+        </View>
       </Modal>
     </View>
   );
@@ -935,7 +948,8 @@ const styles = StyleSheet.create({
   } as ViewStyle,
 
   modalRow58: {
-    height: 58,
+    minHeight: 58,
+    paddingVertical: 10,
     borderRadius: 14,
     borderWidth: 1,
     paddingHorizontal: 16,
@@ -955,6 +969,7 @@ const styles = StyleSheet.create({
 
   modalRowLabel: {
     fontSize: 14.5,
+    flexShrink: 1,
   } as TextStyle,
 
   modalRowDesc: {

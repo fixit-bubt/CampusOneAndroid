@@ -745,7 +745,7 @@ export function AllReportsScreen({ navigation }: any) {
                   <Avatar uri={s.avatar_url} name={s.full_name} size="sm" />
                   <View style={styles.staffCardBody}>
                     <View style={styles.staffCardTopRow}>
-                      <Text style={[styles.modalStaffNameTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                      <Text style={[styles.modalStaffNameTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                         {s.full_name}
                       </Text>
                       {isMatch && (
@@ -756,7 +756,7 @@ export function AllReportsScreen({ navigation }: any) {
                         </View>
                       )}
                     </View>
-                    <Text style={[styles.staffMetaTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]}>
+                    <Text style={[styles.staffMetaTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
                       {s.expertise ?? s.department ?? t.dash.noTradeSet}
                     </Text>
                   </View>
@@ -888,6 +888,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   loc: {
     fontSize: 11.5,
+    flex: 1,
   } as TextStyle,
   statusPill: {
     flexDirection: 'row',
@@ -912,6 +913,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     paddingTop: 10,
     borderTopWidth: 1,
     marginTop: 2,
@@ -925,6 +927,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   reporterTxt: {
     fontSize: 12,
+    flex: 1,
   } as TextStyle,
   meTooPill: {
     flexDirection: 'row',
@@ -1099,6 +1102,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     paddingHorizontal: Layout.screenPadding,
     paddingVertical: 10,
     borderBottomWidth: 1,
@@ -1108,6 +1112,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     flex: 1,
+    minWidth: 0,
   } as ViewStyle,
   contextDot: {
     width: 7,
@@ -1116,6 +1121,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   contextTxt: {
     fontSize: 12.5,
+    flex: 1,
   } as TextStyle,
   categoryBadgeTiny: {
     paddingHorizontal: 8,
@@ -1136,7 +1142,8 @@ const styles = StyleSheet.create({
     paddingBottom: 28,
   } as ViewStyle,
   staffCard58: {
-    height: 58,
+    minHeight: 58,
+    paddingVertical: 8,
     borderRadius: 16,
     borderWidth: 1,
     paddingHorizontal: 14,

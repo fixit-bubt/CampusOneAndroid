@@ -562,7 +562,7 @@ export function ToolImagesScreen({ navigation }: any) {
                 activeOpacity={0.8}
               >
                 <Feather name="plus" size={16} color={C.brand} />
-                <Text style={[styles.toolbarItemText, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                <Text numberOfLines={1} style={[styles.toolbarItemText, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
                   {t.pdfmaker.images.addMore}
                 </Text>
               </TouchableOpacity>
@@ -572,7 +572,7 @@ export function ToolImagesScreen({ navigation }: any) {
                 activeOpacity={0.8}
               >
                 <Feather name="camera" size={16} color={C.brand} />
-                <Text style={[styles.toolbarItemText, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                <Text numberOfLines={1} style={[styles.toolbarItemText, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
                   {t.pdfmaker.images.camera}
                 </Text>
               </TouchableOpacity>
@@ -583,7 +583,7 @@ export function ToolImagesScreen({ navigation }: any) {
                   activeOpacity={0.8}
                 >
                   <Feather name="repeat" size={15} color={C.brand} />
-                  <Text style={[styles.toolbarItemText, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                  <Text numberOfLines={1} style={[styles.toolbarItemText, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
                     {t.pdfmaker.images.reverseOrder}
                   </Text>
                 </TouchableOpacity>
@@ -597,7 +597,7 @@ export function ToolImagesScreen({ navigation }: any) {
                 activeOpacity={0.8}
               >
                 <Feather name="trash-2" size={16} color={C.danger} />
-                <Text style={[styles.toolbarItemText, { color: C.danger, fontFamily: FontFamily.jakartaBold }]}>
+                <Text numberOfLines={1} style={[styles.toolbarItemText, { color: C.danger, fontFamily: FontFamily.jakartaBold }]}>
                   {t.pdfmaker.images.clearAll}
                 </Text>
               </TouchableOpacity>
@@ -1003,11 +1003,13 @@ const styles = StyleSheet.create({
   nameInput: { flex: 1, fontSize: 14.5, height: '100%' } as TextStyle,
   sectionHeaderRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
     alignItems: 'center',
     justifyContent: 'space-between',
     marginTop: 4,
   } as ViewStyle,
-  countBadge: { fontSize: 13 },
+  countBadge: { fontSize: 13, flexShrink: 1 },
   toolbar58: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1019,14 +1021,16 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   toolbarItem: {
     flex: 1,
-    flexDirection: 'row',
+    minWidth: 0,
+    flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: 2,
+    paddingHorizontal: 4,
     height: '100%',
     borderRadius: 12,
   } as ViewStyle,
-  toolbarItemText: { fontSize: 13.5 },
+  toolbarItemText: { fontSize: 11 },
   filterScrollRow: {
     flexDirection: 'row',
     gap: 8,
@@ -1069,7 +1073,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,
-  stampText: { fontSize: 14 },
+  stampText: { fontSize: 14, flex: 1 },
   toggleSub: { fontSize: 11.5, marginTop: 1 } as TextStyle,
   cta: {
     flexDirection: 'row',

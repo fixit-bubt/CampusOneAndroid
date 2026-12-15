@@ -462,7 +462,7 @@ export function EventPostScreen({ navigation }: any) {
             {loading ? (
               <ActivityIndicator color={C.white} />
             ) : (
-              <Text style={[styles.submitTxt, { color: canSubmit ? C.white : C.textMuted, fontFamily: FontFamily.jakartaBold }]}>
+              <Text style={[styles.submitTxt, { color: canSubmit ? C.white : C.textMuted, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                 Publish Campus Event
               </Text>
             )}
@@ -749,13 +749,14 @@ const styles = StyleSheet.create({
 
   // Submit Button
   submitBtn58: {
-    height: 58,
+    minHeight: 58,
+    paddingHorizontal: 16,
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 24,
   } as ViewStyle,
-  submitTxt: { fontSize: 15 } as TextStyle,
+  submitTxt: { fontSize: 15, flexShrink: 1 } as TextStyle,
 
   // Bottom Sheet Modal
   modalOverlay: {

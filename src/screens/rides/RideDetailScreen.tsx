@@ -615,7 +615,7 @@ export function RideDetailScreen({ route, navigation }: any) {
               activeOpacity={0.8}
             >
               <Feather name="map" size={20} color={C.text} />
-              <Text style={[styles.routeNavBtnTxt, { color: C.brand, fontFamily: FontFamily.jakartaBold }]}>
+              <Text style={[styles.routeNavBtnTxt, { color: C.brand, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                 View In-App Route Map
               </Text>
               <Feather name="maximize-2" size={16} color={C.text} />
@@ -699,7 +699,7 @@ export function RideDetailScreen({ route, navigation }: any) {
                 activeOpacity={0.85}
               >
                 <Icon name="trash" size={16} color={C.danger} />
-                <Text style={[styles.deleteRideTxt, { color: C.danger, fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.deleteRideTxt, { color: C.danger, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   {t.rides2.deleteMyRequest ?? 'Delete My Request'}
                 </Text>
               </TouchableOpacity>
@@ -720,7 +720,7 @@ export function RideDetailScreen({ route, navigation }: any) {
                 activeOpacity={0.85}
               >
                 <Feather name="message-square" size={17} color="#fff" />
-                <Text style={[styles.inAppChatBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.inAppChatBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   {t.rides2.messageRider ?? 'Message Passenger'}
                 </Text>
               </TouchableOpacity>
@@ -751,6 +751,7 @@ export function RideDetailScreen({ route, navigation }: any) {
                       fontFamily: FontFamily.jakartaBold,
                     },
                   ]}
+                  numberOfLines={1}
                 >
                   {contact?.whatsapp ? `WhatsApp: ${contact.whatsapp}` : (t.rides2.offerLiftOrContact ?? 'Offer a Lift / Contact Rider')}
                 </Text>
@@ -832,7 +833,7 @@ export function RideDetailScreen({ route, navigation }: any) {
                 activeOpacity={0.85}
               >
                 <Icon name="trash" size={16} color={C.danger} />
-                <Text style={[styles.deleteRideTxt, { color: C.danger, fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.deleteRideTxt, { color: C.danger, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   {t.rides2.deleteMyRide ?? 'Delete My Ride'}
                 </Text>
               </TouchableOpacity>
@@ -843,7 +844,7 @@ export function RideDetailScreen({ route, navigation }: any) {
               <View style={styles.bookedActionBlock}>
                 <View style={[styles.confirmedBanner, { backgroundColor: C.successBg }]}>
                   <Feather name="check-circle" size={18} color={C.success} />
-                  <Text style={[styles.confirmedTxt, { color: C.success, fontFamily: FontFamily.jakartaBold }]}>
+                  <Text style={[styles.confirmedTxt, { color: C.success, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                     {t.rides2.seatBooked ?? 'Seat Reserved'}
                   </Text>
                 </View>
@@ -861,7 +862,7 @@ export function RideDetailScreen({ route, navigation }: any) {
                   activeOpacity={0.85}
                 >
                   <Feather name="message-square" size={17} color="#fff" />
-                  <Text style={[styles.inAppChatBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]}>
+                  <Text style={[styles.inAppChatBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                     {t.rides2.messageDriver ?? 'Message Driver'}
                   </Text>
                 </TouchableOpacity>
@@ -877,7 +878,7 @@ export function RideDetailScreen({ route, navigation }: any) {
                     activeOpacity={0.85}
                   >
                     <Feather name="message-circle" size={18} color="#fff" />
-                    <Text style={[styles.whatsappBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]}>
+                    <Text style={[styles.whatsappBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                       Chat on WhatsApp
                     </Text>
                   </TouchableOpacity>
@@ -891,7 +892,7 @@ export function RideDetailScreen({ route, navigation }: any) {
                   activeOpacity={0.8}
                 >
                   <Feather name="x-circle" size={16} color={C.danger} />
-                  <Text style={[styles.cancelSeatTxt, { color: C.danger, fontFamily: FontFamily.jakartaBold }]}>
+                  <Text style={[styles.cancelSeatTxt, { color: C.danger, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                     {t.rides2.cancelSeat ?? 'Cancel Seat Request'}
                   </Text>
                 </TouchableOpacity>
@@ -914,7 +915,7 @@ export function RideDetailScreen({ route, navigation }: any) {
                 ) : (
                   <>
                     <Icon name="ride" size={17} color={isFull ? C.textMuted : C.white} />
-                    <Text style={[styles.actionTxt, { color: isFull ? C.textMuted : C.white, fontFamily: FontFamily.jakartaBold }]}>
+                    <Text style={[styles.actionTxt, { color: isFull ? C.textMuted : C.white, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                       {isFull ? (t.rides2.rideFull ?? 'Ride Full') : (t.rides2.requestRide ?? 'Request a Seat')}
                     </Text>
                   </>
@@ -1080,10 +1081,12 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 1,
     alignSelf: 'flex-start',
+    maxWidth: '100%',
     marginTop: 6,
   },
   proximityTxt: {
     fontSize: 11,
+    flexShrink: 1,
   } as TextStyle,
 
   routeSpineContainer: {
@@ -1180,6 +1183,7 @@ const styles = StyleSheet.create({
   },
   meetingSpotBubble: {
     flex: 1,
+    minWidth: 0,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 10,
@@ -1193,6 +1197,7 @@ const styles = StyleSheet.create({
   meetingSpotTxt: {
     fontSize: 12.5,
     lineHeight: 17,
+    flexShrink: 1,
   } as TextStyle,
 
   routeActionWrap: {
@@ -1206,12 +1211,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    height: 58,
+    minHeight: 58,
+    paddingHorizontal: 16,
     borderRadius: 16,
     borderWidth: 1,
   },
   routeNavBtnTxt: {
     fontSize: 13.5,
+    flexShrink: 1,
   } as TextStyle,
 
   dayRow: {
@@ -1269,61 +1276,67 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    height: 52,
+    minHeight: 52,
+    paddingHorizontal: 16,
     borderRadius: 16,
   },
-  confirmedTxt: { fontSize: 14 } as TextStyle,
+  confirmedTxt: { fontSize: 14, flexShrink: 1 } as TextStyle,
   whatsappBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    height: 58,
+    minHeight: 58,
+    paddingHorizontal: 16,
     borderRadius: 16,
   },
-  whatsappBtnTxt: { fontSize: 15 } as TextStyle,
+  whatsappBtnTxt: { fontSize: 15, flexShrink: 1 } as TextStyle,
   cancelSeatBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 7,
-    height: 58,
+    minHeight: 58,
+    paddingHorizontal: 16,
     borderRadius: 16,
     borderWidth: 1,
   },
-  cancelSeatTxt: { fontSize: 14 } as TextStyle,
+  cancelSeatTxt: { fontSize: 14, flexShrink: 1 } as TextStyle,
 
   actionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 9,
-    height: 58,
+    minHeight: 58,
+    paddingHorizontal: 16,
     borderRadius: 16,
     marginTop: 22,
   },
-  actionTxt: { fontSize: 15 } as TextStyle,
+  actionTxt: { fontSize: 15, flexShrink: 1 } as TextStyle,
 
   deleteRideBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    height: 58,
+    minHeight: 58,
+    paddingHorizontal: 16,
     borderRadius: 16,
     marginTop: 18,
   },
-  deleteRideTxt: { fontSize: 14 } as TextStyle,
+  deleteRideTxt: { fontSize: 14, flexShrink: 1 } as TextStyle,
 
   inAppChatBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    height: 58,
+    minHeight: 58,
+    paddingHorizontal: 16,
     borderRadius: 16,
   },
-  inAppChatBtnTxt: { fontSize: 15 } as TextStyle,
+  inAppChatBtnTxt: { fontSize: 15, flexShrink: 1 } as TextStyle,
 
   ownRideBanner: {
     flexDirection: 'row',

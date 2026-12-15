@@ -1573,6 +1573,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   searchingStateTxt: {
+    flex: 1,
     fontSize: 13,
   },
   rightFabColumn: {
@@ -1666,6 +1667,7 @@ const styles = StyleSheet.create({
   },
   locationTextColumn: {
     flex: 1,
+    minWidth: 0,
     justifyContent: 'center',
   },
   contextBadgeRow: {
@@ -1676,6 +1678,7 @@ const styles = StyleSheet.create({
   contextBadge: {
     flexDirection: 'row',
     alignItems: 'center',
+    maxWidth: '100%',
     paddingHorizontal: 7,
     paddingVertical: 2.5,
     borderRadius: 6,
@@ -1688,6 +1691,7 @@ const styles = StyleSheet.create({
     borderRadius: 2.5,
   },
   contextBadgeTxt: {
+    flexShrink: 1,
     fontSize: 9.5,
     letterSpacing: 0.5,
   },
@@ -1705,6 +1709,7 @@ const styles = StyleSheet.create({
   travelEstimatesRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 8,
     marginTop: 5,
   },

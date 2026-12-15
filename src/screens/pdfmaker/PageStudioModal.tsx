@@ -337,6 +337,7 @@ export function PageStudioModal({
               >
                 <Feather name={item.icon} size={14} color={active ? C.white : C.text2} />
                 <Text
+                  numberOfLines={1}
                   style={[
                     styles.tabBtnText,
                     { color: active ? C.white : C.text2, fontFamily: active ? FontFamily.jakartaBold : FontFamily.jakartaMedium },
@@ -668,12 +669,12 @@ export function PageStudioModal({
                   disabled={!strokes.length}
                 >
                   <Feather name="corner-up-left" size={15} color={strokes.length ? C.text : C.textMuted} />
-                  <Text style={[styles.toolBtnText, { color: strokes.length ? C.text : C.textMuted, fontFamily: FontFamily.jakartaBold }]}>
+                  <Text numberOfLines={1} style={[styles.toolBtnText, { color: strokes.length ? C.text : C.textMuted, fontFamily: FontFamily.jakartaBold }]}>
                     {t.pdfmaker.images.studioUndoStroke}
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={[styles.toolBtn, { backgroundColor: C.surface2, borderColor: C.border }]}
+                  style={[styles.toolBtn, { width: 44, flex: 0, paddingHorizontal: 0, backgroundColor: C.surface2, borderColor: C.border }]}
                   onPress={() => setStrokes([])}
                   disabled={!strokes.length}
                 >
@@ -768,6 +769,8 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   tabBtn: {
     flex: 1,
+    minWidth: 0,
+    paddingHorizontal: 6,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -775,7 +778,7 @@ const styles = StyleSheet.create({
     height: 42,
     borderRadius: 12,
   } as ViewStyle,
-  tabBtnText: { fontSize: 12.5 } as TextStyle,
+  tabBtnText: { fontSize: 12.5, flexShrink: 1 } as TextStyle,
   stage: {
     flex: 1,
     alignItems: 'center',
@@ -823,6 +826,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   toolBtn: {
     flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -832,7 +836,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: 10,
   } as ViewStyle,
-  toolBtnText: { fontSize: 13 } as TextStyle,
+  toolBtnText: { fontSize: 13, flexShrink: 1 } as TextStyle,
   sizePill: {
     width: 42,
     height: 44,

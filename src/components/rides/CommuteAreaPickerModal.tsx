@@ -300,11 +300,11 @@ export function CommuteAreaPickerModal({
                 <View style={styles.headerIcon}>
                   <AnimatedIcon family="feather" name="map-pin" size={32} color={C.text} />
                 </View>
-                <View>
-                  <Text style={[styles.headerTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={[styles.headerTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                     {title}
                   </Text>
-                  <Text style={[styles.headerSub, { color: C.textMuted, fontFamily: FontFamily.jakartaRegular }]}>
+                  <Text style={[styles.headerSub, { color: C.textMuted, fontFamily: FontFamily.jakartaRegular }]} numberOfLines={1}>
                     {subtitle}
                   </Text>
                 </View>
@@ -333,11 +333,11 @@ export function CommuteAreaPickerModal({
               <View style={styles.mapTriggerIconWrap}>
                 <AnimatedIcon family="feather" name="map" size={32} color={C.text} />
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.mapTriggerTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[styles.mapTriggerTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   Pick Area on Map
                 </Text>
-                <Text style={[styles.mapTriggerSub, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]}>
+                <Text style={[styles.mapTriggerSub, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
                   Pinpoint exact location or auto-detect with device GPS
                 </Text>
               </View>
@@ -662,6 +662,8 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   } as ViewStyle,
   headerLeft: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
@@ -690,7 +692,8 @@ const styles = StyleSheet.create({
 
   // 58dp Map Trigger Card (100% Blood Parity)
   mapTriggerCard58: {
-    height: 58,
+    minHeight: 58,
+    paddingVertical: 8,
     borderRadius: 16,
     borderWidth: 1,
     paddingHorizontal: 12,

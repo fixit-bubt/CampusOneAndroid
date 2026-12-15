@@ -95,7 +95,7 @@ export function ContactSheet({
             <View style={[styles.phoneCard, { backgroundColor: C.surface2, borderColor: C.border }]}>
               <View style={styles.phoneLeft}>
                 <Feather name="phone" size={16} color={C.brand} />
-                <Text style={[styles.phoneText, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.phoneText, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   {cleanPhone}
                 </Text>
               </View>
@@ -124,7 +124,7 @@ export function ContactSheet({
             {cleanPhone ? (
               <>
                 <TouchableOpacity
-                  style={[styles.btn, styles.callBtn, { backgroundColor: C.brand }]}
+                  style={[styles.btn, { backgroundColor: C.brand }]}
                   onPress={() => {
                     callPhone(cleanPhone);
                     onClose();
@@ -132,13 +132,13 @@ export function ContactSheet({
                   activeOpacity={0.8}
                 >
                   <Feather name="phone-call" size={18} color="#fff" />
-                  <Text style={[styles.btnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]}>
+                  <Text style={[styles.btnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                     Call Phone
                   </Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={[styles.btn, styles.waBtn, { backgroundColor: '#25D366' }]}
+                  style={[styles.btn, { backgroundColor: '#25D366' }]}
                   onPress={() => {
                     openWhatsApp(cleanPhone, whatsAppMessage ?? undefined);
                     onClose();
@@ -146,7 +146,7 @@ export function ContactSheet({
                   activeOpacity={0.8}
                 >
                   <Feather name="message-circle" size={18} color="#fff" />
-                  <Text style={[styles.btnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]}>
+                  <Text style={[styles.btnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                     Chat on WhatsApp
                   </Text>
                 </TouchableOpacity>
@@ -233,6 +233,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   headerText: {
     flex: 1,
+    minWidth: 0,
   } as ViewStyle,
   name: {
     fontSize: 17,
@@ -245,12 +246,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     padding: 14,
     borderRadius: 14,
     borderWidth: 1,
     marginBottom: 16,
   } as ViewStyle,
   phoneLeft: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
@@ -258,6 +262,7 @@ const styles = StyleSheet.create({
   phoneText: {
     fontSize: 16,
     letterSpacing: 0.5,
+    flexShrink: 1,
   } as any,
   copyBtn: {
     flexDirection: 'row',
@@ -267,6 +272,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 8,
     borderWidth: 1,
+    flexShrink: 0,
   } as ViewStyle,
   copyTxt: {
     fontSize: 12,
@@ -285,13 +291,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 9,
-    height: 58,
+    minHeight: 58,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
     borderRadius: 16,
   } as ViewStyle,
-  callBtn: {},
-  waBtn: {},
   btnTxt: {
     fontSize: 14.5,
+    flexShrink: 1,
   } as any,
   cancelBtn: {
     height: 44,

@@ -429,7 +429,7 @@ export function JobDetailScreen({ route, navigation }: any) {
           <View style={styles.thumb}>
             <Icon name="jobs" size={32} color={C.text} />
           </View>
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={[styles.role, { color: C.text, fontFamily: FontFamily.jakartaExtraBold }]}>
               {job.title}
             </Text>
@@ -682,7 +682,7 @@ export function JobDetailScreen({ route, navigation }: any) {
                 activeOpacity={0.85}
               >
                 <Feather name="rotate-ccw" size={20} color={C.text} />
-                <Text style={[styles.secondaryTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.secondaryTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   {t.jobs2.restoreListingAdmin}
                 </Text>
               </TouchableOpacity>
@@ -705,7 +705,7 @@ export function JobDetailScreen({ route, navigation }: any) {
                 activeOpacity={0.85}
               >
                 <Icon name="jobs" size={22} color="#fff" />
-                <Text style={[styles.actionTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.actionTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   {job.apply_method === 'file' ? 'View Circular (PDF)' : t.jobs2.applyNow}
                 </Text>
               </TouchableOpacity>
@@ -732,7 +732,7 @@ export function JobDetailScreen({ route, navigation }: any) {
                     activeOpacity={0.85}
                   >
                     <Feather name="external-link" size={20} color={C.text} />
-                    <Text style={[styles.secondaryTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                    <Text style={[styles.secondaryTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                       Apply on External Website
                     </Text>
                   </TouchableOpacity>
@@ -748,7 +748,7 @@ export function JobDetailScreen({ route, navigation }: any) {
                     activeOpacity={0.85}
                   >
                     <Feather name="mail" size={20} color={C.text} />
-                    <Text style={[styles.secondaryTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                    <Text style={[styles.secondaryTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                       Send Email to Poster
                     </Text>
                   </TouchableOpacity>
@@ -763,7 +763,7 @@ export function JobDetailScreen({ route, navigation }: any) {
                 activeOpacity={0.85}
               >
                 <Feather name="file-text" size={20} color={SectorColors.jobs} />
-                <Text style={[styles.secondaryTxt, { color: SectorColors.jobs, fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.secondaryTxt, { color: SectorColors.jobs, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   View Attached Circular PDF
                 </Text>
               </TouchableOpacity>
@@ -776,7 +776,7 @@ export function JobDetailScreen({ route, navigation }: any) {
                 activeOpacity={0.85}
               >
                 <Icon name="trash" size={20} color={C.text} />
-                <Text style={[styles.secondaryTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.secondaryTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   {t.jobs2.withdrawListing}
                 </Text>
               </TouchableOpacity>
@@ -787,7 +787,7 @@ export function JobDetailScreen({ route, navigation }: any) {
                 activeOpacity={0.85}
               >
                 <Feather name="flag" size={20} color={C.text} />
-                <Text style={[styles.secondaryTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.secondaryTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   {t.jobs2.reportListing}
                 </Text>
               </TouchableOpacity>
@@ -800,7 +800,7 @@ export function JobDetailScreen({ route, navigation }: any) {
                 activeOpacity={0.85}
               >
                 <Feather name="slash" size={20} color={C.danger} />
-                <Text style={[styles.secondaryTxt, { color: C.danger, fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.secondaryTxt, { color: C.danger, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   {t.jobs2.removeListingAdmin}
                 </Text>
               </TouchableOpacity>
@@ -935,7 +935,7 @@ export function JobDetailScreen({ route, navigation }: any) {
                 ) : (
                   <>
                     <Icon name="check" size={18} color="#fff" />
-                    <Text style={[styles.actionTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]}>
+                    <Text style={[styles.actionTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                       {t.jobs2?.submitApplication ?? 'Submit Application'}
                     </Text>
                   </>
@@ -975,16 +975,16 @@ export function JobDetailScreen({ route, navigation }: any) {
                     <View key={app.id} style={[styles.candidateCard, { backgroundColor: C.bg, borderColor: C.border }]}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                         <Avatar name={app.student_name} size="sm" />
-                        <View style={{ flex: 1 }}>
-                          <Text style={[styles.candidateName, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                        <View style={{ flex: 1, minWidth: 0 }}>
+                          <Text style={[styles.candidateName, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                             {app.student_name}
                           </Text>
-                          <Text style={[styles.candidateSub, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]}>
+                          <Text style={[styles.candidateSub, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
                             {app.student_dept || 'Student'}
                           </Text>
                         </View>
                         <View style={[styles.candidateStatusPill, { backgroundColor: tone.bg }]}>
-                          <Text style={[styles.candidateStatusTxt, { color: tone.fg, fontFamily: FontFamily.jakartaBold }]}>
+                          <Text style={[styles.candidateStatusTxt, { color: tone.fg, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                             {tone.label}
                           </Text>
                         </View>
@@ -1095,7 +1095,7 @@ export function JobDetailScreen({ route, navigation }: any) {
               activeOpacity={0.85}
             >
               <Feather name="slash" size={17} color="#fff" />
-              <Text style={[styles.actionTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]}>
+              <Text style={[styles.actionTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                 {t.jobs2.removeListing}
               </Text>
             </TouchableOpacity>
@@ -1136,7 +1136,7 @@ export function JobDetailScreen({ route, navigation }: any) {
             activeOpacity={0.85}
           >
             <Feather name="flag" size={17} color="#fff" />
-            <Text style={[styles.actionTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]}>
+            <Text style={[styles.actionTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
               {t.jobs2.submitReport}
             </Text>
           </TouchableOpacity>
@@ -1157,8 +1157,8 @@ const styles = StyleSheet.create({
   thumb: { width: 56, height: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center', flexShrink: 0 } as ViewStyle,
   role: { fontSize: 18, letterSpacing: -0.01, lineHeight: 24 } as any,
   company: { fontSize: 13, marginTop: 2 } as any,
-  clubTag: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 20, marginTop: 7 } as ViewStyle,
-  clubTagTxt: { fontSize: 11 } as any,
+  clubTag: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', maxWidth: '100%', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 20, marginTop: 7 } as ViewStyle,
+  clubTagTxt: { fontSize: 11, flexShrink: 1 } as any,
 
   pills: { flexDirection: 'row', gap: 7, flexWrap: 'wrap', marginTop: 12 } as ViewStyle,
   statusPill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 20 } as ViewStyle,
@@ -1172,10 +1172,10 @@ const styles = StyleSheet.create({
 
   specsGrid: { borderRadius: 14, borderWidth: 1, overflow: 'hidden', marginTop: 14 } as ViewStyle,
   specsRow: { flexDirection: 'row' } as ViewStyle,
-  specsCell: { flex: 1, padding: 12 } as ViewStyle,
+  specsCell: { flex: 1, minWidth: 0, padding: 12 } as ViewStyle,
   specsLabel: { fontSize: 10.5, letterSpacing: 0.5, marginBottom: 4 } as any,
   specsVal: { flexDirection: 'row', alignItems: 'center', gap: 5 } as ViewStyle,
-  specsValTxt: { fontSize: 13 } as any,
+  specsValTxt: { fontSize: 13, flex: 1 } as any,
   daysCountdown: { fontSize: 11, marginTop: 3 } as any,
 
   skillsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2 } as ViewStyle,
@@ -1214,7 +1214,7 @@ const styles = StyleSheet.create({
   candidateCard: { padding: 12, borderRadius: 12, borderWidth: 1 } as ViewStyle,
   candidateName: { fontSize: 14 } as any,
   candidateSub: { fontSize: 11.5, marginTop: 1 } as any,
-  candidateStatusPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12 } as ViewStyle,
+  candidateStatusPill: { maxWidth: '45%', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12 } as ViewStyle,
   candidateStatusTxt: { fontSize: 11 } as any,
   candidateCover: { fontSize: 12.5, lineHeight: 18, marginTop: 8, fontStyle: 'italic' } as any,
   candidateActionsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 } as ViewStyle,
@@ -1247,11 +1247,11 @@ const styles = StyleSheet.create({
     marginTop: 12,
   } as ViewStyle,
   applyErrorTxt: { flex: 1, fontSize: 13, lineHeight: 18 } as any,
-  actionBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, height: 58, borderRadius: 16, marginTop: 18 } as ViewStyle,
-  actionTxt: { fontSize: 15 } as any,
+  actionBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, minHeight: 58, paddingHorizontal: 16, borderRadius: 16, marginTop: 18 } as ViewStyle,
+  actionTxt: { fontSize: 15, flexShrink: 1 } as any,
 
-  secondaryBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, height: 58, borderRadius: 16, marginTop: 10, borderWidth: 1 } as ViewStyle,
-  secondaryTxt: { fontSize: 14.5 } as any,
+  secondaryBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, minHeight: 58, paddingHorizontal: 16, borderRadius: 16, marginTop: 10, borderWidth: 1 } as ViewStyle,
+  secondaryTxt: { fontSize: 14.5, flexShrink: 1 } as any,
 
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' } as ViewStyle,
   sheet: { borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, paddingBottom: 36 } as ViewStyle,

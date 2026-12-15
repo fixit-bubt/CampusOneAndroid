@@ -623,7 +623,7 @@ export function PostItemFormScreen({ route, navigation }: any) {
               activeOpacity={0.75}
             >
               <Feather name="camera" size={18} color={SectorColors.lostfound} />
-              <Text style={[styles.photoUploadTxt, { color: C.text, fontFamily: FontFamily.jakartaSemiBold }]}>
+              <Text style={[styles.photoUploadTxt, { color: C.text, fontFamily: FontFamily.jakartaSemiBold }]} numberOfLines={1}>
                 Add Photo (Optional)
               </Text>
             </TouchableOpacity>
@@ -650,7 +650,7 @@ export function PostItemFormScreen({ route, navigation }: any) {
             ) : (
               <View style={styles.btnRow}>
                 <Icon name="check" size={18} color="#fff" />
-                <Text style={[styles.btnTxt, { fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.btnTxt, { fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   {isEdit ? t.lf.saveChanges : (type === 'Lost' ? t.lf.postLostBtn : t.lf.postFoundBtn)}
                 </Text>
               </View>
@@ -683,7 +683,7 @@ export function PostItemFormScreen({ route, navigation }: any) {
               activeOpacity={0.75}
             >
               <Feather name="camera" size={18} color={SectorColors.lostfound} />
-              <Text style={[styles.pickerModalOptTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+              <Text style={[styles.pickerModalOptTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                 {t.lf.takePhoto}
               </Text>
             </TouchableOpacity>
@@ -694,7 +694,7 @@ export function PostItemFormScreen({ route, navigation }: any) {
               activeOpacity={0.75}
             >
               <Feather name="image" size={18} color={C.brand} />
-              <Text style={[styles.pickerModalOptTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+              <Text style={[styles.pickerModalOptTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                 {t.lf.chooseGallery}
               </Text>
             </TouchableOpacity>
@@ -744,7 +744,7 @@ export function PostItemFormScreen({ route, navigation }: any) {
                 <View style={styles.sheetHeaderIcon}>
                   <Feather name="grid" size={24} color={C.text} />
                 </View>
-                <View>
+                <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={[styles.sheetTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
                     {isBn ? 'ক্যাটাগরি নির্বাচন করুন' : 'Select Category'}
                   </Text>
@@ -1343,17 +1343,19 @@ const styles = StyleSheet.create({
   errText: { fontSize: 13, marginTop: 8 } as TextStyle,
 
   submitBtn: {
-    height: 58,
+    minHeight: 58,
+    paddingHorizontal: 16,
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,
 
   btnRow: { flexDirection: 'row', alignItems: 'center', gap: 9 } as ViewStyle,
-  btnTxt: { fontSize: 15, color: '#fff' } as TextStyle,
+  btnTxt: { fontSize: 15, color: '#fff', flexShrink: 1 } as TextStyle,
 
   photoUploadBtn: {
-    height: 58,
+    minHeight: 58,
+    paddingHorizontal: 16,
     borderRadius: 16,
     borderWidth: 1.5,
     borderStyle: 'dashed',
@@ -1362,7 +1364,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   } as ViewStyle,
-  photoUploadTxt: { fontSize: 13.5 } as TextStyle,
+  photoUploadTxt: { fontSize: 13.5, flexShrink: 1 } as TextStyle,
 
   photoCard: {
     borderRadius: 14,
@@ -1412,11 +1414,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 9,
-    height: 58,
+    minHeight: 58,
+    paddingHorizontal: 16,
     borderRadius: 16,
   } as ViewStyle,
   pickerModalOptTxt: {
     fontSize: 14,
+    flexShrink: 1,
   } as TextStyle,
   pickerCancelBtn: {
     alignItems: 'center',

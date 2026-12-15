@@ -505,7 +505,7 @@ export function MarketPostScreen({ route, navigation }: any) {
 
           {/* 7. Dedicated Handover Location (Blood Donation 72dp Standard) */}
           <View style={styles.labelRow}>
-            <Text style={[styles.label, { color: C.textMuted, fontFamily: FontFamily.jakartaBold, marginTop: 0 }]}>
+            <Text style={[styles.label, { color: C.textMuted, fontFamily: FontFamily.jakartaBold, marginTop: 0, flex: 1 }]} numberOfLines={1}>
               {t.market2.meetupSpot || 'HANDOVER LOCATION'}
             </Text>
             <TouchableOpacity
@@ -896,7 +896,7 @@ export function MarketPostScreen({ route, navigation }: any) {
                 activeOpacity={0.8}
               >
                 <Feather name="check" size={14} color={Accent.amber} />
-                <Text style={[styles.customLocPillTxt, { color: Accent.amber, fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.customLocPillTxt, { color: Accent.amber, fontFamily: FontFamily.jakartaBold }]} numberOfLines={2}>
                   {t.market2.useCustomLocation(searchLoc.trim())}
                 </Text>
               </TouchableOpacity>
@@ -929,7 +929,7 @@ export function MarketPostScreen({ route, navigation }: any) {
                       <View style={styles.locIconBox}>
                         <Feather name={spot.icon} size={32} color={C.text} />
                       </View>
-                      <View style={{ flex: 1 }}>
+                      <View style={{ flex: 1, minWidth: 0 }}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                           <Text style={[styles.locName, { color: on ? Accent.amber : C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                             {spot.name}
@@ -970,7 +970,7 @@ export function MarketPostScreen({ route, navigation }: any) {
                       <View style={styles.locIconBox}>
                         <Feather name={area.icon as any} size={32} color={C.text} />
                       </View>
-                      <View style={{ flex: 1 }}>
+                      <View style={{ flex: 1, minWidth: 0 }}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                           <Text style={[styles.locName, { color: on ? Accent.amber : C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                             {area.name}
@@ -1088,6 +1088,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     marginTop: 18,
     marginBottom: 6,
   } as ViewStyle,
@@ -1238,7 +1239,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,
-  photoModalOptionTxt: { fontSize: 14 } as any,
+  photoModalOptionTxt: { fontSize: 14, flex: 1 } as any,
 
   // Bottom Sheet Modal Shared Styles
   modalOverlay: {
@@ -1389,11 +1390,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginBottom: 10,
   } as ViewStyle,
-  customLocPillTxt: { fontSize: 12.5 } as any,
+  customLocPillTxt: { fontSize: 12.5, flex: 1 } as any,
 
   // Universal 72dp Location Card Standard
   locCard: {
-    height: 72,
+    minHeight: 72,
+    paddingVertical: 10,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
@@ -1408,7 +1410,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,
-  locName: { fontSize: 14, includeFontPadding: false } as any,
-  locNameBn: { fontSize: 12, includeFontPadding: false } as any,
+  locName: { fontSize: 14, includeFontPadding: false, flexShrink: 1 } as any,
+  locNameBn: { fontSize: 12, includeFontPadding: false, flexShrink: 1 } as any,
   locDesc: { fontSize: 11.5, marginTop: 2, includeFontPadding: false } as any,
 });

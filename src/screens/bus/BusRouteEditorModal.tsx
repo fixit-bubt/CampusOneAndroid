@@ -1221,10 +1221,12 @@ const styles = StyleSheet.create({
 
   // Universal 58dp Bar Standard
   bar58: {
-    height: 58,
+    minHeight: 58,
     borderRadius: 16,
     borderWidth: 1,
     paddingHorizontal: 16,
+    paddingVertical: 8,
+    gap: 8,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -1258,6 +1260,7 @@ const styles = StyleSheet.create({
 
   barTitle: {
     fontSize: 15,
+    flexShrink: 1,
   } as TextStyle,
 
   barSub: {

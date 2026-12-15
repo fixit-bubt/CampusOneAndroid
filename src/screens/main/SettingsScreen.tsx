@@ -720,7 +720,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 13,
-    height: 116,
+    minHeight: 116,
+    paddingVertical: 14,
     paddingHorizontal: 16,
     borderRadius: 18,
     borderWidth: 1.2,
@@ -751,7 +752,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     borderWidth: 2,
   } as ViewStyle,
-  profileInfo: { flex: 1, justifyContent: 'center' } as ViewStyle,
+  profileInfo: { flex: 1, minWidth: 0, justifyContent: 'center' } as ViewStyle,
   nameRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -762,7 +763,7 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     letterSpacing: -0.2,
     includeFontPadding: false,
-    maxWidth: '85%',
+    flexShrink: 1,
   } as any,
   verifiedPill: {
     width: 18,
@@ -770,6 +771,7 @@ const styles = StyleSheet.create({
     borderRadius: 9,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   } as ViewStyle,
   profileMeta: {
     fontSize: 12,
@@ -812,7 +814,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 13,
-    height: 72,
+    minHeight: 72,
+    paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 16,
     borderWidth: 1,
@@ -824,7 +827,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,
-  cardBody: { flex: 1, justifyContent: 'center' } as ViewStyle,
+  cardBody: { flex: 1, minWidth: 0, justifyContent: 'center' } as ViewStyle,
   cardLabel: {
     fontSize: 15.5,
     lineHeight: 22,
@@ -888,7 +891,9 @@ const styles = StyleSheet.create({
     gap: 8,
   } as ViewStyle,
   primaryBtn: {
-    height: 58,
+    minHeight: 58,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
@@ -897,7 +902,9 @@ const styles = StyleSheet.create({
   btnTxt: { fontSize: 14.5 } as any,
 
   outlineBtn: {
-    height: 58,
+    minHeight: 58,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
     borderRadius: 16,
     borderWidth: 1,
     alignItems: 'center',
@@ -907,7 +914,9 @@ const styles = StyleSheet.create({
   outlineBtnTxt: { fontSize: 14 } as any,
 
   cancelBtn: {
-    height: 58,
+    minHeight: 58,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
     borderRadius: 16,
     borderWidth: 1,
     alignItems: 'center',

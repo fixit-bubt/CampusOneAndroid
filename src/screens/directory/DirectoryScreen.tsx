@@ -556,7 +556,7 @@ export function DirectoryScreen({ route, navigation }: any) {
                 activeOpacity={0.85}
               >
                 <Icon name="check" size={16} color="#fff" />
-                <Text style={[styles.halfBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.halfBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   {t.directory2.accept}
                 </Text>
               </TouchableOpacity>
@@ -567,7 +567,7 @@ export function DirectoryScreen({ route, navigation }: any) {
                 activeOpacity={0.85}
               >
                 <Icon name="x" size={16} color={C.text} />
-                <Text style={[styles.halfBtnTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.halfBtnTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   {t.directory2.decline}
                 </Text>
               </TouchableOpacity>
@@ -685,7 +685,7 @@ export function DirectoryScreen({ route, navigation }: any) {
                         { backgroundColor: C.surface, borderColor: C.border, opacity: 0.5 },
                       ]}
                     >
-                      <Text style={[styles.dualBarTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]}>
+                      <Text style={[styles.dualBarTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
                         No Section Set
                       </Text>
                     </View>
@@ -995,6 +995,7 @@ const styles = StyleSheet.create({
   dualBarBtnInactive: {} as ViewStyle,
   dualBarTxt: {
     fontSize: 13.5,
+    flexShrink: 1,
   } as TextStyle,
 
   /* Search Bar Directly Above Feed */
@@ -1101,10 +1102,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    height: 35,
+    minHeight: 38,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
     borderRadius: 9,
   } as ViewStyle,
-  halfBtnTxt: { fontSize: 13 } as TextStyle,
+  halfBtnTxt: { fontSize: 13, flexShrink: 1 } as TextStyle,
 
   hiddenContainer: {
     flex: 1,

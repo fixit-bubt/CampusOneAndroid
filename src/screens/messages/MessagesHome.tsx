@@ -4,7 +4,7 @@ import { indexKey } from '../../components/ui/listHelpers';
 import { SkeletonList } from '../../components/ui/LoadState';
 import { useAfterInteractions } from '../../hooks/useAfterInteractions';
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet, ActivityIndicator, RefreshControl, type ViewStyle, type TextStyle } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, FlatList, ScrollView, StyleSheet, ActivityIndicator, RefreshControl, type ViewStyle, type TextStyle } from 'react-native';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
@@ -311,7 +311,7 @@ export function MessagesHome({ navigation }: any) {
             </View>
 
             {/* Category Filter Pills */}
-            <View style={{ flexDirection: 'row', gap: 8, paddingBottom: 6 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 6 }}>
               {tabs.map(tab => {
                 const isActive = activeTab === tab.key;
                 return (
@@ -357,7 +357,7 @@ export function MessagesHome({ navigation }: any) {
                   </TouchableOpacity>
                 );
               })}
-            </View>
+            </ScrollView>
           </View>
         }
         ListEmptyComponent={ready ? (loading && !refreshing ? (
@@ -506,7 +506,7 @@ const styles = StyleSheet.create({
   empty: { alignItems: 'center', paddingTop: 64, gap: 9, paddingHorizontal: 32 } as ViewStyle,
   emptyTitle: { fontSize: 16 } as TextStyle,
   emptyBody: { fontSize: 13, textAlign: 'center', lineHeight: 19 } as TextStyle,
-  emptyBtns: { flexDirection: 'row', gap: 10, marginTop: 12 } as ViewStyle,
+  emptyBtns: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10, marginTop: 12 } as ViewStyle,
   emptyBtn: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 12 } as ViewStyle,
   emptyBtnTxt: { fontSize: 13 } as TextStyle,
 });

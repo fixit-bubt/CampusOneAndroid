@@ -140,7 +140,7 @@ export function RegisterScreen({ navigation }: Props) {
         >
           <Icon name="arrowL" size={24} color={C.text} />
         </TouchableOpacity>
-        <Text style={[styles.subbarTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+        <Text style={[styles.subbarTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
           Create Account
         </Text>
         <View style={styles.subbarRightBox}>
@@ -241,14 +241,14 @@ export function RegisterScreen({ navigation }: Props) {
               <Icon name="study" size={19} color={department ? C.brand : C.textMuted} />
             </View>
             <Text
-              style={[
-                styles.inputField,
-                {
-                  color: department ? C.text : C.textMuted,
-                  fontFamily: department ? FontFamily.jakartaSemiBold : FontFamily.jakartaRegular,
-                  lineHeight: 54,
-                },
-              ]}
+              style={{
+                flex: 1,
+                fontSize: 15,
+                marginRight: 8,
+                includeFontPadding: false,
+                color: department ? C.text : C.textMuted,
+                fontFamily: department ? FontFamily.jakartaSemiBold : FontFamily.jakartaRegular,
+              }}
               numberOfLines={1}
             >
               {department || 'Select Department'}
@@ -751,6 +751,7 @@ const styles = StyleSheet.create({
 
   switchRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 24,

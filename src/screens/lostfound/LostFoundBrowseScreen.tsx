@@ -358,7 +358,7 @@ export function LostFoundBrowseScreen({ navigation }: any) {
               activeOpacity={0.85}
             >
               <Feather name="plus-circle" size={18} color="#fff" />
-              <Text style={[styles.actBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]}>
+              <Text style={[styles.actBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                 {t.lf.reportHeroBtn}
               </Text>
             </TouchableOpacity>
@@ -516,7 +516,7 @@ export function LostFoundBrowseScreen({ navigation }: any) {
                 <View style={styles.sheetHeaderIcon}>
                   <Feather name="sliders" size={24} color={C.text} />
                 </View>
-                <View>
+                <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={[styles.sheetTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
                     {t.lf.filtersTitle}
                   </Text>
@@ -562,6 +562,7 @@ export function LostFoundBrowseScreen({ navigation }: any) {
                       </View>
                       <View style={{ flex: 1, minWidth: 0 }}>
                         <Text
+                          numberOfLines={1}
                           style={[
                             styles.catOptionTitle,
                             {
@@ -661,6 +662,7 @@ export function LostFoundBrowseScreen({ navigation }: any) {
                       </View>
                       <View style={{ flex: 1, minWidth: 0 }}>
                         <Text
+                          numberOfLines={1}
                           style={[
                             styles.catOptionTitle,
                             {
@@ -727,7 +729,7 @@ export function LostFoundBrowseScreen({ navigation }: any) {
                 activeOpacity={0.75}
               >
                 <Feather name="rotate-ccw" size={14} color={C.danger} />
-                <Text style={[styles.sheetResetTxt, { color: C.danger, fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.sheetResetTxt, { color: C.danger, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   {t.lf.reset}
                 </Text>
               </TouchableOpacity>
@@ -737,7 +739,7 @@ export function LostFoundBrowseScreen({ navigation }: any) {
                 activeOpacity={0.85}
               >
                 <Feather name="check" size={15} color="#fff" />
-                <Text style={[styles.sheetApplyTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.sheetApplyTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   {t.lf.applyFilters}
                 </Text>
               </TouchableOpacity>
@@ -757,11 +759,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 9,
-    height: 58,
+    minHeight: 58,
+    paddingHorizontal: 14,
     borderRadius: 16,
   } as ViewStyle,
   actBtnTxt: {
     fontSize: 14.5,
+    flexShrink: 1,
   } as any,
 
   searchFilterRow: {
@@ -773,6 +777,7 @@ const styles = StyleSheet.create({
 
   searchBar: {
     flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
@@ -799,13 +804,15 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     flexShrink: 0,
     minWidth: 96,
+    maxWidth: '45%',
   } as ViewStyle,
   filterBtnTxt: {
     fontSize: 13.5,
+    flexShrink: 1,
   } as TextStyle,
   filterCountBadge: {
     minWidth: 18,
-    height: 18,
+    minHeight: 18,
     borderRadius: 9,
     paddingHorizontal: 4,
     alignItems: 'center',
@@ -956,6 +963,8 @@ const styles = StyleSheet.create({
     paddingBottom: 14,
   } as ViewStyle,
   sheetHeaderLeft: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
@@ -996,7 +1005,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    height: 72,
+    minHeight: 72,
+    paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 16,
   } as ViewStyle,
@@ -1031,7 +1041,8 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   sheetResetBtn: {
     flex: 1,
-    height: 58,
+    minHeight: 58,
+    paddingHorizontal: 14,
     borderRadius: 16,
     borderWidth: 1,
     flexDirection: 'row',
@@ -1041,10 +1052,12 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   sheetResetTxt: {
     fontSize: 14,
+    flexShrink: 1,
   } as TextStyle,
   sheetApplyBtn: {
     flex: 1,
-    height: 58,
+    minHeight: 58,
+    paddingHorizontal: 14,
     borderRadius: 16,
     flexDirection: 'row',
     alignItems: 'center',
@@ -1053,5 +1066,6 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   sheetApplyTxt: {
     fontSize: 14,
+    flexShrink: 1,
   } as TextStyle,
 });

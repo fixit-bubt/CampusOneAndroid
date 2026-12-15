@@ -133,7 +133,7 @@ export function ExploreScreen({ navigation }: any) {
         activeOpacity={0.7}
       >
         <SectorIcon sector={s.id} size="md" dark={isDark} />
-        <View style={{ flex: 1, justifyContent: 'center' }}>
+        <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
           <Text style={[styles.childTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
             {title}
           </Text>
@@ -208,7 +208,7 @@ export function ExploreScreen({ navigation }: any) {
             <View style={styles.toolIcon}>
               <AnimatedIcon family="feather" name="message-circle" size={32} color={C.text} />
             </View>
-            <View style={{ flex: 1, justifyContent: 'center' }}>
+            <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
               <Text style={[styles.cellTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                 {t.chatbot?.title ?? 'AI Assistant'}
               </Text>
@@ -227,7 +227,7 @@ export function ExploreScreen({ navigation }: any) {
             <View style={styles.toolIcon}>
               <AnimatedIcon family="feather" name="alert-triangle" size={32} color={C.text} />
             </View>
-            <View style={{ flex: 1, justifyContent: 'center' }}>
+            <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
               <Text style={[styles.cellTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                 {t.campusIssues.exploreTitle}
               </Text>
@@ -267,7 +267,7 @@ export function ExploreScreen({ navigation }: any) {
               activeOpacity={0.7}
             >
               <SectorIcon sector="directory" size="md" dark={isDark} />
-              <View style={{ flex: 1, justifyContent: 'center' }}>
+              <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
                 <Text style={[styles.childTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   {t.dash.manageUsers ?? 'User Directory'}
                 </Text>
@@ -288,7 +288,7 @@ export function ExploreScreen({ navigation }: any) {
               activeOpacity={0.7}
             >
               <Icon name="userPlus" size={32} color={C.text} />
-              <View style={{ flex: 1, justifyContent: 'center' }}>
+              <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
                 <Text style={[styles.childTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   Create Staff / Admin Account
                 </Text>
@@ -309,7 +309,7 @@ export function ExploreScreen({ navigation }: any) {
               activeOpacity={0.7}
             >
               <Icon name="image" size={32} color={C.text} />
-              <View style={{ flex: 1, justifyContent: 'center' }}>
+              <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
                 <Text style={[styles.childTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   Dashboard Banner Slides
                 </Text>
@@ -348,7 +348,7 @@ export function ExploreScreen({ navigation }: any) {
                 <View style={styles.toolIcon}>
                   <AnimatedIcon family="feather" name="external-link" size={32} color={C.text} />
                 </View>
-                <View style={{ flex: 1, justifyContent: 'center' }}>
+                <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
                   <Text style={[styles.childTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                     {t.tabs.annex}
                   </Text>
@@ -374,7 +374,7 @@ export function ExploreScreen({ navigation }: any) {
                 <View style={styles.toolIcon}>
                   <AnimatedIcon family="feather" name="percent" size={32} color={C.text} />
                 </View>
-                <View style={{ flex: 1, justifyContent: 'center' }}>
+                <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
                   <Text style={[styles.childTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                     {t.cgpa.title}
                   </Text>
@@ -400,7 +400,7 @@ export function ExploreScreen({ navigation }: any) {
                 <View style={styles.toolIcon}>
                   <AnimatedIcon family="mci" name="file-pdf-box" size={32} color={C.text} />
                 </View>
-                <View style={{ flex: 1, justifyContent: 'center' }}>
+                <View style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
                   <Text style={[styles.childTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                     {t.pdfmaker.title}
                   </Text>
@@ -483,11 +483,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 13,
-    height: 72,
+    minHeight: 72,
+    paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 16,
     borderWidth: 1,
     marginBottom: 10,
+    overflow: 'hidden',
   } as ViewStyle,
 
   toolIcon: {
@@ -502,12 +504,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 13,
-    height: 72,
+    minHeight: 72,
+    paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 16,
     borderWidth: 1,
     borderLeftWidth: 4.5,
     marginBottom: 8,
+    overflow: 'hidden',
   } as ViewStyle,
 
   childTitle: {

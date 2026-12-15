@@ -94,7 +94,7 @@ export function LoginScreen({ navigation }: Props) {
         >
           <Icon name="arrowL" size={24} color={C.text} />
         </TouchableOpacity>
-        <Text style={[styles.subbarTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+        <Text style={[styles.subbarTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
           {t.auth.signIn}
         </Text>
         <View style={styles.subbarRightBox}>
@@ -438,6 +438,7 @@ const styles = StyleSheet.create({
 
   switchRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 24,

@@ -718,13 +718,15 @@ const styles = StyleSheet.create({
 
   blockedBar: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
+    paddingHorizontal: Layout.screenPadding,
     paddingVertical: 16,
     borderTopWidth: StyleSheet.hairlineWidth,
   } as ViewStyle,
-  blockedTxt: { fontSize: 13 } as TextStyle,
+  blockedTxt: { fontSize: 13, flexShrink: 1 } as TextStyle,
   unblockTxt: { fontSize: 13 } as TextStyle,
 
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.2)' } as ViewStyle,
@@ -756,6 +758,7 @@ const styles = StyleSheet.create({
   editTitle: { fontSize: 16, marginBottom: 12 } as TextStyle,
   editInput: {
     minHeight: 90,
+    maxHeight: 220,
     borderRadius: 14,
     borderWidth: 1,
     padding: 12,

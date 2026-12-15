@@ -97,6 +97,7 @@ export function CollapsibleSection({
                     fontFamily: FontFamily.jakartaExtraBold,
                   },
                 ]}
+                numberOfLines={1}
               >
                 {displayCount}
               </Text>
@@ -108,6 +109,7 @@ export function CollapsibleSection({
                     fontFamily: FontFamily.jakartaBold,
                   },
                 ]}
+                numberOfLines={1}
               >
                 {countLabel ?? 'TOOLS'}
               </Text>
@@ -138,11 +140,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    height: 72,
+    minHeight: 72,
     paddingHorizontal: 14,
+    paddingVertical: 10,
     borderRadius: 16,
     borderWidth: 1,
-    overflow: 'visible',
+    overflow: 'hidden',
   } as ViewStyle,
 
   iconBox: {
@@ -163,6 +166,7 @@ const styles = StyleSheet.create({
 
   titleCol: {
     flex: 1,
+    minWidth: 0,
     justifyContent: 'center',
   } as ViewStyle,
 

@@ -506,7 +506,7 @@ export function ManageClubsScreen({ navigation }: any) {
             size={28}
             color={C.text}
           />
-          <Text style={[styles.barTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+          <Text style={[styles.barTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
             {categoryFilter === 'All' ? 'All Categories' : `Category: ${categoryFilter}`}
           </Text>
         </View>
@@ -530,7 +530,7 @@ export function ManageClubsScreen({ navigation }: any) {
           <View style={styles.iconSlot32}>
             <Feather name="plus-circle" size={32} color={C.text} />
           </View>
-          <Text style={[styles.barTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+          <Text style={[styles.barTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
             {t.clubs.newClub}
           </Text>
         </View>
@@ -642,7 +642,7 @@ export function ManageClubsScreen({ navigation }: any) {
                   <View style={styles.iconSlot32}>
                     <Feather name={CATEGORY_ICONS[newCategory] ?? 'layers'} size={32} color={C.text} />
                   </View>
-                  <Text style={[styles.barTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                  <Text style={[styles.barTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                     {newCategory}
                   </Text>
                 </View>
@@ -718,6 +718,7 @@ export function ManageClubsScreen({ navigation }: any) {
                             fontFamily: isSelected ? FontFamily.jakartaBold : FontFamily.jakartaMedium,
                           },
                         ]}
+                        numberOfLines={1}
                       >
                         {cat}
                       </Text>
@@ -780,6 +781,7 @@ export function ManageClubsScreen({ navigation }: any) {
                             fontFamily: isSelected ? FontFamily.jakartaBold : FontFamily.jakartaMedium,
                           },
                         ]}
+                        numberOfLines={1}
                       >
                         {cat === 'All' ? 'All Categories' : cat}
                       </Text>
@@ -1001,6 +1003,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 14,
     flex: 1,
+    minWidth: 0,
   } as ViewStyle,
   iconSlot32: {
     width: 38,
@@ -1010,6 +1013,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   barTitle: {
     fontSize: 14.5,
+    flex: 1,
   } as TextStyle,
   searchInput: {
     flex: 1,
@@ -1047,8 +1051,8 @@ const styles = StyleSheet.create({
   categoryPill: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 } as ViewStyle,
   categoryTxt: { fontSize: 11 } as TextStyle,
   memberCount: { fontSize: 12 } as TextStyle,
-  presRow: { flexDirection: 'row', alignItems: 'center', gap: 4 } as ViewStyle,
-  presidentTxt: { fontSize: 12 } as TextStyle,
+  presRow: { flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%', flexShrink: 1 } as ViewStyle,
+  presidentTxt: { fontSize: 12, flexShrink: 1 } as TextStyle,
   noPresTxt: { fontSize: 12, fontStyle: 'italic' } as TextStyle,
 
   actionRow: {

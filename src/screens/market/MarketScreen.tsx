@@ -29,7 +29,7 @@ import { Avatar } from '../../components/ui/Avatar';
 import { Icon } from '../../components/ui/Icon';
 import { OfflineBanner } from '../../components/ui/OfflineBanner';
 import { SegmentedTabs, type TabItem } from '../../components/ui/SegmentedTabs';
-import { FontFamily, Layout, Accent, SectorColors, Radius } from '../../theme';
+import { FontFamily, Layout, Accent, SectorColors } from '../../theme';
 import { supabase } from '../../lib/supabase';
 import { getCache, setCache, CacheKeys, withTimeout } from '../../services/cacheService';
 import { fetchPeople, type Person } from '../../services/peopleService';
@@ -337,13 +337,13 @@ export function MarketScreen({ navigation }: any) {
           <View style={styles.thumbTopRow}>
             {isFree ? (
               <View style={[styles.condBadge, { backgroundColor: '#10b981', borderColor: '#059669' }]}>
-                <Text style={[styles.condText, { color: '#fff', fontFamily: FontFamily.jakartaExtraBold }]}>
+                <Text style={[styles.condText, { color: '#fff', fontFamily: FontFamily.jakartaExtraBold }]} numberOfLines={1}>
                   FREE
                 </Text>
               </View>
             ) : item.condition ? (
               <View style={[styles.condBadge, { backgroundColor: condBg, borderColor: condColor }]}>
-                <Text style={[styles.condText, { color: condColor, fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.condText, { color: condColor, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   {condLabel}
                 </Text>
               </View>
@@ -385,12 +385,12 @@ export function MarketScreen({ navigation }: any) {
                 FREE
               </Text>
             ) : (
-              <Text style={[styles.priceText, { color: C.text, fontFamily: FontFamily.jakartaExtraBold }]}>
+              <Text style={[styles.priceText, { color: C.text, fontFamily: FontFamily.jakartaExtraBold }]} numberOfLines={1}>
                 {formatPrice(item.price ?? 0)}
               </Text>
             )}
 
-            <Text style={[styles.timeAgoTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaRegular }]}>
+            <Text style={[styles.timeAgoTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaRegular }]} numberOfLines={1}>
               {timeAgo}
             </Text>
           </View>
@@ -421,13 +421,13 @@ export function MarketScreen({ navigation }: any) {
             <View style={styles.metaRow}>
               {item.course_code ? (
                 <View style={[styles.coursePill, { backgroundColor: isDark ? 'rgba(37,99,235,0.2)' : 'rgba(37,99,235,0.1)' }]}>
-                  <Text style={[styles.coursePillText, { color: Accent.blue, fontFamily: FontFamily.jakartaBold }]}>
+                  <Text style={[styles.coursePillText, { color: Accent.blue, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                     {item.course_code}
                   </Text>
                 </View>
               ) : null}
               {item.meetup_spot ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, minWidth: 0 }}>
                   <Feather name="map-pin" size={11} color={C.textMuted} style={{ marginRight: 3 }} />
                   <Text style={[styles.spotText, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
                     {item.meetup_spot}
@@ -963,7 +963,7 @@ export function MarketScreen({ navigation }: any) {
                   onPress={handleResetFilters}
                   activeOpacity={0.75}
                 >
-                  <Text style={[styles.sheetResetTxt, { color: C.text2, fontFamily: FontFamily.jakartaBold }]}>
+                  <Text style={[styles.sheetResetTxt, { color: C.text2, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                     {t.market2.resetFilters}
                   </Text>
                 </TouchableOpacity>
@@ -973,7 +973,7 @@ export function MarketScreen({ navigation }: any) {
                   onPress={() => setFilterModalVisible(false)}
                   activeOpacity={0.85}
                 >
-                  <Text style={[styles.sheetApplyTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]}>
+                  <Text style={[styles.sheetApplyTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                     {t.market2.applyFilters}
                   </Text>
                 </TouchableOpacity>
@@ -1036,7 +1036,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   dualBarBtnActive: {} as ViewStyle,
   dualBarBtnInactive: {} as ViewStyle,
-  dualBarTxt: { fontSize: 13.5 } as any,
+  dualBarTxt: { fontSize: 13.5, flexShrink: 1 } as any,
 
   // Search & Filter Row (Directly above feed)
   searchRow: {
@@ -1131,12 +1131,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 6,
   } as ViewStyle,
   condBadge: {
     paddingHorizontal: 7,
     paddingVertical: 2.5,
     borderRadius: 7,
     borderWidth: 1,
+    flexShrink: 1,
   } as ViewStyle,
   condText: { fontSize: 9.5 } as any,
   heartBtn: {
@@ -1173,15 +1175,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 6,
   } as ViewStyle,
-  priceText: { fontSize: 15 } as any,
+  priceText: { fontSize: 15, flexShrink: 1 } as any,
   freePriceTxt: { fontSize: 14 } as any,
-  timeAgoTxt: { fontSize: 10 } as any,
+  timeAgoTxt: { fontSize: 10, flexShrink: 0 } as any,
   negotiableText: { fontSize: 10 } as any,
   titleText: {
     fontSize: 12.5,
     lineHeight: 17,
-    height: 34,
+    minHeight: 34,
     marginTop: 1,
   } as any,
 
@@ -1195,6 +1198,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 1.5,
     borderRadius: 5,
+    maxWidth: '50%',
   } as ViewStyle,
   coursePillText: { fontSize: 9.5 } as any,
   spotText: { fontSize: 10, flex: 1 } as any,
@@ -1352,7 +1356,8 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   sheetResetBtn: {
     flex: 1,
-    height: 44,
+    minHeight: 44,
+    paddingHorizontal: 10,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 14,
@@ -1361,7 +1366,8 @@ const styles = StyleSheet.create({
   sheetResetTxt: { fontSize: 13 } as any,
   sheetApplyBtn: {
     flex: 1,
-    height: 44,
+    minHeight: 44,
+    paddingHorizontal: 10,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 14,

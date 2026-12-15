@@ -315,7 +315,7 @@ export function CampusIssuesScreen({ navigation, route }: any) {
         >
           <View style={styles.filterBarLeft}>
             <Feather name="filter" size={17} color={C.brand} />
-            <Text style={[styles.filterBarTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+            <Text style={[styles.filterBarTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
               {`${t.reports.filterStatus ?? 'Status'}: ${filterLabel} (${currentCount})`}
             </Text>
           </View>
@@ -501,6 +501,7 @@ export function CampusIssuesScreen({ navigation, route }: any) {
           <View style={styles.boardToggleRow}>
             <Text
               style={[styles.boardToggleTxt, { color: C.text2, fontFamily: FontFamily.jakartaMedium }]}
+              numberOfLines={1}
             >
               {t.campusIssues.onBoard ?? 'On Board'}
             </Text>
@@ -720,6 +721,7 @@ export function CampusIssuesScreen({ navigation, route }: any) {
                           fontFamily: active ? FontFamily.jakartaBold : FontFamily.jakartaMedium,
                         },
                       ]}
+                      numberOfLines={1}
                     >
                       {label}
                     </Text>
@@ -787,9 +789,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
   } as ViewStyle,
 
   filterBarLeft: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
@@ -797,6 +802,7 @@ const styles = StyleSheet.create({
 
   filterBarTxt: {
     fontSize: 14.5,
+    flexShrink: 1,
   } as TextStyle,
 
   loadingContainer: {
@@ -919,6 +925,8 @@ const styles = StyleSheet.create({
   } as TextStyle,
 
   boardToggleRow: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
@@ -926,12 +934,14 @@ const styles = StyleSheet.create({
 
   boardToggleTxt: {
     fontSize: 12.5,
+    flexShrink: 1,
   } as TextStyle,
 
   actionsRightRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    flexShrink: 0,
   } as ViewStyle,
 
   deleteIconBtn: {
@@ -946,7 +956,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    height: 36,
+    minHeight: 36,
     paddingHorizontal: 12,
     borderRadius: 8,
     borderWidth: 1,
@@ -1042,6 +1052,8 @@ const styles = StyleSheet.create({
   } as ViewStyle,
 
   modalRowLeft: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
@@ -1055,12 +1067,14 @@ const styles = StyleSheet.create({
 
   modalRowLabel: {
     fontSize: 14.5,
+    flexShrink: 1,
   } as TextStyle,
 
   modalRowRight: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+    flexShrink: 0,
   } as ViewStyle,
 
   modalRowCount: {

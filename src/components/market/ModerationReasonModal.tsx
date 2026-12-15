@@ -165,7 +165,7 @@ export function ModerationReasonModal({
               ) : (
                 <>
                   <Feather name="shield-off" size={18} color="#fff" />
-                  <Text style={[styles.confirmBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]}>
+                  <Text style={[styles.confirmBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                     {t.market2.confirmTakeDown ?? 'Confirm Removal & Notify Seller'}
                   </Text>
                 </>
@@ -290,7 +290,9 @@ const styles = StyleSheet.create({
   } as ViewStyle,
 
   confirmBtn58: {
-    height: 58,
+    minHeight: 58,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
     borderRadius: 16,
     flexDirection: 'row',
     alignItems: 'center',
@@ -299,6 +301,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
 
   confirmBtnTxt: {
+    flexShrink: 1,
     fontSize: 14.5,
   } as any,
 });

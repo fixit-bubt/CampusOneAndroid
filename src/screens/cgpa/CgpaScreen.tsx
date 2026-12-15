@@ -109,7 +109,7 @@ export function CgpaScreen({ navigation }: any) {
                   onPress={() => setGradeTarget(r.id)}
                   activeOpacity={0.75}
                 >
-                  <Text style={[styles.gradeTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>{r.grade}</Text>
+                  <Text style={[styles.gradeTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>{r.grade}</Text>
                   <Feather name="chevron-down" size={13} color={C.textMuted} />
                 </TouchableOpacity>
                 <TouchableOpacity
@@ -180,13 +180,13 @@ const styles = StyleSheet.create({
   resultSub: { fontSize: 13, marginTop: 4 } as TextStyle,
 
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 } as ViewStyle,
-  nameInput: { flex: 1, height: 46, borderRadius: 12, borderWidth: 1, paddingHorizontal: 12, fontSize: 14 } as TextStyle,
-  creditInput: { width: 56, height: 46, borderRadius: 12, borderWidth: 1, fontSize: 14 } as TextStyle,
-  gradeBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, width: 68, height: 46, borderRadius: 12, borderWidth: 1 } as ViewStyle,
+  nameInput: { flex: 1, minWidth: 0, height: 46, borderRadius: 12, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 0, textAlignVertical: 'center', fontSize: 14 } as TextStyle,
+  creditInput: { width: 56, height: 46, borderRadius: 12, borderWidth: 1, paddingHorizontal: 4, paddingVertical: 0, textAlignVertical: 'center', fontSize: 14 } as TextStyle,
+  gradeBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, minWidth: 68, minHeight: 46, paddingHorizontal: 8, borderRadius: 12, borderWidth: 1 } as ViewStyle,
   gradeTxt: { fontSize: 14 } as TextStyle,
   removeBtn: { width: 40, height: 46, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' } as ViewStyle,
 
-  addBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, height: 46, borderRadius: 13, borderWidth: 1, marginTop: 14 } as ViewStyle,
+  addBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, minHeight: 46, paddingHorizontal: 14, borderRadius: 13, borderWidth: 1, marginTop: 14 } as ViewStyle,
   addTxt: { fontSize: 14 } as TextStyle,
 
   note: { fontSize: 11.5, lineHeight: 17, marginTop: 18, marginHorizontal: 2 } as TextStyle,

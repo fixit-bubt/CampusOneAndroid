@@ -107,7 +107,7 @@ export function LandingScreen({ navigation }: Props) {
               <View style={styles.btnIconBox}>
                 <Icon name="mail" size={24} color={C.text} />
               </View>
-              <Text style={[styles.btnActionText, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+              <Text style={[styles.btnActionText, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                 {t.landing.emailSignIn}
               </Text>
             </View>
@@ -124,7 +124,7 @@ export function LandingScreen({ navigation }: Props) {
               <View style={styles.btnIconBox}>
                 <Icon name="userPlus" size={24} color={C.text} />
               </View>
-              <Text style={[styles.btnActionText, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+              <Text style={[styles.btnActionText, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                 Create Account
               </Text>
             </View>
@@ -160,13 +160,14 @@ const styles = StyleSheet.create({
 
   hero: {
     flex: 0.28,
-    minHeight: 180,
+    minHeight: 210,
   } as ViewStyle,
 
   heroSafe: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+    paddingBottom: 24,
   } as ViewStyle,
 
   heroContent: {
@@ -249,6 +250,9 @@ const styles = StyleSheet.create({
   } as ViewStyle,
 
   btnActionLeft: {
+    flex: 1,
+    minWidth: 0,
+    marginRight: 8,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
@@ -263,6 +267,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
 
   btnActionText: {
+    flexShrink: 1,
     fontSize: 15.5,
     includeFontPadding: false,
   } as any,

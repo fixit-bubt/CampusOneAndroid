@@ -460,7 +460,7 @@ export function FacultyProfileScreen({ route, navigation }: any) {
             <View style={styles.cardHeaderRow}>
               <View style={styles.cardHeaderLeft}>
                 <AnimatedIcon family="feather" name="map-pin" size={20} color={C.text} />
-                <Text style={[styles.cardTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.cardTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   {t.faculty2.campusOfficeLocation}
                 </Text>
               </View>
@@ -494,7 +494,7 @@ export function FacultyProfileScreen({ route, navigation }: any) {
             <View style={styles.cardHeaderRow}>
               <View style={styles.cardHeaderLeft}>
                 <AnimatedIcon family="feather" name="clock" size={20} color={C.text} />
-                <Text style={[styles.cardTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.cardTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   {t.faculty2.counselingHoursTitle}
                 </Text>
               </View>
@@ -527,6 +527,7 @@ export function FacultyProfileScreen({ route, navigation }: any) {
                       status.tone === 'muted' && { color: C.textMuted },
                       { fontFamily: FontFamily.jakartaBold },
                     ]}
+                    numberOfLines={1}
                   >
                     {status.label}
                   </Text>
@@ -732,14 +733,14 @@ export function FacultyProfileScreen({ route, navigation }: any) {
                             ) : p.url ? (
                               <View style={[styles.pubBadge, { backgroundColor: C.surface2 }]}>
                                 <Feather name="link" size={13} color={C.text2} />
-                                <Text style={[styles.pubBadgeTxt, { color: C.text2, fontFamily: FontFamily.jakartaBold }]}>
+                                <Text style={[styles.pubBadgeTxt, { color: C.text2, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                                   Official Publisher Link
                                 </Text>
                               </View>
                             ) : (
                               <View style={[styles.pubBadge, { backgroundColor: C.surface2 }]}>
                                 <Feather name="search" size={13} color={C.text2} />
-                                <Text style={[styles.pubBadgeTxt, { color: C.text2, fontFamily: FontFamily.jakartaBold }]}>
+                                <Text style={[styles.pubBadgeTxt, { color: C.text2, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                                   Read Full Paper on Google Scholar
                                 </Text>
                               </View>
@@ -928,7 +929,7 @@ export function FacultyProfileScreen({ route, navigation }: any) {
             activeOpacity={0.75}
           >
             <Feather name="external-link" size={13} color={FACULTY_ACCENT} />
-            <Text style={[styles.officialTxt, { color: FACULTY_ACCENT, fontFamily: FontFamily.jakartaBold }]}>
+            <Text style={[styles.officialTxt, { color: FACULTY_ACCENT, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
               View department profile on {member.departmental_profile_url.replace(/^https?:\/\//, '').split('/')[0]}
             </Text>
           </TouchableOpacity>
@@ -946,7 +947,7 @@ export function FacultyProfileScreen({ route, navigation }: any) {
               activeOpacity={0.75}
             >
               <Feather name="external-link" size={13} color={C.textMuted} />
-              <Text style={[styles.officialTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaSemiBold }]}>
+              <Text style={[styles.officialTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaSemiBold }]} numberOfLines={1}>
                 View official profile on bubt.edu.bd
               </Text>
             </TouchableOpacity>
@@ -964,7 +965,7 @@ export function FacultyProfileScreen({ route, navigation }: any) {
           activeOpacity={0.8}
         >
           <AnimatedIcon family="feather" name="edit-3" size={16} color={FACULTY_ACCENT} />
-          <Text style={[styles.proposalBtnTxt, { color: FACULTY_ACCENT, fontFamily: FontFamily.jakartaBold }]}>
+          <Text style={[styles.proposalBtnTxt, { color: FACULTY_ACCENT, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
             {t.faculty2.draftPaperProposal}
           </Text>
         </TouchableOpacity>
@@ -975,7 +976,7 @@ export function FacultyProfileScreen({ route, navigation }: any) {
           activeOpacity={0.85}
         >
           <AnimatedIcon family="feather" name="phone-call" size={16} color="#fff" />
-          <Text style={[styles.contactBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]}>
+          <Text style={[styles.contactBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
             {t.faculty2.contact}
           </Text>
         </TouchableOpacity>
@@ -1005,7 +1006,7 @@ export function FacultyProfileScreen({ route, navigation }: any) {
             <View style={[styles.sheetHandle, { backgroundColor: C.border }]} />
 
             <View style={styles.modalHeader}>
-              <View>
+              <View style={{ flex: 1, minWidth: 0, paddingRight: 12 }}>
                 <Text style={[styles.modalTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
                   {t.faculty2.proposalModalTitle}
                 </Text>
@@ -1075,17 +1076,20 @@ const styles = StyleSheet.create({
   iconBtn: { padding: 8 } as ViewStyle,
 
   card: { borderRadius: 16, borderWidth: 1, padding: 15 } as ViewStyle,
-  cardTitle: { fontSize: 14 } as TextStyle,
+  cardTitle: { fontSize: 14, flexShrink: 1 } as TextStyle,
   cardHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     marginBottom: 10,
   } as ViewStyle,
   cardHeaderLeft: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    flexShrink: 1,
+    minWidth: 0,
   } as ViewStyle,
 
   headRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 } as ViewStyle,
@@ -1107,11 +1111,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
+    maxWidth: '100%',
     paddingHorizontal: 8,
     paddingVertical: 3.5,
     borderRadius: 8,
   } as ViewStyle,
-  deptLinkTxt: { fontSize: 11.5 } as TextStyle,
+  deptLinkTxt: { fontSize: 11.5, flexShrink: 1 } as TextStyle,
   codeBadge: {
     paddingHorizontal: 7,
     paddingVertical: 3.5,
@@ -1123,6 +1128,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+    flexShrink: 0,
     paddingHorizontal: 9,
     paddingVertical: 4.5,
     borderRadius: 8,
@@ -1140,12 +1146,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
+    flexShrink: 1,
+    maxWidth: '58%',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 999,
   } as ViewStyle,
   statusDot: { width: 6, height: 6, borderRadius: 3 } as ViewStyle,
-  statusTxt: { fontSize: 11 } as TextStyle,
+  statusTxt: { fontSize: 11, flexShrink: 1 } as TextStyle,
 
   counselingBox: {
     padding: 12,
@@ -1212,12 +1220,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4.5,
+    maxWidth: '100%',
+    flexShrink: 1,
     paddingHorizontal: 8,
     paddingVertical: 3.5,
     borderRadius: 6,
   } as ViewStyle,
   pubBadgeTxt: {
     fontSize: 11,
+    flexShrink: 1,
   } as TextStyle,
 
   qualRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 9 } as ViewStyle,
@@ -1233,10 +1244,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderStyle: 'dashed',
     borderRadius: 12,
+    paddingHorizontal: 12,
     paddingVertical: 11,
     marginTop: 12,
   } as ViewStyle,
-  officialTxt: { fontSize: 12 } as TextStyle,
+  officialTxt: { fontSize: 12, flexShrink: 1 } as TextStyle,
 
   // Universal 72dp Section Dropdown Bar
   sectionDropdownBar: {
@@ -1342,6 +1354,7 @@ const styles = StyleSheet.create({
   innerSectionTitle: {
     fontSize: 10.5,
     letterSpacing: 0.5,
+    flex: 1,
   } as TextStyle,
 
   bottomDock: {
@@ -1364,10 +1377,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 7,
     height: Layout.controlHeight,
+    paddingHorizontal: 10,
     borderRadius: Layout.controlRadius,
     borderWidth: 1,
   } as ViewStyle,
-  proposalBtnTxt: { fontSize: 13.5 } as TextStyle,
+  proposalBtnTxt: { fontSize: 13.5, flexShrink: 1 } as TextStyle,
   contactBtn: {
     flex: 1,
     flexDirection: 'row',
@@ -1375,9 +1389,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 7,
     height: Layout.controlHeight,
+    paddingHorizontal: 10,
     borderRadius: Layout.controlRadius,
   } as ViewStyle,
-  contactBtnTxt: { fontSize: 14 } as TextStyle,
+  contactBtnTxt: { fontSize: 14, flexShrink: 1 } as TextStyle,
 
   modalSheet: {
     borderTopLeftRadius: 24,

@@ -359,7 +359,8 @@ const sheetStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    height: 56,
+    minHeight: 56,
+    paddingHorizontal: 14,
     borderRadius: 16,
     marginTop: 20,
   } as ViewStyle,
@@ -389,9 +390,10 @@ const sheetStyles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 5,
     borderRadius: 16,
+    maxWidth: '100%',
   } as ViewStyle,
   earnedDot: { width: 6, height: 6, borderRadius: 3 } as ViewStyle,
-  earnedTxt: { fontSize: 12 } as TextStyle,
+  earnedTxt: { fontSize: 12, flexShrink: 1 } as TextStyle,
   progBar: { height: 6, borderRadius: 3, marginTop: 12, overflow: 'hidden', width: 180 } as ViewStyle,
   progFill: { height: '100%', borderRadius: 3 } as ViewStyle,
 });
@@ -419,7 +421,7 @@ function AccompCard({
       <View style={accompStyles.catIcon}>
         <Icon name={catInfo.icon as any} size={28} color={C.text} />
       </View>
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={[accompStyles.itemTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={2}>
           {a.title}
         </Text>
@@ -429,7 +431,7 @@ function AccompCard({
           </Text>
         ) : null}
       </View>
-      <Text style={[accompStyles.yearTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaBold }]}>
+      <Text style={[accompStyles.yearTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
         {a.year}
       </Text>
       {onDelete ? (
@@ -458,7 +460,7 @@ const accompStyles = StyleSheet.create({
   } as ViewStyle,
   itemTitle: { fontSize: 14, lineHeight: 19 } as TextStyle,
   itemOrg: { fontSize: 12, marginTop: 2 } as TextStyle,
-  yearTxt: { fontSize: 12, flexShrink: 0 } as TextStyle,
+  yearTxt: { fontSize: 12, flexShrink: 0, maxWidth: 72 } as TextStyle,
   delBtn: { padding: 4 } as ViewStyle,
 });
 
@@ -936,7 +938,7 @@ export function ProfileScreen({ navigation }: any) {
           <Text
             style={[
               styles.sectionLabel,
-              { color: C.textMuted, fontFamily: FontFamily.jakartaExtraBold, marginBottom: 0 },
+              { color: C.textMuted, fontFamily: FontFamily.jakartaExtraBold, marginBottom: 0, flex: 1 },
             ]}
           >
             {t.mainx.accomplishmentsSection}
@@ -1046,12 +1048,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    maxWidth: '100%',
   } as ViewStyle,
   heroName: {
     fontSize: 19.5,
     letterSpacing: -0.3,
     lineHeight: 26,
     textAlign: 'center',
+    flexShrink: 1,
   } as TextStyle,
   verifyBadge: {
     width: 18,
@@ -1059,6 +1063,7 @@ const styles = StyleSheet.create({
     borderRadius: 9,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   } as ViewStyle,
 
   heroProgram: {
@@ -1102,7 +1107,8 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   primaryActionBtn: {
     flex: 1,
-    height: 48,
+    minHeight: 48,
+    paddingHorizontal: 14,
     borderRadius: 14,
     flexDirection: 'row',
     alignItems: 'center',
@@ -1177,6 +1183,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     marginTop: 20,
     marginBottom: 8,
     marginLeft: 4,

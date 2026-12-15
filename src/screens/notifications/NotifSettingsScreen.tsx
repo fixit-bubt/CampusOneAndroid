@@ -244,7 +244,7 @@ export function NotifSettingsScreen({ navigation }: any) {
               onPress={() => Linking.openSettings()}
               activeOpacity={0.8}
             >
-              <Text style={[styles.openSettingsBtnText, { fontFamily: FontFamily.jakartaBold }]}>
+              <Text style={[styles.openSettingsBtnText, { fontFamily: FontFamily.jakartaBold }]} numberOfLines={2}>
                 {t.notif.openSettingsBtn}
               </Text>
             </TouchableOpacity>
@@ -482,7 +482,9 @@ const styles = StyleSheet.create({
   } as any,
   openSettingsBtn: {
     backgroundColor: '#f59e0b',
-    height: 44,
+    minHeight: 44,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
@@ -522,10 +524,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     marginTop: 16,
     marginBottom: 10,
   } as ViewStyle,
-  catsTitle: { fontSize: 11, letterSpacing: 0.2, includeFontPadding: false } as any,
+  catsTitle: { flex: 1, fontSize: 11, letterSpacing: 0.2, includeFontPadding: false } as any,
   catsSub: { fontSize: 12, marginTop: 2 } as any,
   toggleAll: { fontSize: 13 } as any,
   sectorCard: {
@@ -591,6 +594,9 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   } as ViewStyle,
   urgencyPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    maxWidth: '100%',
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 999,
@@ -598,6 +604,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   urgencyPillTxt: {
     fontSize: 12,
+    flexShrink: 1,
   } as TextStyle,
 });
 

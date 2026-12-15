@@ -426,13 +426,13 @@ export function ReportDetailScreen({ route, navigation }: any) {
         <View style={[styles.statusHeaderBar58, { backgroundColor: C.surface, borderColor: C.border }]}>
           <View style={[styles.categoryPill32, { backgroundColor: C.surface2, borderColor: C.border }]}>
             <Icon name={cat.icon} size={15} color={C.text} />
-            <Text style={[styles.categoryPillTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+            <Text style={[styles.categoryPillTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
               {report.category}
             </Text>
           </View>
           <View style={[styles.statusPill32, { backgroundColor: statusStyle.bg, borderColor: statusStyle.text + '35' }]}>
             <View style={[styles.statusDot, { backgroundColor: statusStyle.text }]} />
-            <Text style={[styles.statusText, { color: statusStyle.text, fontFamily: FontFamily.jakartaBold }]}>
+            <Text style={[styles.statusText, { color: statusStyle.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
               {t.status[report.status] ?? report.status}
             </Text>
           </View>
@@ -511,7 +511,7 @@ export function ReportDetailScreen({ route, navigation }: any) {
               </Text>
               <View style={styles.personInfo}>
                 <Avatar name={reporterName} size="xs" />
-                <Text style={[styles.personName, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.personName, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   {reporterName || t.reports2.student}
                 </Text>
               </View>
@@ -538,7 +538,7 @@ export function ReportDetailScreen({ route, navigation }: any) {
                 </View>
                 <View style={styles.personInfo}>
                   <Avatar name={assigneeName} size="xs" />
-                  <Text style={[styles.personName, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                  <Text style={[styles.personName, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                     {assigneeName}
                   </Text>
                 </View>
@@ -557,7 +557,7 @@ export function ReportDetailScreen({ route, navigation }: any) {
                   activeOpacity={0.75}
                 >
                   <Icon name="userPlus" size={13} color={C.brand} />
-                  <Text style={[styles.assignQuickTxt, { color: C.brand, fontFamily: FontFamily.jakartaBold }]}>
+                  <Text style={[styles.assignQuickTxt, { color: C.brand, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                     Assign Staff
                   </Text>
                 </TouchableOpacity>
@@ -832,7 +832,7 @@ export function ReportDetailScreen({ route, navigation }: any) {
                     <Avatar name={s.full_name} size="sm" />
                     <View style={styles.staffCardBody}>
                       <View style={styles.staffCardTopRow}>
-                        <Text style={[styles.staffNameTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                        <Text style={[styles.staffNameTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                           {s.full_name}
                         </Text>
                         {isMatch && (
@@ -899,31 +899,36 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     paddingHorizontal: 12,
     marginBottom: 14,
     marginTop: 4,
   } as ViewStyle,
   categoryPill32: {
-    height: 32,
+    minHeight: 32,
+    paddingVertical: 5,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
     paddingHorizontal: 12,
     borderRadius: 16,
     borderWidth: 1,
+    flexShrink: 1,
   } as ViewStyle,
   categoryPillTxt: {
     fontSize: 12.5,
+    flexShrink: 1,
   } as TextStyle,
   statusPill32: {
-    height: 32,
+    minHeight: 32,
+    paddingVertical: 5,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: 12,
     borderRadius: 16,
     borderWidth: 1,
-    flexShrink: 0,
+    flexShrink: 1,
   } as ViewStyle,
   statusDot: {
     width: 6,
@@ -932,6 +937,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   statusText: {
     fontSize: 12,
+    flexShrink: 1,
   } as TextStyle,
   titleBlock: {
     marginBottom: 14,
@@ -1019,12 +1025,13 @@ const styles = StyleSheet.create({
     padding: 14,
   } as ViewStyle,
 
-  personCol: { flex: 1 } as ViewStyle,
+  personCol: { flex: 1, minWidth: 0 } as ViewStyle,
 
   personHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 6,
     marginBottom: 6,
   } as ViewStyle,
 
@@ -1044,14 +1051,15 @@ const styles = StyleSheet.create({
     gap: 7,
   } as ViewStyle,
 
-  personName: { fontSize: 13 } as any,
+  personName: { fontSize: 13, flex: 1 } as any,
 
   assignQuickBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    height: 32,
+    minHeight: 32,
+    paddingVertical: 5,
     borderRadius: 10,
     borderWidth: 1,
     paddingHorizontal: 10,
@@ -1204,6 +1212,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: 6,
     borderWidth: 1,
+    flexShrink: 0,
   } as ViewStyle,
   matchBadgeTxt: {
     fontSize: 10,
@@ -1250,6 +1259,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     paddingHorizontal: Layout.screenPadding,
     paddingVertical: 10,
     borderBottomWidth: 1,
@@ -1259,6 +1269,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     flex: 1,
+    minWidth: 0,
   } as ViewStyle,
   contextDot: {
     width: 7,
@@ -1267,12 +1278,14 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   contextTxt: {
     fontSize: 12.5,
+    flexShrink: 1,
   } as TextStyle,
   categoryBadgeTiny: {
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 8,
     borderWidth: 1,
+    flexShrink: 0,
   } as ViewStyle,
   categoryBadgeTinyTxt: {
     fontSize: 11,
@@ -1283,7 +1296,8 @@ const styles = StyleSheet.create({
     paddingBottom: 28,
   } as ViewStyle,
   staffCard58: {
-    height: 58,
+    minHeight: 58,
+    paddingVertical: 10,
     borderRadius: 16,
     borderWidth: 1,
     paddingHorizontal: 14,

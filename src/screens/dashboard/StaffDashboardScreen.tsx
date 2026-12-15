@@ -182,7 +182,7 @@ const ReportCard = memo(function ReportCard({
         {r.reporter_name ? (
           <View style={styles.byRow}>
             <Avatar name={r.reporter_name} size="xs" />
-            <Text style={[styles.byName, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]}>
+            <Text style={[styles.byName, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
               {r.reporter_name}
             </Text>
           </View>
@@ -539,6 +539,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   heroCol: {
     flex: 1,
+    minWidth: 0,
   } as ViewStyle,
   badgeRow: {
     flexDirection: 'row',
@@ -554,10 +555,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 8,
+    maxWidth: '100%',
   } as ViewStyle,
   tradePillTxt: {
     fontSize: 11,
     letterSpacing: 0.2,
+    flexShrink: 1,
   } as any,
   activePill: {
     flexDirection: 'row',
@@ -646,6 +649,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   reportBody: {
     flex: 1,
+    minWidth: 0,
   } as ViewStyle,
   codeRow: {
     marginBottom: 2,
@@ -665,6 +669,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   reportLocTxt: {
     fontSize: 12.5,
+    flex: 1,
   } as any,
   statusPill: {
     flexDirection: 'row',
@@ -687,6 +692,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     marginTop: 12,
     paddingTop: 10,
     borderTopWidth: 1,
@@ -696,13 +702,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    flex: 1,
+    minWidth: 0,
   } as ViewStyle,
   byName: {
     fontSize: 12,
+    flexShrink: 1,
   } as any,
   reportTime: {
     fontSize: 11.5,
     marginLeft: 'auto',
+    flexShrink: 0,
   } as any,
   actionBtn: {
     flexDirection: 'row',

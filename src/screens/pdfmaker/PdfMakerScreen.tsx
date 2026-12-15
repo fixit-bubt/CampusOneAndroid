@@ -5,7 +5,6 @@ import { SafeAreaView } from '../../components/layout/SafeAreaView';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../../hooks/useTheme';
 import { useT } from '../../i18n';
-import { useToast } from '../../components/ui/Toast';
 import { SubBar } from '../../components/layout/TopBar';
 import { FontFamily, Layout } from '../../theme';
 import { PrivacyNote } from './components';
@@ -20,7 +19,6 @@ const TOOLS = [
 export function PdfMakerScreen({ navigation }: any) {
   const { C } = useTheme();
   const t = useT();
-  const toast = useToast();
 
   const label = (key: (typeof TOOLS)[number]['key']) => ({
     images:   { title: t.pdfmaker.tools.imagesTitle,   blurb: t.pdfmaker.tools.imagesBlurb },
@@ -71,7 +69,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1 } as ViewStyle,
   scroll: { paddingTop: 10, gap: 11 } as ViewStyle,
   subtitle: { fontSize: 13.5, lineHeight: 19, marginBottom: 2 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 16, height: 72, borderRadius: 16, borderWidth: 1 } as ViewStyle,
+  card: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 16, minHeight: 72, paddingVertical: 12, borderRadius: 16, borderWidth: 1 } as ViewStyle,
   tile: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' } as ViewStyle,
   cardTitle: { fontSize: 15 },
 });

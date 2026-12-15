@@ -20,7 +20,7 @@ interface TopBarProps {
   right?: React.ReactNode;
 }
 
-export function TopBar({ profile, title, subtitle: customSubtitle, unread = 0, onBell, right }: TopBarProps) {
+export function TopBar({ profile, title, unread = 0, onBell, right }: TopBarProps) {
   const { C, isDark } = useTheme();
 
   if (title) {
@@ -134,7 +134,7 @@ export function SubBar({ title, onBack, right, rightSlot }: SubBarProps) {
 
 const styles = StyleSheet.create({
   topbar: {
-    height: 60,
+    minHeight: 60,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -145,6 +145,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     flex: 1,
+    minWidth: 0,
     paddingRight: 8,
   } as ViewStyle,
   titleText: {
@@ -157,6 +158,7 @@ const styles = StyleSheet.create({
   brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 1,
   } as ViewStyle,
   brandCampus: {
     fontSize: 19,
@@ -183,7 +185,7 @@ const styles = StyleSheet.create({
     lineHeight: 12,
   } as any,
   subbar: {
-    height: 60,
+    minHeight: 60,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
@@ -191,6 +193,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   subbarTitle: {
     flex: 1,
+    minWidth: 0,
     fontSize: 16.5,
     letterSpacing: 0,
     lineHeight: 24,
@@ -200,6 +203,7 @@ const styles = StyleSheet.create({
   subbarRightBox: {
     minWidth: 40,
     height: 40,
+    flexShrink: 0,
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,

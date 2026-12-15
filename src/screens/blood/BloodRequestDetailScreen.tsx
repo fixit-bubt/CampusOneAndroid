@@ -66,6 +66,8 @@ function RequestBloodBadge({ group, isPlatelet }: { group: string; isPlatelet?: 
             fontFamily: FontFamily.jakartaBold,
           },
         ]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
       >
         {isPlatelet ? 'PLATELETS' : 'BLOOD'}
       </Text>
@@ -452,7 +454,7 @@ export function BloodRequestDetailScreen({ route, navigation }: any) {
             activeOpacity={0.85}
           >
             <Icon name="checkAll" size={16} color={C.success} />
-            <Text style={[styles.fulfillTxt, { color: C.success, fontFamily: FontFamily.jakartaBold }]}>
+            <Text style={[styles.fulfillTxt, { color: C.success, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
               {fulfilling ? '…' : t.blood2.markFulfilled}
             </Text>
           </TouchableOpacity>
@@ -525,7 +527,7 @@ export function BloodRequestDetailScreen({ route, navigation }: any) {
                         disabled={busyId === p.donor_id}
                         activeOpacity={0.85}
                       >
-                        <Text style={[styles.confirmTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]}>
+                        <Text style={[styles.confirmTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                           {busyId === p.donor_id ? '…' : t.blood2.confirmDonated}
                         </Text>
                       </TouchableOpacity>
@@ -562,8 +564,9 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   } as ViewStyle,
   reqBloodBadge: {
-    width: 48,
-    height: 48,
+    minWidth: 48,
+    minHeight: 48,
+    paddingHorizontal: 4,
     borderRadius: 13,
     borderWidth: 1,
     alignItems: 'center',
@@ -655,12 +658,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    height: 58,
+    minHeight: 58,
+    paddingHorizontal: 16,
     borderRadius: 16,
     borderWidth: 1.5,
     marginBottom: 20,
   } as ViewStyle,
-  fulfillTxt: { fontSize: 14 } as TextStyle,
+  fulfillTxt: { fontSize: 14, flexShrink: 1 } as TextStyle,
   sectionTitle: { fontSize: 12, letterSpacing: 0.5, marginBottom: 10, marginLeft: 2 } as TextStyle,
   responderCard: {
     flexDirection: 'row',
@@ -692,11 +696,12 @@ const styles = StyleSheet.create({
   confirmBtn: {
     borderRadius: 10,
     paddingHorizontal: 14,
-    height: 36,
+    paddingVertical: 6,
+    minHeight: 36,
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,
-  confirmTxt: { fontSize: 12.5 } as TextStyle,
+  confirmTxt: { fontSize: 12.5, flexShrink: 1 } as TextStyle,
   empty: { alignItems: 'center', paddingVertical: 40, gap: 12 } as ViewStyle,
   emptyIcon: { width: 60, height: 60, alignItems: 'center', justifyContent: 'center' } as ViewStyle,
   emptySub: { fontSize: 13.5 } as TextStyle,

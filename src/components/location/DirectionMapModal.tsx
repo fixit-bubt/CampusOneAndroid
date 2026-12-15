@@ -756,7 +756,7 @@ export function DirectionMapModal({
               activeOpacity={0.75}
             >
               <Feather name="navigation" size={16} color={travelMode === 'driving' ? C.text : C.textMuted} />
-              <Text style={[styles.modeTabTxt, { color: travelMode === 'driving' ? sectorColor : C.textMuted, fontFamily: FontFamily.jakartaBold }]}>
+              <Text style={[styles.modeTabTxt, { color: travelMode === 'driving' ? sectorColor : C.textMuted, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                 Drive
               </Text>
             </TouchableOpacity>
@@ -770,7 +770,7 @@ export function DirectionMapModal({
               activeOpacity={0.75}
             >
               <MaterialCommunityIcons name="motorbike" size={18} color={travelMode === 'bicycling' ? C.text : C.textMuted} />
-              <Text style={[styles.modeTabTxt, { color: travelMode === 'bicycling' ? sectorColor : C.textMuted, fontFamily: FontFamily.jakartaBold }]}>
+              <Text style={[styles.modeTabTxt, { color: travelMode === 'bicycling' ? sectorColor : C.textMuted, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                 Bike / Ride
               </Text>
             </TouchableOpacity>
@@ -784,7 +784,7 @@ export function DirectionMapModal({
               activeOpacity={0.75}
             >
               <Feather name="user" size={16} color={travelMode === 'walking' ? C.text : C.textMuted} />
-              <Text style={[styles.modeTabTxt, { color: travelMode === 'walking' ? sectorColor : C.textMuted, fontFamily: FontFamily.jakartaBold }]}>
+              <Text style={[styles.modeTabTxt, { color: travelMode === 'walking' ? sectorColor : C.textMuted, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                 Walk
               </Text>
             </TouchableOpacity>
@@ -793,7 +793,7 @@ export function DirectionMapModal({
           {/* Travel Metrics Header (Big Duration, Distance & ETA) */}
           <View style={styles.metricsRow}>
             <View style={styles.metricsLeft}>
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
                 <Text style={[styles.durationTxt, { color: sectorColor, fontFamily: FontFamily.jakartaExtraBold }]}>
                   {metrics.durationMins} min
                 </Text>
@@ -809,7 +809,7 @@ export function DirectionMapModal({
             <View style={styles.badgeRow}>
               {fare !== undefined && fare !== null && (
                 <View style={[styles.badgePill, { backgroundColor: isDark ? 'rgba(16, 185, 129, 0.22)' : 'rgba(16, 185, 129, 0.12)' }]}>
-                  <Text style={[styles.badgePillTxt, { color: '#10b981', fontFamily: FontFamily.jakartaBold }]}>
+                  <Text style={[styles.badgePillTxt, { color: '#10b981', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                     ৳{fare}
                   </Text>
                 </View>
@@ -817,7 +817,7 @@ export function DirectionMapModal({
 
               {vehicle && (
                 <View style={[styles.badgePill, { backgroundColor: isDark ? `${sectorColor}25` : `${sectorColor}15` }]}>
-                  <Text style={[styles.badgePillTxt, { color: sectorColor, fontFamily: FontFamily.jakartaBold }]}>
+                  <Text style={[styles.badgePillTxt, { color: sectorColor, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                     {vehicle}
                   </Text>
                 </View>
@@ -825,7 +825,7 @@ export function DirectionMapModal({
 
               {badgeText && (
                 <View style={[styles.badgePill, { backgroundColor: isDark ? `${sectorColor}25` : `${sectorColor}15` }]}>
-                  <Text style={[styles.badgePillTxt, { color: sectorColor, fontFamily: FontFamily.jakartaBold }]}>
+                  <Text style={[styles.badgePillTxt, { color: sectorColor, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                     {badgeText}
                   </Text>
                 </View>
@@ -892,7 +892,7 @@ export function DirectionMapModal({
             activeOpacity={0.85}
           >
             <Feather name="navigation" size={17} color="#ffffff" />
-            <Text style={[styles.startNavBtnTxt, { color: '#ffffff', fontFamily: FontFamily.jakartaBold }]}>
+            <Text style={[styles.startNavBtnTxt, { color: '#ffffff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
               Start Live Directions in Google Maps
             </Text>
             <Feather name="arrow-up-right" size={15} color="#ffffff" />
@@ -1052,7 +1052,8 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   modeTab: {
     flex: 1,
-    height: 44,
+    minHeight: 44,
+    paddingHorizontal: 6,
     borderRadius: 22,
     borderWidth: 1,
     borderColor: 'transparent',
@@ -1065,6 +1066,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   } as ViewStyle,
   modeTabTxt: {
+    flexShrink: 1,
     fontSize: 12.5,
   } as TextStyle,
 
@@ -1076,6 +1078,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   metricsLeft: {
     flex: 1,
+    minWidth: 0,
   } as ViewStyle,
   durationTxt: {
     fontSize: 22,
@@ -1090,6 +1093,10 @@ const styles = StyleSheet.create({
   badgeRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-end',
+    flexShrink: 1,
+    maxWidth: '50%',
     gap: 6,
   } as ViewStyle,
   badgePill: {
@@ -1135,6 +1142,7 @@ const styles = StyleSheet.create({
     marginLeft: 20,
   } as ViewStyle,
   meetingTxt: {
+    flex: 1,
     fontSize: 11.5,
   } as TextStyle,
 
@@ -1163,7 +1171,8 @@ const styles = StyleSheet.create({
 
   // 58dp Primary Navigation Action Button
   startNavBtn: {
-    height: 58,
+    minHeight: 58,
+    paddingHorizontal: 14,
     borderRadius: 16,
     flexDirection: 'row',
     alignItems: 'center',
@@ -1176,6 +1185,7 @@ const styles = StyleSheet.create({
     elevation: 3,
   } as ViewStyle,
   startNavBtnTxt: {
+    flexShrink: 1,
     fontSize: 14.5,
   } as TextStyle,
 });

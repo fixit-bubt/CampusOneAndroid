@@ -75,7 +75,7 @@ const MarketAdminCard = memo(function MarketAdminCard({
             </Text>
           </View>
           <View style={[styles.categoryPill, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' }]}>
-            <Text style={[styles.categoryPillTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]}>
+            <Text style={[styles.categoryPillTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
               {item.category}
             </Text>
           </View>
@@ -618,6 +618,7 @@ const styles = StyleSheet.create({
 
   barTitleTxt: {
     fontSize: 14.5,
+    flex: 1,
   } as TextStyle,
 
   // 58dp Tab Switcher Bar
@@ -667,6 +668,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
+    flexWrap: 'wrap',
     marginBottom: 10,
   } as ViewStyle,
 
@@ -692,6 +695,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 8,
+    flexShrink: 1,
   } as ViewStyle,
 
   categoryPillTxt: {
@@ -804,6 +808,7 @@ const styles = StyleSheet.create({
 
   meetupTxt: {
     fontSize: 12,
+    flex: 1,
   } as TextStyle,
 
   cardActionsRow: {

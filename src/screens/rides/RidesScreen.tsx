@@ -447,7 +447,7 @@ export function RidesScreen({ navigation }: any) {
                   {isPassengerRequest ? (
                     isOwnRide ? (
                       <View style={[styles.ownRideBadge, { backgroundColor: C.surface2 }]}>
-                        <Text style={[styles.ownRideTxt, { color: RIDE_COLOR, fontFamily: FontFamily.jakartaBold }]}>
+                        <Text style={[styles.ownRideTxt, { color: RIDE_COLOR, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                           Your Ride Request · Tap to manage
                         </Text>
                       </View>
@@ -465,21 +465,21 @@ export function RidesScreen({ navigation }: any) {
                         activeOpacity={0.75}
                       >
                         <Feather name="message-circle" size={15} color={isDark ? '#c4b5fd' : '#7c3aed'} />
-                        <Text style={[styles.requestBtnTxt, { color: isDark ? '#c4b5fd' : '#7c3aed', fontFamily: FontFamily.jakartaBold }]}>
+                        <Text style={[styles.requestBtnTxt, { color: isDark ? '#c4b5fd' : '#7c3aed', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                           Offer a Lift / Contact Rider
                         </Text>
                       </TouchableOpacity>
                     )
                   ) : isOwnRide ? (
                     <View style={[styles.ownRideBadge, { backgroundColor: C.surface2 }]}>
-                      <Text style={[styles.ownRideTxt, { color: C.brand, fontFamily: FontFamily.jakartaBold }]}>
+                      <Text style={[styles.ownRideTxt, { color: C.brand, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                         {t.rides2.manageMyRide ?? 'Manage My Ride'} · {taken}/{r.seats_total} Booked
                       </Text>
                     </View>
                   ) : isRequested ? (
                     <View style={[styles.requestedBanner, { backgroundColor: C.successBg }]}>
                       <Feather name="check" size={15} color={C.success} />
-                      <Text style={[styles.requestedTxt, { color: C.success, fontFamily: FontFamily.jakartaBold }]}>
+                      <Text style={[styles.requestedTxt, { color: C.success, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                         {t.rides2.seatBooked ?? 'Seat Booked'} · Tap for Details
                       </Text>
                     </View>
@@ -506,6 +506,7 @@ export function RidesScreen({ navigation }: any) {
                             fontFamily: FontFamily.jakartaBold,
                           },
                         ]}
+                        numberOfLines={1}
                       >
                         {isFull ? t.rides2.rideFull : t.rides2.requestRide}
                       </Text>
@@ -692,31 +693,37 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    height: 44,
+    minHeight: 44,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     borderRadius: 12,
     marginTop: 12,
   } as ViewStyle,
-  requestBtnTxt: { fontSize: 13.5 } as TextStyle,
+  requestBtnTxt: { fontSize: 13.5, flexShrink: 1 } as TextStyle,
 
   requestedBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    height: 42,
+    minHeight: 42,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     borderRadius: 12,
     marginTop: 12,
   } as ViewStyle,
-  requestedTxt: { fontSize: 13 } as TextStyle,
+  requestedTxt: { fontSize: 13, flexShrink: 1 } as TextStyle,
 
   ownRideBadge: {
     alignItems: 'center',
     justifyContent: 'center',
-    height: 42,
+    minHeight: 42,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     borderRadius: 12,
     marginTop: 12,
   } as ViewStyle,
-  ownRideTxt: { fontSize: 13 } as TextStyle,
+  ownRideTxt: { fontSize: 13, flexShrink: 1 } as TextStyle,
 
   empty: {
     alignItems: 'center',

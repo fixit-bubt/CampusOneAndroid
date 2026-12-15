@@ -296,9 +296,9 @@ export function PrayerScreen({ navigation }: any) {
         <View style={view === 'month' ? undefined : styles.hidden}>
           <View style={[styles.tableCard, { backgroundColor: C.surface, borderColor: C.border, marginTop: 0 }]}>
             <View style={[styles.monthRow, { paddingVertical: 10 }]}>
-              <Text style={[styles.monthDayCol, { color: C.textMuted, fontFamily: FontFamily.jakartaExtraBold, fontSize: 10.5 }]}>{t.prayer2.dayCol}</Text>
+              <Text style={[styles.monthDayCol, { color: C.textMuted, fontFamily: FontFamily.jakartaExtraBold, fontSize: 10.5 }]} numberOfLines={1} adjustsFontSizeToFit>{t.prayer2.dayCol}</Text>
               {dailyPrayers.map(p => (
-                <Text key={p.key} style={[styles.monthCol, { color: C.textMuted, fontFamily: FontFamily.jakartaExtraBold, fontSize: 10.5 }]}>
+                <Text key={p.key} style={[styles.monthCol, { color: C.textMuted, fontFamily: FontFamily.jakartaExtraBold, fontSize: 10.5 }]} numberOfLines={1} adjustsFontSizeToFit>
                   {p.en.slice(0, 3).toUpperCase()}
                 </Text>
               ))}
@@ -316,14 +316,14 @@ export function PrayerScreen({ navigation }: any) {
                       <Text style={[styles.monthDayCol, {
                         color: isToday ? PRAYER_GREEN : C.text,
                         fontFamily: isToday ? FontFamily.jakartaExtraBold : FontFamily.jakartaBold,
-                      }]}>
+                      }]} numberOfLines={1} adjustsFontSizeToFit>
                         {d}
                       </Text>
                       {dailyPrayers.map(p => (
                         <Text key={p.key} style={[styles.monthCol, {
                           color: isToday ? C.text : C.text2,
                           fontFamily: FontFamily.jakartaMedium,
-                        }]}>
+                        }]} numberOfLines={1} adjustsFontSizeToFit>
                           {p.azan}
                         </Text>
                       ))}
@@ -342,8 +342,8 @@ export function PrayerScreen({ navigation }: any) {
           {/* Header row */}
           <View style={styles.tableHeader}>
             <View style={{ flex: 1 }} />
-            <Text style={[styles.colLabel, { color: C.textMuted, fontFamily: FontFamily.jakartaExtraBold }]}>{t.prayer2.azan}</Text>
-            <Text style={[styles.colLabel, { color: C.textMuted, fontFamily: FontFamily.jakartaExtraBold }]}>{t.prayer2.jamaat}</Text>
+            <Text style={[styles.colLabel, { color: C.textMuted, fontFamily: FontFamily.jakartaExtraBold }]} numberOfLines={1}>{t.prayer2.azan}</Text>
+            <Text style={[styles.colLabel, { color: C.textMuted, fontFamily: FontFamily.jakartaExtraBold }]} numberOfLines={1}>{t.prayer2.jamaat}</Text>
           </View>
 
           {prayers.map((p, i) => {
@@ -365,19 +365,19 @@ export function PrayerScreen({ navigation }: any) {
                   ]}>
                     {p.en}
                   </Text>
-                  <Text style={[styles.timeVal, { color: C.text2, fontFamily: FontFamily.jakartaSemiBold }]}>{p.azan}</Text>
+                  <Text style={[styles.timeVal, { color: C.text2, fontFamily: FontFamily.jakartaSemiBold }]} numberOfLines={1}>{p.azan}</Text>
                   {isAdmin ? (
                     <TouchableOpacity
-                      style={{ width: 70, alignItems: 'flex-end' }}
+                      style={{ width: 82, alignItems: 'flex-end' }}
                       onPress={() => { setJamaatInput(p.jamaat); setEditPrayer(p); }}
                       activeOpacity={0.7}
                     >
-                      <Text style={[styles.timeVal, { width: undefined, color: PRAYER_GREEN, fontFamily: FontFamily.jakartaBold, textDecorationLine: 'underline' }]}>
+                      <Text style={[styles.timeVal, { width: undefined, color: PRAYER_GREEN, fontFamily: FontFamily.jakartaBold, textDecorationLine: 'underline' }]} numberOfLines={1}>
                         {p.jamaat}
                       </Text>
                     </TouchableOpacity>
                   ) : (
-                    <Text style={[styles.timeVal, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>{p.jamaat}</Text>
+                    <Text style={[styles.timeVal, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>{p.jamaat}</Text>
                   )}
                 </View>
               </View>
@@ -497,6 +497,7 @@ const styles = StyleSheet.create({
 
   nextRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'baseline',
     gap: 10,
     marginTop: 4,
@@ -505,11 +506,13 @@ const styles = StyleSheet.create({
   nextName: {
     fontSize: 26,
     color: '#fff',
+    flexShrink: 1,
   } as any,
 
   nextIn: {
     fontSize: 15,
     color: 'rgba(255,255,255,0.92)',
+    flexShrink: 1,
   } as any,
 
   nextTimes: {
@@ -542,7 +545,7 @@ const styles = StyleSheet.create({
   viewChipTxt: { fontSize: 12.5 } as any,
 
   monthRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8 } as ViewStyle,
-  monthDayCol: { width: 36, fontSize: 12 } as any,
+  monthDayCol: { width: 40, fontSize: 12 } as any,
   monthCol: { flex: 1, textAlign: 'right', fontSize: 11 } as any,
 
   tableHeader: {
@@ -553,7 +556,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
 
   colLabel: {
-    width: 70,
+    width: 82,
     textAlign: 'right',
     fontSize: 11,
     letterSpacing: 0.6,
@@ -569,7 +572,7 @@ const styles = StyleSheet.create({
   prayerName: { fontSize: 15 } as any,
 
   timeVal: {
-    width: 70,
+    width: 82,
     textAlign: 'right',
     fontSize: 14,
   } as any,
@@ -612,7 +615,7 @@ const styles = StyleSheet.create({
     paddingBottom: 36,
   } as ViewStyle,
   sheetTitle: { fontSize: 17, marginBottom: 12 } as any,
-  sheetInput: { height: 46, borderRadius: 12, borderWidth: 1, paddingHorizontal: 13, fontSize: 14, marginBottom: 10 } as any,
+  sheetInput: { height: 46, borderRadius: 12, borderWidth: 1, paddingHorizontal: 13, paddingVertical: 0, textAlignVertical: 'center', fontSize: 14, marginBottom: 10 } as any,
   sheetBtn: { height: 48, borderRadius: 13, alignItems: 'center', justifyContent: 'center', marginTop: 6 } as ViewStyle,
   sheetBtnTxt: { color: '#fff', fontSize: 15 } as any,
 });

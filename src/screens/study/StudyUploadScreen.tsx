@@ -529,6 +529,7 @@ export function StudyUploadScreen({ route, navigation }: any) {
                       styles.dropdownValueTxt,
                       { color: C.text, fontFamily: FontFamily.jakartaBold },
                     ]}
+                    numberOfLines={1}
                   >
                     Lecture Slide
                   </Text>
@@ -641,6 +642,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
+    minWidth: 0,
   } as ViewStyle,
 
   iconSlot: {
@@ -652,6 +654,7 @@ const styles = StyleSheet.create({
 
   dropdownValueTxt: {
     fontSize: 14.5,
+    flexShrink: 1,
   } as any,
 
   dropdownMenu: {
@@ -668,6 +671,7 @@ const styles = StyleSheet.create({
 
   dropdownItemTxt: {
     fontSize: 14.5,
+    flexShrink: 1,
   } as any,
 
   input: {
@@ -684,13 +688,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     height: 58,
+    paddingHorizontal: 16,
     borderRadius: 16,
     borderWidth: 1.5,
     borderStyle: 'dashed',
     marginTop: 14,
   } as ViewStyle,
 
-  filePickerTxt: { fontSize: 14 } as any,
+  filePickerTxt: { fontSize: 14, flexShrink: 1 } as any,
 
   submitBtn: {
     flexDirection: 'row',

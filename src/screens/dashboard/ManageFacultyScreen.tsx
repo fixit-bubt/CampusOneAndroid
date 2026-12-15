@@ -677,12 +677,13 @@ export function ManageFacultyScreen({ navigation }: any) {
 
         {/* Meta / Results Count Header */}
         <View style={styles.resultsHead}>
-          <Text style={[styles.resultsTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaBold }]}>
+          <Text style={[styles.resultsTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
             {filtered.length} TEACHER{filtered.length === 1 ? '' : 'S'}
             {selectedDeptId !== 'All' ? ` · ${shortDept(selectedDept?.name)}` : ''}
           </Text>
           {(selectedDeptId !== 'All' || query.length > 0) && (
             <TouchableOpacity
+              style={{ flexShrink: 0 }}
               onPress={() => {
                 setQuery('');
                 setSelectedDeptId('All');
@@ -1639,11 +1640,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     marginTop: 2,
     marginBottom: 10,
     paddingHorizontal: 2,
   } as ViewStyle,
-  resultsTxt: { fontSize: 11.5, letterSpacing: 0.8 } as TextStyle,
+  resultsTxt: { fontSize: 11.5, letterSpacing: 0.8, flex: 1 } as TextStyle,
   clearTxt: { fontSize: 12.5 } as TextStyle,
 
   // Universal 72dp Teacher Bar Card
@@ -1704,14 +1706,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+    flexShrink: 1,
+    minWidth: 0,
   } as ViewStyle,
   metaLocTxt: {
     fontSize: 11,
+    flexShrink: 1,
   } as TextStyle,
   noPhotoPill: {
     paddingHorizontal: 6,
     paddingVertical: 1.5,
     borderRadius: 999,
+    flexShrink: 0,
   } as ViewStyle,
   noPhotoTxt: {
     fontSize: 9.5,
@@ -1853,10 +1859,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 12,
     paddingVertical: 14,
     marginTop: 4,
   } as ViewStyle,
-  toggleLbl: { fontSize: 14 } as TextStyle,
+  toggleLbl: { fontSize: 14, flex: 1 } as TextStyle,
   formErrorBox: {
     flexDirection: 'row',
     alignItems: 'center',

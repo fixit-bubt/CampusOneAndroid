@@ -676,10 +676,10 @@ export function ManageAcademicCalendarScreen({ navigation }: any) {
                 <Feather name="file-text" size={32} color={C.text} />
               </View>
               <View style={styles.barTextCol}>
-                <Text style={[styles.barTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.barTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   Upload PDF Document
                 </Text>
-                <Text style={[styles.barSubtitle, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]}>
+                <Text style={[styles.barSubtitle, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
                   Official multi-page circular document
                 </Text>
               </View>
@@ -695,10 +695,10 @@ export function ManageAcademicCalendarScreen({ navigation }: any) {
                 <Feather name="image" size={32} color={C.text} />
               </View>
               <View style={styles.barTextCol}>
-                <Text style={[styles.barTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.barTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   Upload Photo from Gallery
                 </Text>
-                <Text style={[styles.barSubtitle, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]}>
+                <Text style={[styles.barSubtitle, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
                   Notice photo, flyer, or scanned graphic
                 </Text>
               </View>
@@ -1029,7 +1029,8 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   } as TextStyle,
   sheetOptionBar72: {
-    height: 72,
+    minHeight: 72,
+    paddingVertical: 10,
     borderRadius: Radius.lg,
     borderWidth: 1,
     flexDirection: 'row',

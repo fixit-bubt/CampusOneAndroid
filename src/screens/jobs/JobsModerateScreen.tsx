@@ -133,7 +133,7 @@ const JobModerateCard = memo(function JobModerateCard({
               activeOpacity={0.75}
             >
               <Feather name="check" size={13} color={C.text} />
-              <Text style={[styles.actionBtnTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+              <Text style={[styles.actionBtnTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                 Dismiss
               </Text>
             </TouchableOpacity>
@@ -144,7 +144,7 @@ const JobModerateCard = memo(function JobModerateCard({
               activeOpacity={0.75}
             >
               <Feather name="slash" size={13} color={C.danger} />
-              <Text style={[styles.actionBtnTxt, { color: C.danger, fontFamily: FontFamily.jakartaBold }]}>
+              <Text style={[styles.actionBtnTxt, { color: C.danger, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                 Remove
               </Text>
             </TouchableOpacity>
@@ -156,7 +156,7 @@ const JobModerateCard = memo(function JobModerateCard({
             activeOpacity={0.75}
           >
             <Feather name="rotate-ccw" size={13} color={C.success} />
-            <Text style={[styles.actionBtnTxt, { color: C.success, fontFamily: FontFamily.jakartaBold }]}>
+            <Text style={[styles.actionBtnTxt, { color: C.success, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
               Restore Listing
             </Text>
           </TouchableOpacity>
@@ -431,7 +431,7 @@ export function JobsModerateScreen({ navigation }: any) {
                 style={[styles.modalCancelBtn, { borderColor: C.border }]}
                 onPress={() => { setRemoveTarget(null); setRemoveReason(''); }}
               >
-                <Text style={[styles.modalCancelTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.modalCancelTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   {t.common.cancel}
                 </Text>
               </TouchableOpacity>
@@ -443,7 +443,7 @@ export function JobsModerateScreen({ navigation }: any) {
                 {busy ? (
                   <ActivityIndicator color={C.danger} size="small" />
                 ) : (
-                  <Text style={[styles.modalConfirmTxt, { color: C.danger, fontFamily: FontFamily.jakartaBold }]}>
+                  <Text style={[styles.modalConfirmTxt, { color: C.danger, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                     Confirm Removal
                   </Text>
                 )}
@@ -521,7 +521,9 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   dismissBtn: {
     flex: 1,
-    height: 36,
+    minHeight: 36,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
     borderRadius: 10,
     borderWidth: 1,
     flexDirection: 'row',
@@ -531,7 +533,9 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   removeBtn: {
     flex: 1,
-    height: 36,
+    minHeight: 36,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
     borderRadius: 10,
     borderWidth: 1,
     flexDirection: 'row',
@@ -541,7 +545,9 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   restoreFullBtn: {
     flex: 1,
-    height: 36,
+    minHeight: 36,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
     borderRadius: 10,
     borderWidth: 1,
     flexDirection: 'row',
@@ -549,7 +555,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
   } as ViewStyle,
-  actionBtnTxt: { fontSize: 12.5 } as TextStyle,
+  actionBtnTxt: { fontSize: 12.5, flexShrink: 1 } as TextStyle,
 
   // Modal styles
   modalBackdrop: {
@@ -603,20 +609,24 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   modalCancelBtn: {
     flex: 1,
-    height: 42,
+    minHeight: 42,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
     borderRadius: 12,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,
-  modalCancelTxt: { fontSize: 13 } as TextStyle,
+  modalCancelTxt: { fontSize: 13, flexShrink: 1 } as TextStyle,
   modalConfirmBtn: {
     flex: 1,
-    height: 42,
+    minHeight: 42,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
     borderRadius: 12,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,
-  modalConfirmTxt: { fontSize: 13 } as TextStyle,
+  modalConfirmTxt: { fontSize: 13, flexShrink: 1 } as TextStyle,
 });

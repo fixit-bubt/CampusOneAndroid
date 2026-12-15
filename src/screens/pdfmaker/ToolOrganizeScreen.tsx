@@ -244,7 +244,7 @@ export function ToolOrganizeScreen({ navigation }: any) {
 
             {pages.length > 0 ? (
               <View style={styles.rangeRow}>
-                <View style={{ flex: 1 }}>
+                <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={[styles.label, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
                     {t.pdfmaker.organize.keepOnly}
                   </Text>
@@ -264,7 +264,7 @@ export function ToolOrganizeScreen({ navigation }: any) {
                   activeOpacity={0.8}
                 >
                   <Feather name="scissors" size={14} color={C.text2} />
-                  <Text style={[styles.smallBtnText, { color: C.text2, fontFamily: FontFamily.jakartaBold }]}>
+                  <Text numberOfLines={1} style={[styles.smallBtnText, { color: C.text2, fontFamily: FontFamily.jakartaBold }]}>
                     {t.pdfmaker.organize.apply}
                   </Text>
                 </TouchableOpacity>
@@ -346,8 +346,8 @@ const styles = StyleSheet.create({
   count: { fontSize: 13, marginLeft: 'auto' },
   rangeRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 } as ViewStyle,
   label: { fontSize: 14, marginBottom: 5 },
-  input: { height: 42, borderWidth: 1, borderRadius: 11, paddingHorizontal: 12, fontSize: 14 },
-  applyBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 42, paddingHorizontal: 14, borderRadius: 11, borderWidth: 1 } as ViewStyle,
+  input: { minHeight: 44, paddingVertical: 0, textAlignVertical: 'center', borderWidth: 1, borderRadius: 11, paddingHorizontal: 12, fontSize: 14 },
+  applyBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 11, borderWidth: 1 } as ViewStyle,
   cta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, height: 58, borderRadius: 16 } as ViewStyle,
   ctaText: { fontSize: 15 },
 });

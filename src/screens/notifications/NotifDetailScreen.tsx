@@ -114,7 +114,7 @@ export function NotifDetailScreen({ route, navigation }: any) {
           onPress={openRelated}
           activeOpacity={0.85}
         >
-          <Text style={[styles.actionTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]}>{t.notif.viewDetails}</Text>
+          <Text style={[styles.actionTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>{t.notif.viewDetails}</Text>
           <Icon name="chevR" size={18} color="#fff" />
         </TouchableOpacity>
 
@@ -126,7 +126,7 @@ export function NotifDetailScreen({ route, navigation }: any) {
             activeOpacity={0.85}
           >
             <Icon name="bell" size={16} color={C.text} />
-            <Text style={[styles.secondaryTxt, { color: C.text, fontFamily: FontFamily.jakartaSemiBold }]}>{t.notif.markUnread}</Text>
+            <Text style={[styles.secondaryTxt, { color: C.text, fontFamily: FontFamily.jakartaSemiBold }]} numberOfLines={2}>{t.notif.markUnread}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.secondaryBtn, { backgroundColor: C.surface, borderColor: C.border }]}
@@ -134,7 +134,7 @@ export function NotifDetailScreen({ route, navigation }: any) {
             activeOpacity={0.85}
           >
             <Icon name="bellOff" size={16} color={C.text} />
-            <Text style={[styles.secondaryTxt, { color: C.text, fontFamily: FontFamily.jakartaSemiBold }]}>{t.notif.muteSector(sectorLabel)}</Text>
+            <Text style={[styles.secondaryTxt, { color: C.text, fontFamily: FontFamily.jakartaSemiBold }]} numberOfLines={2}>{t.notif.muteSector(sectorLabel)}</Text>
           </TouchableOpacity>
         </View>
 
@@ -155,9 +155,9 @@ const styles = StyleSheet.create({
   relatedCard: { flexDirection: 'row', alignItems: 'center', gap: 13, padding: 14, borderRadius: 16, borderWidth: 1 } as ViewStyle,
   relatedTitle: { fontSize: 14 } as any,
   relatedSub: { fontSize: 12.5, marginTop: 1 } as any,
-  actionBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, height: 58, borderRadius: 16, marginTop: 18 } as ViewStyle,
-  actionTxt: { fontSize: 15 } as any,
+  actionBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, minHeight: 58, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 16, marginTop: 18 } as ViewStyle,
+  actionTxt: { fontSize: 15, flexShrink: 1 } as any,
   secondaryRow: { flexDirection: 'row', gap: 10, marginTop: 10 } as ViewStyle,
-  secondaryBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, height: 58, borderRadius: 16, borderWidth: 1 } as ViewStyle,
-  secondaryTxt: { fontSize: 14.5 } as any,
+  secondaryBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, minHeight: 58, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 16, borderWidth: 1 } as ViewStyle,
+  secondaryTxt: { fontSize: 14.5, flexShrink: 1 } as any,
 });

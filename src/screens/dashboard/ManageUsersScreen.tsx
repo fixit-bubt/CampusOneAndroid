@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   TextInput,
   FlatList,
+  ScrollView,
   StyleSheet,
   RefreshControl,
   Modal,
@@ -538,7 +539,7 @@ export function ManageUsersScreen({ navigation }: any) {
           <View style={[styles.sheetHandle, { backgroundColor: C.border2 }]} />
 
           <View style={styles.sheetHeaderRow}>
-            <View>
+            <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={[styles.sheetTitle, { color: C.text, fontFamily: FontFamily.jakartaExtraBold }]}>
                 Select Department
               </Text>
@@ -717,6 +718,7 @@ export function ManageUsersScreen({ navigation }: any) {
                 </TouchableOpacity>
               </View>
 
+              <ScrollView showsVerticalScrollIndicator={false}>
               {/* Information Rows */}
               <View style={[styles.infoGrid, { backgroundColor: C.bg, borderColor: C.border }]}>
                 {selectedUser.role === 'student' && (
@@ -826,6 +828,7 @@ export function ManageUsersScreen({ navigation }: any) {
                   <Feather name="arrow-right" size={18} color={C.white} />
                 </TouchableOpacity>
               )}
+              </ScrollView>
             </>
           )}
         </View>
@@ -1009,6 +1012,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 12,
     marginBottom: 16,
   } as ViewStyle,
   sheetTitle: {

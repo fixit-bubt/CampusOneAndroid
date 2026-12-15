@@ -177,8 +177,10 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   } as ViewStyle,
   sectionTitle: {
+    flex: 1,
     fontSize: FontSize.md,
     letterSpacing: -0.2,
   } as any,

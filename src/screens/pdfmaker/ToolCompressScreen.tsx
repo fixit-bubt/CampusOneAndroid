@@ -297,7 +297,7 @@ export function ToolCompressScreen({ navigation }: any) {
                 activeOpacity={0.85}
               >
                 <Feather name="minimize-2" size={17} color={C.white} />
-                <Text style={[styles.ctaText, { color: C.white, fontFamily: FontFamily.jakartaBold }]}>
+                <Text numberOfLines={1} style={[styles.ctaText, { color: C.white, fontFamily: FontFamily.jakartaBold }]}>
                   {t.pdfmaker.compress.action}
                 </Text>
               </TouchableOpacity>
@@ -333,8 +333,8 @@ const styles = StyleSheet.create({
   meta: { fontSize: 12.5 },
   link: { fontSize: 13 },
   label: { fontSize: 14, marginTop: 2 },
-  ackBtn: { alignSelf: 'flex-start', marginTop: 8, height: 34, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 10, borderWidth: 1 } as ViewStyle,
+  ackBtn: { alignSelf: 'flex-start', marginTop: 8, minHeight: 34, paddingVertical: 6, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 10, borderWidth: 1 } as ViewStyle,
   ackText: { fontSize: 13 },
-  cta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, height: 58, borderRadius: 16 } as ViewStyle,
-  ctaText: { fontSize: 15 },
+  cta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, height: 58, paddingHorizontal: 16, borderRadius: 16 } as ViewStyle,
+  ctaText: { fontSize: 15, flexShrink: 1 },
 });

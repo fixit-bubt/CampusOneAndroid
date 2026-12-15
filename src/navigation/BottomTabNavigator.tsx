@@ -106,6 +106,7 @@ const StandardTabButton = React.memo(function StandardTabButton({
             },
           ]}
           numberOfLines={1}
+          maxFontSizeMultiplier={1.15}
         >
           {label}
         </Text>
@@ -309,6 +310,8 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   tabContent: {
+    width: '100%',
+    paddingHorizontal: 4,
     alignItems: 'center',
     justifyContent: 'center',
   },

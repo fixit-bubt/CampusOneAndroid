@@ -295,7 +295,7 @@ export function EventDetailScreen({ route, navigation }: any) {
                         },
                       ]}
                     />
-                    <Text style={[styles.statusText, { color: C.white, fontFamily: FontFamily.jakartaBold }]}>
+                    <Text style={[styles.statusText, { color: C.white, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                       {status} · {countdownText}
                     </Text>
                   </View>
@@ -329,6 +329,7 @@ export function EventDetailScreen({ route, navigation }: any) {
                   ]}
                 />
                 <Text
+                  numberOfLines={1}
                   style={[
                     styles.statusText,
                     {
@@ -474,7 +475,7 @@ export function EventDetailScreen({ route, navigation }: any) {
             activeOpacity={0.8}
           >
             <Feather name="award" size={18} color={C.brand} style={{ marginRight: 8 }} />
-            <Text style={[styles.ticketPassTxt, { color: C.brand, fontFamily: FontFamily.jakartaBold }]}>
+            <Text style={[styles.ticketPassTxt, { color: C.brand, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
               View BUBT Event Pass
             </Text>
           </TouchableOpacity>
@@ -502,6 +503,7 @@ export function EventDetailScreen({ route, navigation }: any) {
               <View style={styles.btnRow}>
                 <Icon name={going ? 'check' : 'events'} size={17} color={going ? C.success : C.white} />
                 <Text
+                  numberOfLines={1}
                   style={[
                     styles.btnTxt,
                     { color: going ? C.success : C.white, fontFamily: FontFamily.jakartaBold },
@@ -522,7 +524,7 @@ export function EventDetailScreen({ route, navigation }: any) {
             activeOpacity={0.8}
           >
             <Icon name="calendar" size={16} color={C.text2} style={{ marginRight: 8 }} />
-            <Text style={[styles.calBtnTxt, { color: C.text2, fontFamily: FontFamily.jakartaBold }]}>
+            <Text style={[styles.calBtnTxt, { color: C.text2, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
               Add to Google Calendar
             </Text>
           </TouchableOpacity>
@@ -578,13 +580,13 @@ export function EventDetailScreen({ route, navigation }: any) {
               <View style={[styles.studentBox, { backgroundColor: C.bg, borderColor: C.border }]}>
                 <View style={styles.studentRow}>
                   <Text style={[styles.passMetaLabel, { color: C.textMuted }]}>ATTENDEE</Text>
-                  <Text style={[styles.studentName, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                  <Text style={[styles.studentName, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                     {profile?.full_name || user?.email || 'BUBT Student'}
                   </Text>
                 </View>
                 <View style={styles.studentRow}>
                   <Text style={[styles.passMetaLabel, { color: C.textMuted }]}>STUDENT ID</Text>
-                  <Text style={[styles.studentId, { color: C.brand, fontFamily: FontFamily.jakartaBold }]}>
+                  <Text style={[styles.studentId, { color: C.brand, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                     {profile?.student_id || 'REGISTERED'}
                   </Text>
                 </View>
@@ -594,7 +596,11 @@ export function EventDetailScreen({ route, navigation }: any) {
               <View style={[styles.qrWrapper, { borderColor: C.border }]}>
                 <View style={[styles.qrBlock, { backgroundColor: C.surface2 }]}>
                   <Feather name="maximize" size={54} color={C.brand} />
-                  <Text style={[styles.qrCodeText, { color: C.textMuted, fontFamily: FontFamily.jakartaBold }]}>
+                  <Text
+                    style={[styles.qrCodeText, { color: C.textMuted, fontFamily: FontFamily.jakartaBold }]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                  >
                     {passTicketCode}
                   </Text>
                 </View>
@@ -626,13 +632,14 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' } as ViewStyle,
   heroBannerWrap: { height: 180, borderRadius: 18, overflow: 'hidden', position: 'relative', marginBottom: 6 } as ViewStyle,
   heroBannerImg: { width: '100%', height: '100%' } as any,
-  heroOverlayBadge: { position: 'absolute', top: 12, left: 12 } as ViewStyle,
+  heroOverlayBadge: { position: 'absolute', top: 12, left: 12, right: 12 } as ViewStyle,
   statusTag: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 16 } as ViewStyle,
-  thumbLg: { height: 160, borderRadius: 20, alignItems: 'center', justifyContent: 'center', position: 'relative' } as ViewStyle,
+  thumbLg: { height: 160, borderRadius: 20, alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden' } as ViewStyle,
   statusOverlay: {
     position: 'absolute',
     top: 12,
     left: 12,
+    right: 12,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
@@ -641,7 +648,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
   } as ViewStyle,
   statusDot: { width: 6, height: 6, borderRadius: 3 } as ViewStyle,
-  statusText: { fontSize: 11 } as any,
+  statusText: { fontSize: 11, flexShrink: 1 } as any,
   title: { fontSize: 21, letterSpacing: -0.4, marginTop: 14, lineHeight: 28 } as any,
   badgeRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, flexWrap: 'wrap' } as ViewStyle,
   catPill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20 } as ViewStyle,
@@ -677,25 +684,27 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    height: 48,
+    minHeight: 48,
+    paddingHorizontal: 16,
     borderRadius: 14,
     borderWidth: 1.5,
     marginTop: 14,
   } as ViewStyle,
-  ticketPassTxt: { fontSize: 14.5 } as any,
-  rsvpBtn: { height: 50, borderRadius: 14, alignItems: 'center', justifyContent: 'center' } as ViewStyle,
+  ticketPassTxt: { fontSize: 14.5, flexShrink: 1 } as any,
+  rsvpBtn: { minHeight: 50, paddingHorizontal: 16, borderRadius: 14, alignItems: 'center', justifyContent: 'center' } as ViewStyle,
   btnRow: { flexDirection: 'row', alignItems: 'center', gap: 8 } as ViewStyle,
-  btnTxt: { fontSize: 15 } as any,
+  btnTxt: { fontSize: 15, flexShrink: 1 } as any,
   calBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    height: 48,
+    minHeight: 48,
+    paddingHorizontal: 16,
     borderRadius: 14,
     borderWidth: 1,
     marginTop: 10,
   } as ViewStyle,
-  calBtnTxt: { fontSize: 14 } as any,
+  calBtnTxt: { fontSize: 14, flexShrink: 1 } as any,
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.65)',
@@ -720,11 +729,11 @@ const styles = StyleSheet.create({
   passMetaLabel: { fontSize: 10.5, letterSpacing: 0.5, marginBottom: 2 } as any,
   passMetaVal: { fontSize: 13 } as any,
   studentBox: { padding: 12, borderRadius: 12, borderWidth: 1, marginTop: 14, gap: 8 } as ViewStyle,
-  studentRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' } as ViewStyle,
-  studentName: { fontSize: 13 } as any,
-  studentId: { fontSize: 13 } as any,
+  studentRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 } as ViewStyle,
+  studentName: { fontSize: 13, flex: 1, textAlign: 'right' } as any,
+  studentId: { fontSize: 13, flex: 1, textAlign: 'right' } as any,
   qrWrapper: { alignItems: 'center', marginTop: 16, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth } as ViewStyle,
-  qrBlock: { width: 140, height: 110, borderRadius: 14, alignItems: 'center', justifyContent: 'center', gap: 6 } as ViewStyle,
+  qrBlock: { minWidth: 160, maxWidth: '100%', minHeight: 110, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 14, alignItems: 'center', justifyContent: 'center', gap: 6 } as ViewStyle,
   qrCodeText: { fontSize: 10, letterSpacing: 1 } as any,
   qrHint: { fontSize: 11, textAlign: 'center', marginTop: 8 } as any,
   closeModalBtn: { height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginTop: 18 } as ViewStyle,

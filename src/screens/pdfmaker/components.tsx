@@ -175,7 +175,7 @@ export function ThumbCard({
         ) : (
           <Feather name="file-text" size={22} color={C.textMuted} />
         )}
-        <View style={styles.badge}><Text style={styles.badgeText}>{`Page ${index + 1}`}</Text></View>
+        <View style={styles.badge}><Text style={styles.badgeText} numberOfLines={1}>{`Page ${index + 1}`}</Text></View>
         {badgeLabel ? (
           <View style={[styles.studioBadge, { backgroundColor: C.brand }]}>
             <Feather name="sliders" size={9} color={C.white} />
@@ -206,10 +206,10 @@ export function ThumbCard({
       <View style={[styles.thumbFoot, { borderTopColor: C.border }]}>
         <Text numberOfLines={1} style={[styles.thumbCap, { color: C.text3, fontFamily: FontFamily.jakartaMedium }]}>{caption}</Text>
         <View style={styles.thumbBtns}>
-          <TileBtn icon="chevrons-left" onPress={onFirst} disabled={index === 0} label={t.pdfmaker.common.moveFirst} />
-          <TileBtn icon="chevron-left" onPress={onPrev} disabled={index === 0} label={t.pdfmaker.common.moveBack} />
-          <TileBtn icon="chevron-right" onPress={onNext} disabled={index === total - 1} label={t.pdfmaker.common.moveForward} />
-          <TileBtn icon="rotate-cw" onPress={onRotate} label={t.pdfmaker.common.rotate} />
+          <TileBtn compact icon="chevrons-left" onPress={onFirst} disabled={index === 0} label={t.pdfmaker.common.moveFirst} />
+          <TileBtn compact icon="chevron-left" onPress={onPrev} disabled={index === 0} label={t.pdfmaker.common.moveBack} />
+          <TileBtn compact icon="chevron-right" onPress={onNext} disabled={index === total - 1} label={t.pdfmaker.common.moveForward} />
+          <TileBtn compact icon="rotate-cw" onPress={onRotate} label={t.pdfmaker.common.rotate} />
         </View>
       </View>
     </View>
@@ -217,13 +217,13 @@ export function ThumbCard({
 }
 
 function TileBtn({
-  icon, onPress, disabled, label,
-}: { icon: React.ComponentProps<typeof Feather>['name']; onPress?: () => void; disabled?: boolean; label: string }) {
+  icon, onPress, disabled, label, compact,
+}: { icon: React.ComponentProps<typeof Feather>['name']; onPress?: () => void; disabled?: boolean; label: string; compact?: boolean }) {
   const { C } = useTheme();
   if (!onPress) return null;
   return (
     <TouchableOpacity
-      style={[styles.tileBtn, { opacity: disabled ? 0.3 : 1 }]}
+      style={[compact ? styles.tileBtnCompact : styles.tileBtn, { opacity: disabled ? 0.3 : 1 }]}
       onPress={onPress}
       disabled={disabled}
       accessibilityLabel={label}
@@ -327,8 +327,8 @@ export function usePdfErrorText() {
 const styles = StyleSheet.create({
   notice: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', borderWidth: 1, borderRadius: 12, padding: 11 } as ViewStyle,
   card: { borderWidth: 1, borderRadius: 16, padding: 14, gap: 10 } as ViewStyle,
-  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' } as ViewStyle,
-  cardTitle: { fontSize: 14.5 },
+  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 } as ViewStyle,
+  cardTitle: { fontSize: 14.5, flex: 1 },
   resultTitle: { fontSize: 17 },
   linkText: { fontSize: 13.5 },
   meta: { fontSize: 12.5 },
@@ -352,15 +352,16 @@ const styles = StyleSheet.create({
   thumbImg: { width: '100%', height: '100%' },
   // Scrims sit on top of an image, so they are literal overlays rather than
   // theme colours.
-  badge: { position: 'absolute', left: 5, top: 5, backgroundColor: 'rgba(0,0,0,0.74)', borderRadius: 7, borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)', paddingHorizontal: 6, paddingVertical: 2 } as ViewStyle,
+  badge: { position: 'absolute', left: 5, top: 5, maxWidth: '64%', backgroundColor: 'rgba(0,0,0,0.74)', borderRadius: 7, borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)', paddingHorizontal: 6, paddingVertical: 2 } as ViewStyle,
   badgeText: { color: '#ffffff', fontSize: 10, fontWeight: '700' },
-  studioBadge: { position: 'absolute', left: 5, bottom: 5, flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 99, paddingHorizontal: 6, paddingVertical: 2 } as ViewStyle,
-  studioBadgeText: { color: '#ffffff', fontSize: 9.5, fontWeight: '700' },
+  studioBadge: { position: 'absolute', left: 5, bottom: 5, maxWidth: '88%', flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 99, paddingHorizontal: 6, paddingVertical: 2 } as ViewStyle,
+  studioBadgeText: { color: '#ffffff', fontSize: 9.5, fontWeight: '700', flexShrink: 1 },
   corner: { position: 'absolute', right: 5, top: 5, width: 24, height: 24, borderRadius: 99, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.62)' } as ViewStyle,
   thumbFoot: { borderTopWidth: 1, paddingHorizontal: 6, paddingVertical: 5 } as ViewStyle,
   thumbCap: { fontSize: 11 },
-  thumbBtns: { flexDirection: 'row', marginTop: 2 } as ViewStyle,
+  thumbBtns: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 2 } as ViewStyle,
   tileBtn: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center' } as ViewStyle,
+  tileBtnCompact: { flex: 1, minWidth: 0, height: 26, alignItems: 'center', justifyContent: 'center' } as ViewStyle,
   fileRow: { flexDirection: 'row', alignItems: 'center', gap: 11, borderWidth: 1, borderRadius: 16, padding: 12, minHeight: 72 } as ViewStyle,
   fileIcon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' } as ViewStyle,
   fileName: { fontSize: 14.5 },

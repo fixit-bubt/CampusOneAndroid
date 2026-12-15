@@ -277,8 +277,10 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 1,
     alignSelf: 'flex-start',
+    maxWidth: '100%',
   } as ViewStyle,
   label: {
     letterSpacing: 0.1,
+    flexShrink: 1,
   } as TextStyle,
 });

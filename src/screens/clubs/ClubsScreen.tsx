@@ -269,7 +269,7 @@ export function ClubsScreen({ navigation }: any) {
               size={28}
               color={C.text}
             />
-            <Text style={[styles.barTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+            <Text style={[styles.barTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
               {categoryFilter === 'All' ? 'All Club Categories' : categoryFilter === 'My Clubs' ? 'My Clubs' : `Category: ${categoryFilter}`}
             </Text>
           </View>
@@ -351,7 +351,7 @@ export function ClubsScreen({ navigation }: any) {
               Filter by Category
             </Text>
 
-            <View style={{ gap: 8 }}>
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
               {CATEGORY_LIST.map(cat => {
                 const isSelected = categoryFilter === cat;
                 return (
@@ -378,6 +378,7 @@ export function ClubsScreen({ navigation }: any) {
                         color={C.text}
                       />
                       <Text
+                        numberOfLines={1}
                         style={[
                           styles.barTitle,
                           {
@@ -393,7 +394,7 @@ export function ClubsScreen({ navigation }: any) {
                   </TouchableOpacity>
                 );
               })}
-            </View>
+            </ScrollView>
           </View>
         </View>
       </Modal>
@@ -423,9 +424,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 14,
     flex: 1,
+    minWidth: 0,
   } as ViewStyle,
   barTitle: {
     fontSize: 14.5,
+    flexShrink: 1,
   } as TextStyle,
   searchInput: {
     flex: 1,
@@ -471,6 +474,7 @@ const styles = StyleSheet.create({
   } as TextStyle,
   metaRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 8,
     marginTop: 6,
@@ -523,6 +527,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   } as ViewStyle,
   sheet: {
+    maxHeight: '85%',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: Layout.screenPadding,

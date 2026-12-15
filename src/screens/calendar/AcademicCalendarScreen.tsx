@@ -255,6 +255,7 @@ export function AcademicCalendarScreen({ navigation }: any) {
                         styles.heroPillTxt,
                         { color: C.brand, fontFamily: FontFamily.jakartaBold },
                       ]}
+                      numberOfLines={1}
                     >
                       LATEST OFFICIAL CALENDAR
                     </Text>
@@ -446,12 +447,13 @@ const styles = StyleSheet.create({
 
   // Admin 72dp Bar
   adminBar72: {
-    height: 72,
+    minHeight: 72,
     borderRadius: Radius.lg,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 14,
+    paddingVertical: 10,
     marginBottom: 12,
   } as ViewStyle,
 
@@ -464,8 +466,10 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   heroTopRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     marginBottom: 10,
   } as ViewStyle,
   heroPill: {
@@ -474,10 +478,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
+    flexShrink: 1,
   } as ViewStyle,
   heroPillTxt: {
     fontSize: 10,
     letterSpacing: 0.5,
+    flexShrink: 1,
   } as TextStyle,
   heroTypeTxt: {
     fontSize: 11.5,
@@ -514,12 +520,13 @@ const styles = StyleSheet.create({
 
   // 72dp Bar Item
   bar72: {
-    height: 72,
+    minHeight: 72,
     borderRadius: Radius.lg,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 14,
+    paddingVertical: 10,
     marginBottom: 10,
   } as ViewStyle,
   iconSlot32: {
@@ -555,6 +562,7 @@ const styles = StyleSheet.create({
     paddingVertical: 1.5,
     borderRadius: 6,
     borderWidth: 1,
+    flexShrink: 0,
   } as ViewStyle,
   activeBadgeTxt: {
     fontSize: 9.5,

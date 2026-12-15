@@ -201,7 +201,11 @@ function CodeCard({ code, copied, onCopy, C }: { code: string; copied: boolean; 
 
       <View style={codeStyles.row}>
         <View style={[codeStyles.codeBox, { backgroundColor: C.bg, borderColor: C.border }]}>
-          <Text style={[codeStyles.code, { color: C.brand, fontFamily: FontFamily.jakartaExtraBold }]}>
+          <Text
+            style={[codeStyles.code, { color: C.brand, fontFamily: FontFamily.jakartaExtraBold }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
             {code}
           </Text>
         </View>
@@ -229,7 +233,7 @@ const codeStyles = StyleSheet.create({
   instantBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 } as ViewStyle,
   instantTxt: { fontSize: 10.5 } as any,
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 } as ViewStyle,
-  codeBox: { flex: 1, height: 58, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' } as ViewStyle,
+  codeBox: { flex: 1, minWidth: 0, paddingHorizontal: 8, height: 58, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' } as ViewStyle,
   code: { fontSize: 24, letterSpacing: 6 } as any,
   copyBtn58: { height: 58, borderRadius: 16, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 } as ViewStyle,
   copyTxt: { fontSize: 14, color: '#fff' } as any,
@@ -390,7 +394,7 @@ function AddCourseSheet({
             ) : (
               <>
                 <Feather name="plus" size={18} color={ok ? '#fff' : C.textMuted} />
-                <Text style={[sheetStyles.submitTxt, { color: ok ? '#fff' : C.textMuted, fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[sheetStyles.submitTxt, { color: ok ? '#fff' : C.textMuted, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   Add Course
                 </Text>
               </>
@@ -507,7 +511,7 @@ function LeaveSheet({
             ) : (
               <>
                 <Feather name="log-out" size={18} color="#fff" />
-                <Text style={[sheetStyles.submitTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[sheetStyles.submitTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   {needsHandover ? 'Transfer CR & Leave' : 'Leave Section'}
                 </Text>
               </>
@@ -603,7 +607,7 @@ function CreateSheet({ visible, C, depts, onClose, onSubmit }: { visible: boolea
             activeOpacity={0.8}
           >
             <Icon name="check" size={18} color={ok ? '#fff' : C.textMuted} />
-            <Text style={[sheetStyles.submitTxt, { color: ok ? '#fff' : C.textMuted, fontFamily: FontFamily.jakartaBold }]}>{t.study2.submitRequest}</Text>
+            <Text style={[sheetStyles.submitTxt, { color: ok ? '#fff' : C.textMuted, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>{t.study2.submitRequest}</Text>
           </TouchableOpacity>
           </ScrollView>
         </View>
@@ -634,7 +638,7 @@ function RejectSheet({ visible, C, onClose, onReject }: { visible: boolean; C: a
             activeOpacity={0.8}
           >
             <Feather name="x" size={18} color="#fff" />
-            <Text style={[sheetStyles.submitTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]}>{t.study2.rejectRequest}</Text>
+            <Text style={[sheetStyles.submitTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>{t.study2.rejectRequest}</Text>
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
@@ -658,13 +662,13 @@ function VoteSheet({ visible, C, onClose, onStart }: { visible: boolean; C: any;
             style={[sheetStyles.submitBtn, { backgroundColor: C.brand, marginTop: 20 }]}
             onPress={() => onStart('public')} activeOpacity={0.8}
           >
-            <Text style={[sheetStyles.submitTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]}>{t.study2.proposeMakePublic}</Text>
+            <Text style={[sheetStyles.submitTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>{t.study2.proposeMakePublic}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={[sheetStyles.submitBtn, { backgroundColor: C.surface2, marginTop: 10 }]}
             onPress={() => onStart('private')} activeOpacity={0.8}
           >
-            <Text style={[sheetStyles.submitTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>{t.study2.proposeMakePrivate}</Text>
+            <Text style={[sheetStyles.submitTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>{t.study2.proposeMakePrivate}</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -680,8 +684,8 @@ const sheetStyles = StyleSheet.create({
   flabel: { fontSize: 11, letterSpacing: 0.7, marginBottom: 7, marginTop: 14, marginLeft: 2 } as any,
   input: { height: 58, borderRadius: 16, borderWidth: 1, paddingHorizontal: 16, fontSize: 14.5 } as any,
   textarea: { minHeight: 80, borderRadius: 12, borderWidth: 1, padding: 13, fontSize: 14, textAlignVertical: 'top' } as any,
-  submitBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, height: 58, borderRadius: 16, marginTop: 20 } as ViewStyle,
-  submitTxt: { fontSize: 15 } as any,
+  submitBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, minHeight: 58, paddingHorizontal: 16, borderRadius: 16, marginTop: 20 } as ViewStyle,
+  submitTxt: { fontSize: 15, flexShrink: 1 } as any,
   cancelBtn: { alignItems: 'center', justifyContent: 'center', height: 48, borderRadius: 14, borderWidth: 1, marginTop: 10 } as ViewStyle,
   cancelTxt: { fontSize: 14 } as any,
   hintTxt: { fontSize: 13.5, lineHeight: 20 } as any,
@@ -1910,7 +1914,7 @@ export function StudyHubScreen({ navigation }: any) {
             <Text style={[cardStyles.title, { color: C.text, fontFamily: FontFamily.jakartaExtraBold }]} numberOfLines={1}>
               {mySection.department}
             </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 4 }}>
               <Text style={[cardStyles.sub, { color: C.text2, fontFamily: FontFamily.jakartaBold, marginTop: 0 }]}>
                 Intake {mySection.intake} · Sec {mySection.number}
               </Text>
@@ -2067,7 +2071,7 @@ export function StudyHubScreen({ navigation }: any) {
                   activeOpacity={0.8}
                 >
                   <Feather name="plus" size={16} color="#fff" />
-                  <Text style={[s.ctrlBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]}>
+                  <Text style={[s.ctrlBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                     Add Course
                   </Text>
                 </TouchableOpacity>
@@ -2087,7 +2091,7 @@ export function StudyHubScreen({ navigation }: any) {
                 activeOpacity={0.75}
               >
                 <Feather name="compass" size={16} color={C.text} />
-                <Text style={[s.ctrlBtnTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[s.ctrlBtnTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   Other Sections
                 </Text>
               </TouchableOpacity>
@@ -2551,7 +2555,7 @@ export function StudyHubScreen({ navigation }: any) {
                     activeOpacity={0.8}
                   >
                     <Feather name="skip-forward" size={16} color="#fff" />
-                    <Text style={[s.ctrlBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]}>
+                    <Text style={[s.ctrlBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                       {`Advance Section to Semester ${activeSemester + 1}`}
                     </Text>
                   </TouchableOpacity>
@@ -3202,7 +3206,7 @@ export function StudyHubScreen({ navigation }: any) {
               activeOpacity={0.8}
             >
               <Feather name="check" size={16} color="#fff" />
-              <Text style={[s.ctrlBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]}>
+              <Text style={[s.ctrlBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                 {`Confirm - Advance to Semester ${activeSemester + 1}`}
               </Text>
             </TouchableOpacity>
@@ -3211,7 +3215,7 @@ export function StudyHubScreen({ navigation }: any) {
               onPress={() => setAdvanceModalOpen(false)}
               activeOpacity={0.75}
             >
-              <Text style={[s.ctrlBtnTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]}>Cancel</Text>
+              <Text style={[s.ctrlBtnTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>Cancel</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -3246,16 +3250,18 @@ const s = StyleSheet.create({
   } as any,
 
   ctrlBtn58: {
-    height: 58,
+    minHeight: 58,
     borderRadius: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    paddingHorizontal: 18,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
   } as ViewStyle,
   ctrlBtnTxt: {
     fontSize: 14.5,
+    flexShrink: 1,
   } as any,
 
   leaveBar58: {

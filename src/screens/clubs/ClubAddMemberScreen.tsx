@@ -215,7 +215,7 @@ export function ClubAddMemberScreen({ route, navigation }: any) {
         >
           <View style={styles.barLeft}>
             <Feather name={activeDeptObj.icon} size={28} color={C.text} />
-            <Text style={[styles.barTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+            <Text style={[styles.barTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
               {activeDeptObj.name}
             </Text>
           </View>
@@ -335,6 +335,7 @@ export function ClubAddMemberScreen({ route, navigation }: any) {
                     <View style={styles.barLeft}>
                       <Feather name={dept.icon} size={28} color={C.text} />
                       <Text
+                        numberOfLines={1}
                         style={[
                           styles.barTitle,
                           {
@@ -365,7 +366,8 @@ const styles = StyleSheet.create({
   loadingTxt: { fontSize: 13 } as TextStyle,
 
   bar58: {
-    height: 58,
+    minHeight: 58,
+    overflow: 'hidden',
     borderRadius: 16,
     borderWidth: 1,
     paddingHorizontal: 16,
@@ -381,6 +383,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     flex: 1,
+    minWidth: 0,
   } as ViewStyle,
   barTitle: {
     fontSize: 14,

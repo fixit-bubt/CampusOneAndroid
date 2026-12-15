@@ -486,9 +486,9 @@ export function JobsBrowseScreen({ navigation }: any) {
               onPress={() => navigation.navigate('JobPost')}
               activeOpacity={0.75}
             >
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, flex: 1 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, flex: 1, paddingHorizontal: 56 }}>
                 <Feather name="plus-circle" size={32} color={C.brand} />
-                <Text style={[styles.adminBarTitle, { color: C.text, fontFamily: FontFamily.jakartaBold, fontSize: 15 }]}>
+                <Text style={[styles.adminBarTitle, { color: C.text, fontFamily: FontFamily.jakartaBold, fontSize: 15 }]} numberOfLines={1}>
                   Post an Opportunity
                 </Text>
               </View>
@@ -503,9 +503,9 @@ export function JobsBrowseScreen({ navigation }: any) {
               onPress={() => navigation.navigate('JobsModerate')}
               activeOpacity={0.75}
             >
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, flex: 1 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, flex: 1, paddingHorizontal: 56 }}>
                 <Feather name="shield" size={32} color={C.text} />
-                <Text style={[styles.adminBarTitle, { color: C.text, fontFamily: FontFamily.jakartaBold, fontSize: 15 }]}>
+                <Text style={[styles.adminBarTitle, { color: C.text, fontFamily: FontFamily.jakartaBold, fontSize: 15 }]} numberOfLines={1}>
                   Job Moderation
                 </Text>
               </View>
@@ -1352,6 +1352,7 @@ const styles = StyleSheet.create({
   card72Title: {
     fontSize: 14.5,
     letterSpacing: -0.1,
+    flexShrink: 1,
   } as TextStyle,
   card72Right: {
     flexDirection: 'row',
@@ -1381,6 +1382,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
+    flexShrink: 0,
   } as ViewStyle,
   myDeptBadgeTxt: {
     fontSize: 10,
@@ -1392,7 +1394,7 @@ const styles = StyleSheet.create({
   card: { flexDirection: 'row', alignItems: 'center', padding: 14, borderRadius: 16, borderWidth: 1 } as ViewStyle,
   cardMain: { flexDirection: 'row', alignItems: 'center', gap: 13, flex: 1, minWidth: 0 } as ViewStyle,
   thumb: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', flexShrink: 0 } as ViewStyle,
-  cardBody: { flex: 1 } as ViewStyle,
+  cardBody: { flex: 1, minWidth: 0 } as ViewStyle,
   cardTitle: { fontSize: 14.5 } as TextStyle,
   cardSub: { fontSize: 12, marginTop: 2 } as TextStyle,
   cardMeta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6, flexWrap: 'wrap' } as ViewStyle,
@@ -1401,7 +1403,7 @@ const styles = StyleSheet.create({
   statusTxt: { fontSize: 11 } as TextStyle,
   catBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 20 } as ViewStyle,
   catBadgeTxt: { fontSize: 11 } as TextStyle,
-  stipendBadge: { paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6 } as ViewStyle,
+  stipendBadge: { maxWidth: '100%', paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6 } as ViewStyle,
   stipendTxt: { fontSize: 10.5 } as TextStyle,
   alumniBadgeSmall: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 6 } as ViewStyle,
   alumniBadgeSmallTxt: { fontSize: 10.5 } as TextStyle,
@@ -1436,6 +1438,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   adminBarTitle: {
     fontSize: 14.5,
+    flexShrink: 1,
   } as TextStyle,
   reportBadge: {
     flexDirection: 'row',

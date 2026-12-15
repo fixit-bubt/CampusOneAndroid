@@ -280,7 +280,7 @@ export function ClubPostDetailScreen({ route, navigation }: any) {
                   size={24}
                   color={post.is_pinned ? Accent.amber : C.text}
                 />
-                <Text style={[styles.actionBtnTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.actionBtnTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   {post.is_pinned ? 'Unpin Post' : 'Pin to Top of Feed'}
                 </Text>
               </TouchableOpacity>
@@ -294,7 +294,7 @@ export function ClubPostDetailScreen({ route, navigation }: any) {
                 activeOpacity={0.75}
               >
                 <Feather name="trash-2" size={24} color={C.danger} />
-                <Text style={[styles.actionBtnTxt, { color: C.danger, fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.actionBtnTxt, { color: C.danger, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   Delete Post
                 </Text>
               </TouchableOpacity>
@@ -325,6 +325,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   pinnedTxt: {
     fontSize: 13,
+    flexShrink: 1,
   } as TextStyle,
 
   authorCard: {
@@ -343,11 +344,13 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   authorName: {
     fontSize: 15,
+    flexShrink: 1,
   } as TextStyle,
   rolePill: {
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 8,
+    flexShrink: 0,
   } as ViewStyle,
   roleTxt: {
     fontSize: 11,
@@ -400,6 +403,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   actionBtnTxt: {
     fontSize: 14,
+    flexShrink: 1,
   } as TextStyle,
 });
 

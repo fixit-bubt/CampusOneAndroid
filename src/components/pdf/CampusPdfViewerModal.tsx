@@ -379,7 +379,7 @@ export function CampusPdfViewerModal({
                     activeOpacity={0.8}
                   >
                     <Feather name="rotate-cw" size={15} color="#fff" style={{ marginRight: 6 }} />
-                    <Text style={[styles.retryBtnTxt, { fontFamily: FontFamily.jakartaBold }]}>Retry</Text>
+                    <Text style={[styles.retryBtnTxt, { fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>Retry</Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity
@@ -388,7 +388,7 @@ export function CampusPdfViewerModal({
                     activeOpacity={0.8}
                   >
                     <Feather name="external-link" size={15} color={C.text} style={{ marginRight: 6 }} />
-                    <Text style={[styles.browserBtnTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                    <Text style={[styles.browserBtnTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                       Open in Browser
                     </Text>
                   </TouchableOpacity>
@@ -566,7 +566,7 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   errorCard: {
-    width: '90%',
+    width: '100%',
     maxWidth: 340,
     alignItems: 'center',
     padding: 24,
@@ -601,10 +601,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 10,
     paddingVertical: 12,
     borderRadius: 10,
   },
   retryBtnTxt: {
+    flexShrink: 1,
     color: '#ffffff',
     fontSize: 14,
   },
@@ -613,11 +615,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 10,
     paddingVertical: 12,
     borderRadius: 10,
     borderWidth: 1,
   },
   browserBtnTxt: {
+    flexShrink: 1,
     fontSize: 13,
   },
   sheetOverlay: {

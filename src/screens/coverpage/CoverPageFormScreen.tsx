@@ -1057,7 +1057,7 @@ export function CoverPageFormScreen({ navigation }: any) {
                   <View style={styles.toolIcon}>
                     <Text style={{ fontFamily: FontFamily.jakartaBold, fontSize: 13, color: C.text }}>{i + 1}</Text>
                   </View>
-                  <View style={{ flex: 1.3, marginRight: 8 }}>
+                  <View style={{ flex: 1.3, minWidth: 0, marginRight: 8 }}>
                     <Text style={[styles.barLabel, { color: C.text3, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
                       MEMBER {i + 1} NAME
                     </Text>
@@ -1069,7 +1069,7 @@ export function CoverPageFormScreen({ navigation }: any) {
                       placeholderTextColor={C.textMuted}
                     />
                   </View>
-                  <View style={{ flex: 1 }}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
                     <Text style={[styles.barLabel, { color: C.text3, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
                       ID
                     </Text>
@@ -1193,7 +1193,7 @@ export function CoverPageFormScreen({ navigation }: any) {
             ) : (
               <Feather name="file-text" size={18} color={C.white} />
             )}
-            <Text style={[styles.genBtnText, { color: C.white, fontFamily: FontFamily.jakartaBold }]}>
+            <Text style={[styles.genBtnText, { color: C.white, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
               {generating ? (t.coverpage2?.generating ?? 'Generating PDF…') : 'Generate Official Cover Page'}
             </Text>
           </TouchableOpacity>
@@ -1451,7 +1451,7 @@ export function CoverPageFormScreen({ navigation }: any) {
               <Avatar uri={item.photo_url} name={item.name} size="md" />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Text style={[styles.childTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
+                  <Text style={[styles.childTitle, { color: C.text, fontFamily: FontFamily.jakartaBold, flexShrink: 1 }]} numberOfLines={1}>
                     {item.name}
                   </Text>
                   {item.short_code ? (
@@ -1609,10 +1609,10 @@ function Bar72({
         <>
           <View style={[styles.verticalDivider, { backgroundColor: C.border }]} />
           <View style={styles.statCol}>
-            <Text style={[styles.statVal, { color: C.text, fontFamily: FontFamily.jakartaExtraBold }]}>
+            <Text style={[styles.statVal, { color: C.text, fontFamily: FontFamily.jakartaExtraBold }]} numberOfLines={1}>
               {statValue}
             </Text>
-            <Text style={[styles.statSub, { color: C.text3, fontFamily: FontFamily.jakartaBold }]}>
+            <Text style={[styles.statSub, { color: C.text3, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
               {statLabel ?? 'SELECT'}
             </Text>
           </View>
@@ -1733,7 +1733,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 13,
-    height: 72,
+    minHeight: 72,
+    paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 16,
     borderWidth: 1,
@@ -1745,7 +1746,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 13,
-    height: 72,
+    minHeight: 72,
+    paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 16,
     borderWidth: 1,
@@ -1799,6 +1801,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 1.5,
     borderRadius: 6,
+    flexShrink: 0,
   } as ViewStyle,
 
   codeBadgeTxt: {
@@ -1908,6 +1911,7 @@ const styles = StyleSheet.create({
   genBtn: {
     flexDirection: 'row',
     height: 58,
+    paddingHorizontal: 16,
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
@@ -1917,6 +1921,7 @@ const styles = StyleSheet.create({
 
   genBtnText: {
     fontSize: FontSize.lg,
+    flexShrink: 1,
   } as any,
 
   overlay: {

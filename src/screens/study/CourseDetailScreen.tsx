@@ -3,7 +3,7 @@
 // be external links or files. Files open in an in-app browser tab; members can
 // bookmark, search, filter by exam, and sort. CRs verify/delete entries.
 import { useProgressiveCount } from '../../hooks/useProgressiveCount';
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useState, useCallback, useRef, useMemo } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet,
   ActivityIndicator, Alert, BackHandler, type ViewStyle,
@@ -805,6 +805,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     alignSelf: 'flex-start',
+    maxWidth: '100%',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
@@ -812,7 +813,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
     marginBottom: 8,
   } as ViewStyle,
-  readOnlyTxt: { fontSize: 11.5 } as any,
+  readOnlyTxt: { fontSize: 11.5, flexShrink: 1 } as any,
 
   forSaleWrap: { marginTop: 12 } as ViewStyle,
   forSaleTitle: { fontSize: 11, letterSpacing: 0.7, marginBottom: 8 } as any,
@@ -845,10 +846,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
+    minWidth: 0,
   } as ViewStyle,
   triggerLabel: {
     fontSize: 15,
     marginRight: 8,
+    flexShrink: 1,
   } as any,
   countBadge: {
     paddingHorizontal: 8,
@@ -875,10 +878,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
+    minWidth: 0,
   } as ViewStyle,
   itemLabel: {
     fontSize: 15,
     marginRight: 8,
+    flexShrink: 1,
   } as any,
   examChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1 } as ViewStyle,
   examTxt: { fontSize: 12.5 } as any,
@@ -906,9 +911,9 @@ const styles = StyleSheet.create({
   fileBody: { flex: 1, minWidth: 0 } as ViewStyle,
   fileName: { fontSize: 14.5 } as any,
   fileSize: { fontSize: 11.5, flexShrink: 1 } as any,
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 } as ViewStyle,
+  metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 4 } as ViewStyle,
   tagPill: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 8, paddingVertical: 2.5, borderRadius: 999 } as ViewStyle,
-  tagTxt: { fontSize: 10.5 } as any,
+  tagTxt: { fontSize: 10.5, flexShrink: 1 } as any,
   downloadBtn: { padding: 6, minWidth: 32, alignItems: 'center' } as ViewStyle,
   iconBtn: { padding: 8 } as ViewStyle,
 });

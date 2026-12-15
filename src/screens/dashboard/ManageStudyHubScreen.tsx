@@ -1101,7 +1101,7 @@ export function ManageStudyHubScreen({ navigation }: any) {
             <View style={[styles.sheetHandle, { backgroundColor: C.border }]} />
 
             <View style={styles.sheetHeaderRow}>
-              <Text style={[styles.sheetTitle, { color: C.text, fontFamily: FontFamily.jakartaExtraBold, marginBottom: 0 }]}>
+              <Text style={[styles.sheetTitle, { color: C.text, fontFamily: FontFamily.jakartaExtraBold, marginBottom: 0 }]} numberOfLines={1}>
                 {t.study2?.addIntake ?? 'Add Intake'}
               </Text>
               <TouchableOpacity
@@ -1205,7 +1205,7 @@ export function ManageStudyHubScreen({ navigation }: any) {
             <View style={[styles.sheetHandle, { backgroundColor: C.border }]} />
 
             <View style={styles.sheetHeaderRow}>
-              <Text style={[styles.sheetTitle, { color: C.text, fontFamily: FontFamily.jakartaExtraBold, marginBottom: 0 }]}>
+              <Text style={[styles.sheetTitle, { color: C.text, fontFamily: FontFamily.jakartaExtraBold, marginBottom: 0 }]} numberOfLines={1}>
                 Reject Section Request
               </Text>
               <TouchableOpacity
@@ -1351,7 +1351,7 @@ export function ManageStudyHubScreen({ navigation }: any) {
             <View style={[styles.sheetHandle, { backgroundColor: C.border }]} />
 
             <View style={styles.sheetHeaderRow}>
-              <Text style={[styles.sheetTitle, { color: C.text, fontFamily: FontFamily.jakartaExtraBold, marginBottom: 0 }]}>
+              <Text style={[styles.sheetTitle, { color: C.text, fontFamily: FontFamily.jakartaExtraBold, marginBottom: 0 }]} numberOfLines={1}>
                 {t.study2?.addSection ?? 'Add Section'}
               </Text>
               <TouchableOpacity
@@ -1618,10 +1618,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 10,
     marginBottom: 14,
   } as ViewStyle,
   sheetTitle: {
     fontSize: 16.5,
+    flex: 1,
   } as any,
   sheetCloseBtn: {
     width: 32,

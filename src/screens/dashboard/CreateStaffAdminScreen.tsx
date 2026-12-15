@@ -385,7 +385,7 @@ export function CreateStaffAdminScreen({ navigation }: any) {
           <View style={[styles.sheetHandle, { backgroundColor: C.border2 }]} />
 
           <View style={styles.sheetHeaderRow}>
-            <View>
+            <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={[styles.sheetTitle, { color: C.text, fontFamily: FontFamily.jakartaExtraBold }]}>
                 Select Assigned Trade
               </Text>
@@ -571,6 +571,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 12,
     marginBottom: 16,
   } as ViewStyle,
   sheetTitle: {
@@ -600,7 +601,8 @@ const styles = StyleSheet.create({
     paddingTop: 14,
   } as ViewStyle,
   tradeModalRow58: {
-    height: 58,
+    minHeight: 58,
+    paddingVertical: 8,
     borderRadius: 16,
     borderWidth: 1,
     flexDirection: 'row',
@@ -611,6 +613,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   tradeModalLeading: {
     flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,

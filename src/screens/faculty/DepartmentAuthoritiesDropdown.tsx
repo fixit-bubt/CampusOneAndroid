@@ -340,6 +340,7 @@ const styles = StyleSheet.create({
   sectionHeaderText: {
     fontSize: 10.5,
     letterSpacing: 0.5,
+    flex: 1,
   } as TextStyle,
 
   // Universal 72dp Teacher Bar for Authorities
@@ -391,7 +392,7 @@ const styles = StyleSheet.create({
 
   locationTxt: {
     fontSize: 11,
-    flexShrink: 0,
+    flexShrink: 1,
   } as TextStyle,
 
   roleBadge: {

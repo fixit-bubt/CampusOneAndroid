@@ -189,7 +189,7 @@ function PickerField({ C, label, required, value, placeholder, onPress }: {
         style={[styles.input, styles.pickRow, { backgroundColor: C.surface, borderColor: C.border }]}
         onPress={onPress} activeOpacity={0.7}
       >
-        <Text style={{ color: value ? C.text : C.textMuted, fontFamily: FontFamily.jakartaRegular, fontSize: 15 }} numberOfLines={1}>
+        <Text style={{ flex: 1, marginRight: 8, color: value ? C.text : C.textMuted, fontFamily: FontFamily.jakartaRegular, fontSize: 15 }} numberOfLines={1}>
           {value || placeholder}
         </Text>
         <Icon name="chevD" size={18} color={C.textMuted} />

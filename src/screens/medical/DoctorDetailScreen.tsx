@@ -395,6 +395,7 @@ export function DoctorDetailScreen({ route, navigation }: any) {
                   styles.counselingActionTxt,
                   { color: C.white, fontFamily: FontFamily.jakartaBold },
                 ]}
+                numberOfLines={1}
               >
                 {t.medical2.requestCounseling}
               </Text>
@@ -415,6 +416,7 @@ export function DoctorDetailScreen({ route, navigation }: any) {
                 styles.actionBtnTxt,
                 { color: MED_COLOR, fontFamily: FontFamily.jakartaBold },
               ]}
+              numberOfLines={1}
             >
               {t.medical2.callDesk}
             </Text>
@@ -434,6 +436,7 @@ export function DoctorDetailScreen({ route, navigation }: any) {
                 styles.actionBtnTxt,
                 { color: C.text, fontFamily: FontFamily.jakartaBold },
               ]}
+              numberOfLines={1}
             >
               {t.medical2.sendEmail}
             </Text>
@@ -580,7 +583,9 @@ const styles = StyleSheet.create({
   counselingTitle: { fontSize: 14 } as any,
   counselingSub: { fontSize: 12, marginTop: 2 } as any,
   counselingActionBtn: {
-    height: 58,
+    minHeight: 58,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     borderRadius: 16,
     flexDirection: 'row',
     alignItems: 'center',
@@ -588,7 +593,7 @@ const styles = StyleSheet.create({
     gap: 8,
     marginTop: 14,
   } as ViewStyle,
-  counselingActionTxt: { fontSize: 14.5 } as any,
+  counselingActionTxt: { fontSize: 14.5, flexShrink: 1 } as any,
 
   actionRow: {
     flexDirection: 'row',
@@ -597,14 +602,16 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   actionBtn: {
     flex: 1,
-    height: 58,
+    minHeight: 58,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     borderRadius: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   } as ViewStyle,
-  actionBtnTxt: { fontSize: 14.5 } as any,
+  actionBtnTxt: { fontSize: 14.5, flexShrink: 1 } as any,
 
   sectionLabel: {
     fontSize: 11,
@@ -622,9 +629,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     flexShrink: 0,
   } as ViewStyle,
-  schedBody: { flex: 1 } as ViewStyle,
+  schedBody: { flex: 1, minWidth: 0 } as ViewStyle,
   schedLabel: { fontSize: 13.5 } as any,
-  schedValue: { fontSize: 13, flexShrink: 0 } as any,
+  schedValue: { fontSize: 13, flexShrink: 1, maxWidth: '58%', textAlign: 'right' } as any,
   divider: { height: StyleSheet.hairlineWidth } as ViewStyle,
 
   guideCard: {

@@ -96,7 +96,7 @@ function StatusBadge({ status, countdown, C }: { status: EventLiveStatus; countd
   return (
     <View style={[styles.statusPill, { backgroundColor: bg }]}>
       <View style={[styles.statusDot, { backgroundColor: dotColor }]} />
-      <Text style={[styles.statusText, { color: fg, fontFamily: FontFamily.jakartaBold }]}>
+      <Text style={[styles.statusText, { color: fg, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
         {status === 'Ongoing' ? 'Live' : status} · {countdown}
       </Text>
     </View>
@@ -529,6 +529,7 @@ export function EventsBrowseScreen({ navigation }: any) {
 
             <View style={styles.catStatCol}>
               <Text
+                numberOfLines={1}
                 style={[
                   styles.catStatVal,
                   {
@@ -540,6 +541,7 @@ export function EventsBrowseScreen({ navigation }: any) {
                 {catCounts[category] ?? 0}
               </Text>
               <Text
+                numberOfLines={1}
                 style={[
                   styles.catStatSub,
                   {
@@ -625,7 +627,7 @@ export function EventsBrowseScreen({ navigation }: any) {
 
             <ScrollView style={{ maxHeight: 460 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
               <View style={styles.modalBarsContainer}>
-                {EVENT_CATEGORIES.map((cat, idx) => {
+                {EVENT_CATEGORIES.map(cat => {
                   const active = category === cat.id;
                   const catThemeColor = cat.color ?? C.brand;
                   const catCount = catCounts[cat.id] ?? 0;
@@ -674,6 +676,7 @@ export function EventsBrowseScreen({ navigation }: any) {
 
                       <View style={styles.catStatCol}>
                         <Text
+                          numberOfLines={1}
                           style={[
                             styles.catStatVal,
                             {
@@ -685,6 +688,7 @@ export function EventsBrowseScreen({ navigation }: any) {
                           {catCount}
                         </Text>
                         <Text
+                          numberOfLines={1}
                           style={[
                             styles.catStatSub,
                             {
@@ -734,13 +738,14 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
   } as ViewStyle,
   catDropdownBtn: {
-    height: 72,
+    minHeight: 72,
+    paddingVertical: 10,
     borderRadius: 16,
     borderWidth: 1,
     paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
-    overflow: 'visible',
+    overflow: 'hidden',
   } as ViewStyle,
   catIconBox: {
     width: 44,
@@ -752,6 +757,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   catTextWrap: {
     flex: 1,
+    minWidth: 0,
     justifyContent: 'center',
     marginLeft: 12,
   } as ViewStyle,
@@ -837,10 +843,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 14,
-    height: 72,
+    paddingVertical: 10,
+    minHeight: 72,
     borderRadius: 16,
     borderWidth: 1,
-    overflow: 'visible',
+    overflow: 'hidden',
   } as ViewStyle,
   pickerBarIconBox: {
     width: 44,
@@ -852,6 +859,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   pickerBarTextWrap: {
     flex: 1,
+    minWidth: 0,
     justifyContent: 'center',
     marginLeft: 12,
   } as ViewStyle,
@@ -915,7 +923,7 @@ const styles = StyleSheet.create({
   catIconCircle: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' } as ViewStyle,
   fallbackCatText: { fontSize: 12.5 } as any,
   cardBody: { padding: 14 } as ViewStyle,
-  topBadgeRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 } as ViewStyle,
+  topBadgeRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 8 } as ViewStyle,
   statusPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -925,7 +933,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   } as ViewStyle,
   statusDot: { width: 6, height: 6, borderRadius: 3 } as ViewStyle,
-  statusText: { fontSize: 11 } as any,
+  statusText: { fontSize: 11, flexShrink: 1 } as any,
   officialBadge: { paddingHorizontal: 7, paddingVertical: 3, borderRadius: 10 } as ViewStyle,
   officialBadgeText: { fontSize: 10.5 } as any,
   cardTitle: { fontSize: 15.5, lineHeight: 21, marginBottom: 8 } as any,

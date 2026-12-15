@@ -609,6 +609,7 @@ export function MedicalScreen({ navigation }: any) {
                     styles.heroTabletLabel,
                     { color: C.textMuted, fontFamily: FontFamily.jakartaBold },
                   ]}
+                  numberOfLines={1}
                 >
                   {isBn ? 'সাপ্তাহিক সময়সূচি' : 'CLINIC HOURS'}
                 </Text>
@@ -645,6 +646,7 @@ export function MedicalScreen({ navigation }: any) {
                     styles.heroTabletLabel,
                     { color: MED_COLOR, fontFamily: FontFamily.jakartaBold },
                   ]}
+                  numberOfLines={1}
                 >
                   {isBn ? 'জরুরি কল ও ইন্টারকম' : 'DIRECT DESK & INTERCOM'}
                 </Text>
@@ -667,6 +669,7 @@ export function MedicalScreen({ navigation }: any) {
                     styles.heroTabletPillTxt,
                     { color: C.white, fontFamily: FontFamily.jakartaBold },
                   ]}
+                  numberOfLines={1}
                 >
                   {isBn ? 'কল' : 'CALL'}
                 </Text>
@@ -1586,7 +1589,7 @@ export function MedicalScreen({ navigation }: any) {
                   onPress={() => setEditIsOnLeave((v) => !v)}
                   activeOpacity={0.8}
                 >
-                  <View style={{ flex: 1 }}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
                     <Text
                       style={[
                         styles.toggleLabel,
@@ -1763,7 +1766,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     paddingHorizontal: 12,
-    height: 52,
+    paddingVertical: 8,
+    minHeight: 52,
     borderRadius: 16,
     borderWidth: 1,
   } as ViewStyle,
@@ -1824,7 +1828,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    height: 72,
+    minHeight: 72,
+    paddingVertical: 10,
     borderRadius: 16,
     paddingHorizontal: 14,
     borderWidth: 1,
@@ -1860,6 +1865,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     minWidth: 42,
     marginRight: 4,
+    flexShrink: 0,
   } as ViewStyle,
   dropdownStatVal: {
     fontSize: 16.5,
@@ -1885,8 +1891,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    height: 72,
+    minHeight: 72,
     paddingHorizontal: 14,
+    paddingVertical: 10,
     borderRadius: 16,
     borderWidth: 1,
   } as ViewStyle,
@@ -1909,9 +1916,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 7,
     paddingVertical: 4,
     borderRadius: 8,
+    maxWidth: 118,
   } as ViewStyle,
   dutyLiveDot: { width: 5.5, height: 5.5, borderRadius: 3 } as ViewStyle,
-  dutyBadgeTxt72: { fontSize: 10.5 } as any,
+  dutyBadgeTxt72: { fontSize: 10.5, flexShrink: 1 } as any,
   adminQuickBtn36: {
     width: 36,
     height: 36,
@@ -1944,8 +1952,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    height: 72,
+    minHeight: 72,
     paddingHorizontal: 14,
+    paddingVertical: 10,
     borderRadius: 16,
     borderWidth: 1,
   } as ViewStyle,
@@ -1960,7 +1969,7 @@ const styles = StyleSheet.create({
   srvBody72: { flex: 1, minWidth: 0, justifyContent: 'center' } as ViewStyle,
   srvTitle72: { fontSize: 14.5 } as any,
   srvDesc72: { fontSize: 11.5, marginTop: 2 } as any,
-  srvBadge72: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 } as ViewStyle,
+  srvBadge72: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, flexShrink: 0 } as ViewStyle,
   srvBadgeTxt72: { fontSize: 10.5 } as any,
 
   // Dispensary Meds Dropdown & 72dp Rows
@@ -1968,7 +1977,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    height: 72,
+    minHeight: 72,
+    paddingVertical: 10,
     borderRadius: 16,
     paddingHorizontal: 14,
     borderWidth: 1,
@@ -1980,8 +1990,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    height: 72,
+    minHeight: 72,
     paddingHorizontal: 14,
+    paddingVertical: 10,
     borderRadius: 16,
     borderWidth: 1,
     borderLeftWidth: 4.5,
@@ -1998,7 +2009,7 @@ const styles = StyleSheet.create({
   medBody72: { flex: 1, minWidth: 0, justifyContent: 'center' } as ViewStyle,
   medName72: { fontSize: 14.5 } as any,
   medSub72: { fontSize: 11.5, marginTop: 2 } as any,
-  freeBadge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 } as ViewStyle,
+  freeBadge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, flexShrink: 0 } as ViewStyle,
   freeBadgeTxt: { fontSize: 11 } as any,
 
   // Tab 3: Emergency & Hotlines
@@ -2024,8 +2035,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    height: 72,
+    minHeight: 72,
     paddingHorizontal: 14,
+    paddingVertical: 10,
     borderRadius: 16,
     borderWidth: 1,
   } as ViewStyle,
@@ -2045,6 +2057,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 6,
     borderRadius: 10,
+    flexShrink: 0,
   } as ViewStyle,
   callBadgeTxt: { fontSize: 11.5 } as any,
 
@@ -2054,8 +2067,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    height: 72,
+    minHeight: 72,
     paddingHorizontal: 14,
+    paddingVertical: 10,
     borderRadius: 16,
     borderWidth: 1,
   } as ViewStyle,
@@ -2092,7 +2106,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    height: 72,
+    minHeight: 72,
+    paddingVertical: 10,
     borderRadius: 16,
     paddingHorizontal: 14,
     borderWidth: 1,
@@ -2151,7 +2166,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    height: 72,
+    minHeight: 72,
+    paddingVertical: 10,
     borderRadius: 16,
     paddingHorizontal: 14,
     borderWidth: 1,
@@ -2188,8 +2204,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    height: 72,
+    minHeight: 72,
     paddingHorizontal: 14,
+    paddingVertical: 10,
     borderRadius: 16,
     borderWidth: 1,
   } as ViewStyle,

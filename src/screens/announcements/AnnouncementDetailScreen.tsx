@@ -302,7 +302,7 @@ export function AnnouncementDetailScreen({ route, navigation }: any) {
           <View style={[styles.officialBanner, { backgroundColor: isDark ? 'rgba(59, 130, 246, 0.14)' : '#e0edff', borderColor: '#93c5fd' }]}>
             <View style={styles.officialBannerLeft}>
               <Feather name="shield" size={16} color={C.brand} />
-              <View>
+              <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={[styles.officialBannerTitle, { color: '#1d4ed8', fontFamily: FontFamily.jakartaBold }]}>
                   {t.announce2.bubtOfficial}
                 </Text>
@@ -750,13 +750,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderRadius: Radius.lg,
     borderWidth: 1,
     marginBottom: 14,
   } as ViewStyle,
-  officialBannerLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 } as ViewStyle,
+  officialBannerLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 } as ViewStyle,
   officialBannerTitle: { fontSize: 13 } as any,
   officialBannerCode: { fontSize: 11, marginTop: 1 } as any,
   adminStrip: {
@@ -788,7 +789,8 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   adminToggleBtn: {
     flex: 1,
-    height: 50,
+    minHeight: 50,
+    overflow: 'hidden',
     borderRadius: 12,
     borderWidth: 1,
     flexDirection: 'row',
@@ -799,6 +801,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   adminToggleTxt: {
     fontSize: 12,
+    flexShrink: 1,
   } as any,
   openWebBtn: { padding: 4 } as ViewStyle,
 
@@ -817,12 +820,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
+    maxWidth: '100%',
     paddingHorizontal: 8,
     paddingVertical: 4.5,
     borderRadius: 8,
   } as ViewStyle,
   attrText: {
     fontSize: 11,
+    flexShrink: 1,
   } as any,
   priDot: {
     width: 6,
@@ -832,7 +837,7 @@ const styles = StyleSheet.create({
 
   title: { fontSize: 20, letterSpacing: -0.4, marginTop: 14, lineHeight: 28 } as any,
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 } as ViewStyle,
-  meta: { fontSize: 12.5 } as any,
+  meta: { flex: 1, fontSize: 12.5 } as any,
   body: { fontSize: 14.5, lineHeight: 24, marginTop: 16 } as any,
 
   // Image Card

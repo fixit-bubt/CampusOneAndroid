@@ -308,7 +308,7 @@ export function BusScreen({ navigation }: any) {
             <View style={styles.heroTop}>
               <View style={[styles.heroBadge, { backgroundColor: C.surface2, borderColor: C.border }]}>
                 <Feather name="clock" size={13} color={C.text} />
-                <Text style={[styles.heroBadgeTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.heroBadgeTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   {direction === 'to'
                     ? (isBn ? 'ক্যাম্পাসে যাওয়ার পরবর্তী বাস' : 'Next shuttle to campus')
                     : (isBn ? 'ক্যাম্পাস থেকে ফেরার পরবর্তী বাস' : 'Next shuttle from campus')}
@@ -415,7 +415,7 @@ export function BusScreen({ navigation }: any) {
                     {matchedStop && (
                       <View style={[styles.matchedPill, { backgroundColor: C.surface2, borderColor: C.border }]}>
                         <Feather name="map-pin" size={11} color={C.text} />
-                        <Text style={[styles.matchedPillTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                        <Text style={[styles.matchedPillTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                           {isBn ? `স্টপেজ: ${matchedStop}` : `Stops at ${matchedStop}`}
                         </Text>
                       </View>
@@ -582,6 +582,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     marginBottom: 8,
   } as ViewStyle,
   heroBadge: {
@@ -592,14 +593,17 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 8,
     overflow: 'visible',
+    flexShrink: 1,
   } as ViewStyle,
   heroBadgeTxt: {
     fontSize: 12,
+    flexShrink: 1,
   } as any,
   waitPill: {
     paddingHorizontal: 9,
     paddingVertical: 3.5,
     borderRadius: 20,
+    flexShrink: 0,
   } as ViewStyle,
   waitPillTxt: {
     fontSize: 11.5,
@@ -621,11 +625,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     borderTopWidth: 1,
     paddingTop: 8,
   } as ViewStyle,
   heroMeta: {
     fontSize: 12,
+    flex: 1,
+    minWidth: 0,
   } as any,
 
   list: { gap: 10 } as ViewStyle,
@@ -645,7 +652,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     flexShrink: 0,
   } as ViewStyle,
-  cardBody: { flex: 1 } as ViewStyle,
+  cardBody: { flex: 1, minWidth: 0 } as ViewStyle,
   cardTitle: {
     fontSize: 15,
   } as TextStyle,
@@ -667,12 +674,14 @@ const styles = StyleSheet.create({
   } as TextStyle,
   cardStops: {
     fontSize: 12.5,
+    flexShrink: 1,
   } as TextStyle,
   matchedPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
     alignSelf: 'flex-start',
+    maxWidth: '100%',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 8,
@@ -681,6 +690,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   matchedPillTxt: {
     fontSize: 11.5,
+    flexShrink: 1,
   } as TextStyle,
   cardMeta: {
     flexDirection: 'row',
@@ -776,6 +786,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    flexShrink: 0,
   } as ViewStyle,
   adminEditBtn: {
     flexDirection: 'row',

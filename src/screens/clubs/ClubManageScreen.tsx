@@ -198,7 +198,7 @@ export function ClubManageScreen({ route, navigation }: any) {
                 size={28}
                 color={C.text}
               />
-              <Text style={[styles.barTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+              <Text style={[styles.barTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                 {category}
               </Text>
             </View>
@@ -280,7 +280,7 @@ export function ClubManageScreen({ route, navigation }: any) {
                             activeOpacity={0.75}
                           >
                             <Feather name="award" size={13} color={C.brand} />
-                            <Text style={[styles.makeBtnTxt, { color: C.brand, fontFamily: FontFamily.jakartaBold }]}>
+                            <Text style={[styles.makeBtnTxt, { color: C.brand, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                               Handover
                             </Text>
                           </TouchableOpacity>
@@ -338,6 +338,7 @@ export function ClubManageScreen({ route, navigation }: any) {
                         color={C.text}
                       />
                       <Text
+                        numberOfLines={1}
                         style={[
                           styles.barTitle,
                           {
@@ -411,9 +412,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 14,
     flex: 1,
+    minWidth: 0,
   } as ViewStyle,
   barTitle: {
     fontSize: 14.5,
+    flexShrink: 1,
   } as TextStyle,
   input58: {
     fontSize: 14.5,
@@ -492,7 +495,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: 12,
-    height: 36,
+    paddingVertical: 6,
+    minHeight: 36,
     borderRadius: 10,
     borderWidth: 1,
   } as ViewStyle,

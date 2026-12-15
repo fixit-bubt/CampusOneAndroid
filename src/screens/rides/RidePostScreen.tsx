@@ -375,7 +375,7 @@ export function RidePostScreen({ route, navigation }: any) {
           {/* 3. Origin & Destination: Universal 72dp Dropdown System (100% Blood Parity) */}
           {/* Bar 1: Pickup Location (From) */}
           <View style={styles.labelRow}>
-            <Text style={[styles.sectionLabel, { color: C.textMuted, fontFamily: FontFamily.jakartaBold, marginTop: 0, marginBottom: 0 }]}>
+            <Text style={[styles.sectionLabel, { color: C.textMuted, fontFamily: FontFamily.jakartaBold, marginTop: 0, marginBottom: 0, flexShrink: 1 }]}>
               {isOffer ? (t.rides2.from ?? 'PICKUP LOCATION / FROM') : 'YOUR LOCATION / FROM'} *
             </Text>
             <TouchableOpacity
@@ -471,7 +471,7 @@ export function RidePostScreen({ route, navigation }: any) {
 
           {/* Bar 2: Destination (To) */}
           <View style={styles.labelRow}>
-            <Text style={[styles.sectionLabel, { color: C.textMuted, fontFamily: FontFamily.jakartaBold, marginTop: 0, marginBottom: 0 }]}>
+            <Text style={[styles.sectionLabel, { color: C.textMuted, fontFamily: FontFamily.jakartaBold, marginTop: 0, marginBottom: 0, flexShrink: 1 }]}>
               {t.rides2.to ?? 'DESTINATION / TO'} *
             </Text>
             <TouchableOpacity
@@ -621,7 +621,7 @@ export function RidePostScreen({ route, navigation }: any) {
                   },
                 ]}
               >
-                <Text style={[styles.timePreviewTxt, { color: accentColor, fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.timePreviewTxt, { color: accentColor, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   {formatTime(time)}
                 </Text>
               </View>
@@ -674,7 +674,7 @@ export function RidePostScreen({ route, navigation }: any) {
                   placeholder="40"
                   placeholderTextColor={C.textMuted}
                 />
-                <Text style={[styles.perSeatLabel, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]}>
+                <Text style={[styles.perSeatLabel, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
                   / seat
                 </Text>
               </View>
@@ -804,7 +804,7 @@ export function RidePostScreen({ route, navigation }: any) {
               {/* Exact Manual Time Input Bar at top of modal */}
               <View style={[styles.modalCustomTimeBar, { backgroundColor: C.surface2, borderColor: C.border }]}>
                 <Feather name="edit-3" size={15} color={accentColor} style={{ marginLeft: 10, marginRight: 6 }} />
-                <Text style={[styles.modalCustomTimeLabel, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                <Text style={[styles.modalCustomTimeLabel, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                   Custom:
                 </Text>
                 <TextInput
@@ -821,7 +821,7 @@ export function RidePostScreen({ route, navigation }: any) {
                   onPress={() => setTimeModalVisible(false)}
                   activeOpacity={0.8}
                 >
-                  <Text style={[styles.modalCustomTimeApplyTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]}>
+                  <Text style={[styles.modalCustomTimeApplyTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
                     Set Time
                   </Text>
                 </TouchableOpacity>
@@ -961,6 +961,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     marginTop: 14,
     marginBottom: 6,
   } as ViewStyle,
@@ -971,6 +972,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 8,
+    flexShrink: 0,
   } as ViewStyle,
   toggleModeTxt: {
     fontSize: 11.5,
@@ -980,7 +982,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    height: 72,
+    minHeight: 72,
     borderRadius: 16,
     paddingHorizontal: 14,
     borderWidth: 1,
@@ -991,6 +993,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     flex: 1,
+    minWidth: 0,
     height: '100%',
   } as ViewStyle,
   dropdownIconBox: {
@@ -1001,6 +1004,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   dropdownInfo: {
     flex: 1,
+    minWidth: 0,
     justifyContent: 'center',
   } as ViewStyle,
   dropdownValue: {
@@ -1010,6 +1014,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingLeft: 4,
+    flexShrink: 0,
   } as ViewStyle,
   clearPill: {
     width: 24,
@@ -1126,10 +1131,11 @@ const styles = StyleSheet.create({
   modalCustomTimeBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 42,
+    minHeight: 46,
     borderRadius: 12,
     borderWidth: 1,
     paddingHorizontal: 8,
+    paddingVertical: 4,
     marginBottom: 12,
     gap: 6,
   } as ViewStyle,
@@ -1138,6 +1144,7 @@ const styles = StyleSheet.create({
   } as TextStyle,
   modalCustomTimeInput: {
     flex: 1,
+    minWidth: 0,
     fontSize: 14,
     paddingVertical: 0,
     paddingHorizontal: 4,
@@ -1238,7 +1245,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     paddingHorizontal: 10,
-    gap: 8,
+    gap: 4,
   } as ViewStyle,
   currencyPrefixBox: {
     width: 32,
@@ -1246,18 +1253,21 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   } as ViewStyle,
   currencyPrefixTxt: {
     fontSize: 15,
   } as TextStyle,
   fareInput: {
     flex: 1,
+    minWidth: 0,
     height: '100%',
     fontSize: 16,
     paddingVertical: 0,
   } as TextStyle,
   perSeatLabel: {
     fontSize: 11.5,
+    flexShrink: 0,
   } as TextStyle,
 
   submitBtn: {
