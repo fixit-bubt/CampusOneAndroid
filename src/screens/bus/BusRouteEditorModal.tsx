@@ -1270,9 +1270,11 @@ const styles = StyleSheet.create({
 
   fullInput: {
     flex: 1,
-    height: '100%',
+    minWidth: 0,
+    minHeight: 40,
     fontSize: 14.5,
     paddingVertical: 0,
+    textAlignVertical: 'center',
   } as TextStyle,
 
   stopInlineInput: {

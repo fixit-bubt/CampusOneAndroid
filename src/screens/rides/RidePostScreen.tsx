@@ -985,6 +985,7 @@ const styles = StyleSheet.create({
     minHeight: 72,
     borderRadius: 16,
     paddingHorizontal: 14,
+    paddingVertical: 10,
     borderWidth: 1,
     gap: 12,
   } as ViewStyle,
@@ -994,7 +995,6 @@ const styles = StyleSheet.create({
     gap: 12,
     flex: 1,
     minWidth: 0,
-    height: '100%',
   } as ViewStyle,
   dropdownIconBox: {
     width: 44,

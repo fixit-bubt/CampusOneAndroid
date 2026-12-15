@@ -34,4 +34,15 @@ describe('text overflow hygiene', () => {
     const appSrc = fs.readFileSync(path.resolve(srcRoot, '../App.tsx'), 'utf8');
     expect(appSrc).not.toContain('defaultProps');
   });
+
+  it('does not nest percentage height: 100% children inside minHeight-only bars we refactored', () => {
+    expect(read('screens/blood/BloodScreen.tsx')).not.toMatch(/areaPickerBtn:\s*\{[^}]*height:\s*'100%'/);
+    expect(read('screens/rides/RidePostScreen.tsx')).not.toMatch(/dropdownMain:\s*\{[^}]*height:\s*'100%'/);
+    expect(read('screens/bus/BusRouteEditorModal.tsx')).not.toMatch(/fullInput:\s*\{[^}]*height:\s*'100%'/);
+  });
+
+  it('keeps scrollable modal sheets outside clickable backdrop wrappers', () => {
+    expect(read('screens/pdfmaker/MediaPickerModal.tsx')).toMatch(/<View style=\{styles\.albumModalBackdrop\}>/);
+    expect(read('screens/reports/ReportFormScreen.tsx')).not.toMatch(/<Pressable style=\{styles\.modalBackdrop\}/);
+  });
 });

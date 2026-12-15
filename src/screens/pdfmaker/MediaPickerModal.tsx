@@ -548,7 +548,8 @@ export function MediaPickerModal({
 
         {/* Album Selector Modal */}
         <Modal visible={showAlbumPicker} transparent animationType="fade" onRequestClose={() => setShowAlbumPicker(false)}>
-          <TouchableOpacity style={styles.albumModalBackdrop} activeOpacity={1} onPress={() => setShowAlbumPicker(false)}>
+          <View style={styles.albumModalBackdrop}>
+            <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={() => setShowAlbumPicker(false)} />
             <View style={[styles.albumSheet, { backgroundColor: C.surface, borderColor: C.border }]}>
               <View style={[styles.albumSheetHeader, { borderBottomColor: C.border }]}>
                 <Text style={[styles.albumSheetTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
@@ -606,7 +607,7 @@ export function MediaPickerModal({
                 })}
               </ScrollView>
             </View>
-          </TouchableOpacity>
+          </View>
         </Modal>
 
         {/* CamScanner Fullscreen Swipeable Preview Modal (GalleryPreviewActivity parity) */}

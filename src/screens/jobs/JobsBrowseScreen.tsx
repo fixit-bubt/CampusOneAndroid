@@ -548,7 +548,7 @@ export function JobsBrowseScreen({ navigation }: any) {
                         borderColor: SectorColors.jobs,
                       },
                     ]
-                  : [styles.dualBarBtnInactive, { backgroundColor: C.surface, borderColor: C.border }],
+                  : { backgroundColor: C.surface, borderColor: C.border },
               ]}
               onPress={() => setTypeModalVisible(true)}
               activeOpacity={0.75}
@@ -592,7 +592,7 @@ export function JobsBrowseScreen({ navigation }: any) {
                         borderColor: SectorColors.jobs,
                       },
                     ]
-                  : [styles.dualBarBtnInactive, { backgroundColor: C.surface, borderColor: C.border }],
+                  : { backgroundColor: C.surface, borderColor: C.border },
               ]}
               onPress={() => setDeptModalVisible(true)}
               activeOpacity={0.75}
@@ -1256,7 +1256,6 @@ const styles = StyleSheet.create({
   dualBarBtnActive: {
     borderWidth: 1.5,
   } as ViewStyle,
-  dualBarBtnInactive: {} as ViewStyle,
   dualBarTxt: {
     flex: 1,
     fontSize: 13.5,

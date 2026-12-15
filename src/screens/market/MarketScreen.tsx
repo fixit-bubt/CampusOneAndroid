@@ -483,14 +483,11 @@ export function MarketScreen({ navigation }: any) {
           style={[
             styles.dualBarBtn,
             category === 'all'
-              ? [
-                  styles.dualBarBtnActive,
-                  {
-                    backgroundColor: isDark ? `${MARKET_COLOR}22` : `${MARKET_COLOR}14`,
-                    borderColor: isDark ? `${MARKET_COLOR}66` : MARKET_COLOR,
-                  },
-                ]
-              : [styles.dualBarBtnInactive, { backgroundColor: C.surface, borderColor: C.border }],
+              ? {
+                  backgroundColor: isDark ? `${MARKET_COLOR}22` : `${MARKET_COLOR}14`,
+                  borderColor: isDark ? `${MARKET_COLOR}66` : MARKET_COLOR,
+                }
+              : { backgroundColor: C.surface, borderColor: C.border },
           ]}
           onPress={() => setCategory('all')}
           activeOpacity={0.75}
@@ -519,14 +516,11 @@ export function MarketScreen({ navigation }: any) {
           style={[
             styles.dualBarBtn,
             category !== 'all'
-              ? [
-                  styles.dualBarBtnActive,
-                  {
-                    backgroundColor: isDark ? `${currentCategoryMeta.fg}22` : `${currentCategoryMeta.fg}14`,
-                    borderColor: isDark ? `${currentCategoryMeta.fg}66` : currentCategoryMeta.fg,
-                  },
-                ]
-              : [styles.dualBarBtnInactive, { backgroundColor: C.surface, borderColor: C.border }],
+              ? {
+                  backgroundColor: isDark ? `${currentCategoryMeta.fg}22` : `${currentCategoryMeta.fg}14`,
+                  borderColor: isDark ? `${currentCategoryMeta.fg}66` : currentCategoryMeta.fg,
+                }
+              : { backgroundColor: C.surface, borderColor: C.border },
           ]}
           onPress={() => setCategoryModalVisible(true)}
           activeOpacity={0.75}
@@ -1034,8 +1028,6 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
   } as ViewStyle,
-  dualBarBtnActive: {} as ViewStyle,
-  dualBarBtnInactive: {} as ViewStyle,
   dualBarTxt: { fontSize: 13.5, flexShrink: 1 } as any,
 
   // Search & Filter Row (Directly above feed)

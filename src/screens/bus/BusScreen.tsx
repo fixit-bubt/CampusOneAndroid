@@ -267,7 +267,7 @@ export function BusScreen({ navigation }: any) {
         </View>
 
         {/* 58dp Search Bar */}
-        <View style={[styles.searchWrapper, { marginBottom: 12 }]}>
+        <View style={{ marginBottom: 12 }}>
           <View style={[styles.searchBar, { backgroundColor: C.surface, borderColor: C.border }]}>
             <Icon name="search" size={24} color={C.textMuted} />
             <TextInput
@@ -541,7 +541,6 @@ const styles = StyleSheet.create({
   safe: { flex: 1 } as ViewStyle,
   scroll: { paddingTop: 6, paddingBottom: 24 } as ViewStyle,
 
-  searchWrapper: {} as ViewStyle,
   searchBar: {
     height: Layout.controlHeight,
     borderRadius: Layout.controlRadius,

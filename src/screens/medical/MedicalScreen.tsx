@@ -690,7 +690,7 @@ export function MedicalScreen({ navigation }: any) {
 
         {/* TAB 1: DOCTORS & STAFF */}
         {(activeTab === 'staff' || panesReady) && (
-          <View style={[styles.tabContent, activeTab === 'staff' ? null : styles.hidden]}>
+          <View style={activeTab === 'staff' ? undefined : styles.hidden}>
             {/* Search Input */}
             <View
               style={[
@@ -905,7 +905,7 @@ export function MedicalScreen({ navigation }: any) {
 
         {/* TAB 2: CLINIC SERVICES & FREE MEDICINE */}
         {(activeTab === 'services' || panesReady) && (
-          <View style={[styles.tabContent, activeTab === 'services' ? null : styles.hidden]}>
+          <View style={activeTab === 'services' ? undefined : styles.hidden}>
             {/* Clinic Policy Card */}
             <View
               style={[
@@ -1184,7 +1184,7 @@ export function MedicalScreen({ navigation }: any) {
 
         {/* TAB 3: EMERGENCY & NEARBY HOSPITALS */}
         {(activeTab === 'emergency' || panesReady) && (
-          <View style={[styles.tabContent, activeTab === 'emergency' ? null : styles.hidden]}>
+          <View style={activeTab === 'emergency' ? undefined : styles.hidden}>
             {/* Emergency Hotline Header Card */}
             <View
               style={[
@@ -1562,7 +1562,7 @@ export function MedicalScreen({ navigation }: any) {
                 keyboardShouldPersistTaps="handled"
                 style={{ maxHeight: 460 }}
               >
-              <View style={styles.modalContent}>
+              <View>
                 <Text
                   style={[
                     styles.modalDocName,
@@ -1810,7 +1810,6 @@ const styles = StyleSheet.create({
 
   // Tabs
   tabContainer: { marginBottom: 12 } as ViewStyle,
-  tabContent: {} as ViewStyle,
 
   // Search & Filters
   searchBox: {
@@ -2197,7 +2196,6 @@ const styles = StyleSheet.create({
   } as ViewStyle,
 
   // Admin Modal Controls
-  modalContent: {} as ViewStyle,
   modalDocName: { fontSize: 15 } as any,
   modalDocSpec: { fontSize: 12.5, marginTop: 2, marginBottom: 14 } as any,
   toggleRow: {

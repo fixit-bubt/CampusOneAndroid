@@ -654,7 +654,7 @@ export function DirectoryScreen({ route, navigation }: any) {
                                 borderColor: isDark ? 'rgba(245, 158, 11, 0.45)' : '#fde68a',
                               },
                             ]
-                          : [styles.dualBarBtnInactive, { backgroundColor: C.surface, borderColor: C.border }],
+                          : { backgroundColor: C.surface, borderColor: C.border },
                       ]}
                       onPress={() => setClassmatesOnly(!classmatesOnly)}
                       activeOpacity={0.75}
@@ -681,7 +681,6 @@ export function DirectoryScreen({ route, navigation }: any) {
                     <View
                       style={[
                         styles.dualBarBtn,
-                        styles.dualBarBtnInactive,
                         { backgroundColor: C.surface, borderColor: C.border, opacity: 0.5 },
                       ]}
                     >
@@ -703,7 +702,7 @@ export function DirectoryScreen({ route, navigation }: any) {
                               borderColor: isDark ? `${currentDept.color}66` : currentDept.color,
                             },
                           ]
-                        : [styles.dualBarBtnInactive, { backgroundColor: C.surface, borderColor: C.border }],
+                        : { backgroundColor: C.surface, borderColor: C.border },
                     ]}
                     onPress={() => setDeptModalVisible(true)}
                     activeOpacity={0.75}
@@ -992,7 +991,6 @@ const styles = StyleSheet.create({
   dualBarBtnActive: {
     elevation: 1,
   } as ViewStyle,
-  dualBarBtnInactive: {} as ViewStyle,
   dualBarTxt: {
     fontSize: 13.5,
     flexShrink: 1,

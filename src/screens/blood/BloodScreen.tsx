@@ -70,7 +70,7 @@ function GroupBadge({ group, size = 42, isDark = true }: { group: string; size?:
         },
       ]}
     >
-      <Text style={[styles.groupText, { fontSize: size * 0.38, color: BLOOD_COLOR, fontFamily: FontFamily.jakartaExtraBold }]}>
+      <Text style={{ fontSize: size * 0.38, color: BLOOD_COLOR, fontFamily: FontFamily.jakartaExtraBold }}>
         {group}
       </Text>
     </View>
@@ -1358,6 +1358,7 @@ const styles = StyleSheet.create({
     minHeight: 58,
     overflow: 'hidden',
     paddingHorizontal: 12,
+    paddingVertical: 8,
     borderRadius: 16,
     borderWidth: 1,
     maxWidth: 175,
@@ -1369,7 +1370,7 @@ const styles = StyleSheet.create({
     gap: 7,
     flex: 1,
     minWidth: 0,
-    height: '100%',
+    alignSelf: 'stretch',
   } as ViewStyle,
   areaIconBox: {
     width: 28,
@@ -1393,7 +1394,7 @@ const styles = StyleSheet.create({
   } as TextStyle,
   areaClearBtn: {
     paddingLeft: 4,
-    height: '100%',
+    alignSelf: 'stretch',
     justifyContent: 'center',
     alignItems: 'center',
   } as ViewStyle,
@@ -1419,7 +1420,6 @@ const styles = StyleSheet.create({
   scroll: { paddingTop: 4, paddingBottom: 20 } as ViewStyle,
   list: { gap: 11 } as ViewStyle,
   groupBadge: { alignItems: 'center', justifyContent: 'center', flexShrink: 0 } as ViewStyle,
-  groupText: {} as any,
   reqCard: {
     padding: 14,
     borderRadius: 16,
