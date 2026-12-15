@@ -4525,3 +4525,24 @@ A friend shared a physical BUBT notice (Supplementary Mid-Term revised to 16 Nov
 - `npx tsc --noEmit` passed with 0 errors.
 - Jest test suite: 19 suites, 146 tests passing.
 - Local Android signed release APK (`gradlew assembleRelease`) built cleanly with R8 minification and installed + verified live launch on physical Android 17 USB device (`8734b5da`).
+
+
+---
+
+### 129. Unified Full-Page Scrollable Tabs & Inline Action Rows (Dec 15, 2026)
+
+#### 129.1 Scrollable Layout Standard & Changes
+- **Standardized Scroll Behavior:** On full pages and fullscreen modals, only the top navigation header (`SubBar` / `headerBar`) stays fixed. Segmented tabs, search/filter controls, and primary bottom action buttons live inside the scroll container (`KeyboardAwareScrollView`, `ScrollView`, or `FlatList` `ListHeaderComponent`) so the entire page scrolls naturally as one surface.
+- **Updated Screens & Fullscreen Modals (9 Files):**
+  - `src/components/profile/EditProfileModal.tsx`: Moved `SegmentedTabs` (`Academic / Contact / Privacy`), inline error banner, and `Cancel / Save Changes` action row inside `<KeyboardAwareScrollView>`; removed pinned `bottomBar`, dead `avatarWrap` wrapper/style, and redundant bottom spacer.
+  - `src/screens/reports/CampusIssuesScreen.tsx`: Moved `SegmentedTabs` (`Campus / My Reports`) into shared `listHeader` so tabs scroll up on both feeds.
+  - `src/screens/dashboard/AdminDashboardScreen.tsx`, `src/screens/dashboard/AllReportsScreen.tsx`, `src/screens/reports/ReportDetailScreen.tsx`: Moved the Assign Staff fullscreen modal context strip and `SegmentedTabs` (`Matching Trade / All Staff`) inside `<ScrollView>`.
+  - `src/screens/clubs/ClubAddMemberScreen.tsx` & `src/screens/dashboard/ManageStudyHubScreen.tsx`: Moved top search/filter bars into React-element `ListHeaderComponent` on always-mounted `<FlatList>`s (with loading/empty states in `ListEmptyComponent`) so controls scroll with the list and never lose `TextInput` focus while typing.
+  - `src/screens/bus/BusRouteEditorModal.tsx`: Moved `Save Route` button inline at the bottom of `<KeyboardAwareScrollView>` and deleted the absolute-positioned `bottomDock` and extra dock spacer padding.
+  - `src/screens/faculty/FacultyProfileScreen.tsx`: Moved `Draft Paper Proposal` + `Contact` buttons inline at the bottom of `<ScrollView>`, removed the absolute-positioned `bottomDock` and 100dp spacer, and deleted 6 dead styles (`pills`, `pill`, `pillTxt`, `qualRow`, `qualTxt`, `linkGridTxt`).
+- **Regression Guard:** Added `src/utils/__tests__/scrollLayoutHygiene.test.ts` verifying tabs, search headers, and primary action rows stay inside scroll containers with zero absolute `bottomDock` regressions.
+
+#### 129.2 Verification
+- `npx tsc --noEmit` passed with 0 errors.
+- Jest test suite: 21 suites, 156 tests passing.
+- Local Android signed release APK (`gradlew assembleRelease`) built cleanly and installed + launched on physical Android 17 USB device (`8734b5da`) with 0 runtime errors in `logcat`.

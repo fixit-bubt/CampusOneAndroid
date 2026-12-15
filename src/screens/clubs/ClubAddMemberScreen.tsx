@@ -180,118 +180,120 @@ export function ClubAddMemberScreen({ route, navigation }: any) {
     }
   }
 
+  const listHeader = (
+    <View>
+      <View style={[styles.bar58, { backgroundColor: C.surface, borderColor: C.border, marginBottom: 10 }]}>
+        <Feather name="search" size={20} color={C.textMuted} />
+        <TextInput
+          style={[styles.searchInput, { color: C.text, fontFamily: FontFamily.jakartaMedium }]}
+          placeholder="Search students..."
+          placeholderTextColor={C.textMuted}
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          returnKeyType="search"
+        />
+        {searchQuery.length > 0 && (
+          <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={8} activeOpacity={0.7}>
+            <Feather name="x-circle" size={18} color={C.textMuted} />
+          </TouchableOpacity>
+        )}
+      </View>
+
+      <TouchableOpacity
+        style={[
+          styles.bar58,
+          styles.dropdownBar,
+          { backgroundColor: C.surface, borderColor: C.border, marginBottom: 14 },
+        ]}
+        onPress={() => setDeptModalVisible(true)}
+        activeOpacity={0.75}
+      >
+        <View style={styles.barLeft}>
+          <Feather name={activeDeptObj.icon} size={28} color={C.text} />
+          <Text style={[styles.barTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
+            {activeDeptObj.name}
+          </Text>
+        </View>
+        <View style={styles.barRightGroup}>
+          {selectedDept !== 'All' && (
+            <View style={[styles.countPill, { backgroundColor: C.surface2 }]}>
+              <Text style={[styles.countPillTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                {filteredStudents.length}
+              </Text>
+            </View>
+          )}
+          <Feather name="chevron-down" size={20} color={C.textMuted} />
+        </View>
+      </TouchableOpacity>
+    </View>
+  );
+
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: C.bg }]}>
       <SubBar title="Add Club Member" onBack={() => navigation.goBack()} />
 
-      <View style={[styles.container, { paddingHorizontal: Layout.screenPadding }]}>
-        {/* 1. Universal 58dp Search Bar */}
-        <View style={[styles.bar58, { backgroundColor: C.surface, borderColor: C.border, marginBottom: 10 }]}>
-          <Feather name="search" size={20} color={C.textMuted} />
-          <TextInput
-            style={[styles.searchInput, { color: C.text, fontFamily: FontFamily.jakartaMedium }]}
-            placeholder="Search students..."
-            placeholderTextColor={C.textMuted}
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            returnKeyType="search"
-          />
-          {searchQuery.length > 0 && (
-            <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={8} activeOpacity={0.7}>
-              <Feather name="x-circle" size={18} color={C.textMuted} />
-            </TouchableOpacity>
-          )}
-        </View>
+      <FlatList
+        data={loading ? [] : filteredStudents}
+        keyExtractor={(item) => item.id}
+        showsVerticalScrollIndicator={false}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingHorizontal: Layout.screenPadding, paddingTop: 10, paddingBottom: 30 }}
+        ListHeaderComponent={listHeader}
+        ListEmptyComponent={
+          loading ? (
+            <View style={styles.center}>
+              <ActivityIndicator color={C.brand} size="large" />
+              <Text style={[styles.loadingTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium, marginTop: 10 }]}>
+                Loading student directory...
+              </Text>
+            </View>
+          ) : (
+            <View style={styles.emptyContainer}>
+              <Feather name="users" size={32} color={C.textMuted} />
+              <Text style={[styles.emptyTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                {searchQuery ? 'No students match your search' : 'No eligible students found in this department'}
+              </Text>
+            </View>
+          )
+        }
+        renderItem={({ item }) => {
+          const metaParts: string[] = [];
+          if (item.department) metaParts.push(item.department);
+          if (item.intake) metaParts.push(`Intake ${item.intake}`);
+          if (item.student_id) metaParts.push(item.student_id);
+          const metaLine = metaParts.join(' · ') || item.email || 'Student';
+          const isAdding = addingId === item.id;
 
-        {/* 2. Universal 58dp Department Dropdown Bar */}
-        <TouchableOpacity
-          style={[
-            styles.bar58,
-            styles.dropdownBar,
-            { backgroundColor: C.surface, borderColor: C.border, marginBottom: 14 },
-          ]}
-          onPress={() => setDeptModalVisible(true)}
-          activeOpacity={0.75}
-        >
-          <View style={styles.barLeft}>
-            <Feather name={activeDeptObj.icon} size={28} color={C.text} />
-            <Text style={[styles.barTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
-              {activeDeptObj.name}
-            </Text>
-          </View>
-          <View style={styles.barRightGroup}>
-            {selectedDept !== 'All' && (
-              <View style={[styles.countPill, { backgroundColor: C.surface2 }]}>
-                <Text style={[styles.countPillTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
-                  {filteredStudents.length}
+          return (
+            <View style={[styles.studentCard58, { backgroundColor: C.surface, borderColor: C.border }]}>
+              <Avatar uri={item.avatar_url} name={item.full_name} size="sm" />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[styles.studentName, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
+                  {item.full_name}
+                </Text>
+                <Text style={[styles.studentMeta, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
+                  {metaLine}
                 </Text>
               </View>
-            )}
-            <Feather name="chevron-down" size={20} color={C.textMuted} />
-          </View>
-        </TouchableOpacity>
-
-        {/* 3. Students List */}
-        {loading ? (
-          <View style={styles.center}>
-            <ActivityIndicator color={C.brand} size="large" />
-            <Text style={[styles.loadingTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium, marginTop: 10 }]}>
-              Loading student directory...
-            </Text>
-          </View>
-        ) : filteredStudents.length === 0 ? (
-          <View style={styles.emptyContainer}>
-            <Feather name="users" size={32} color={C.textMuted} />
-            <Text style={[styles.emptyTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
-              {searchQuery ? 'No students match your search' : 'No eligible students found in this department'}
-            </Text>
-          </View>
-        ) : (
-          <FlatList
-            data={filteredStudents}
-            keyExtractor={(item) => item.id}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ paddingBottom: 30 }}
-            renderItem={({ item }) => {
-              const metaParts: string[] = [];
-              if (item.department) metaParts.push(item.department);
-              if (item.intake) metaParts.push(`Intake ${item.intake}`);
-              if (item.student_id) metaParts.push(item.student_id);
-              const metaLine = metaParts.join(' · ') || item.email || 'Student';
-              const isAdding = addingId === item.id;
-
-              return (
-                <View style={[styles.studentCard58, { backgroundColor: C.surface, borderColor: C.border }]}>
-                  <Avatar uri={item.avatar_url} name={item.full_name} size="sm" />
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={[styles.studentName, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
-                      {item.full_name}
-                    </Text>
-                    <Text style={[styles.studentMeta, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
-                      {metaLine}
-                    </Text>
-                  </View>
-                  <TouchableOpacity
-                    style={[styles.addBtn, { backgroundColor: C.brand }]}
-                    onPress={() => handleAddMember(item)}
-                    disabled={isAdding}
-                    activeOpacity={0.8}
-                  >
-                    {isAdding ? (
-                      <ActivityIndicator color={C.white} size="small" />
-                    ) : (
-                      <Text style={[styles.addBtnTxt, { color: C.white, fontFamily: FontFamily.jakartaBold }]}>
-                        Add
-                      </Text>
-                    )}
-                  </TouchableOpacity>
-                </View>
-              );
-            }}
-          />
-        )}
-      </View>
+              <TouchableOpacity
+                style={[styles.addBtn, { backgroundColor: C.brand }]}
+                onPress={() => handleAddMember(item)}
+                disabled={isAdding}
+                activeOpacity={0.8}
+              >
+                {isAdding ? (
+                  <ActivityIndicator color={C.white} size="small" />
+                ) : (
+                  <Text style={[styles.addBtnTxt, { color: C.white, fontFamily: FontFamily.jakartaBold }]}>
+                    Add
+                  </Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          );
+        }}
+      />
 
       {/* ─────────────────────────────────────────────────────────────
           DEPARTMENT SELECTION BOTTOM SHEET (58dp Option Bars)
@@ -361,7 +363,6 @@ export function ClubAddMemberScreen({ route, navigation }: any) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 } as ViewStyle,
-  container: { flex: 1, paddingTop: 10 } as ViewStyle,
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 60 } as ViewStyle,
   loadingTxt: { fontSize: 13 } as TextStyle,
 

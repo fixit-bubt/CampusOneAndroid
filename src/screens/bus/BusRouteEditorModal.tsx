@@ -478,7 +478,7 @@ export function BusRouteEditorModal({
           bottomOffset={24}
           contentContainerStyle={[
             styles.scroll,
-            { paddingHorizontal: Layout.screenPadding, paddingBottom: Math.max(insets.bottom + 80, 100) },
+            { paddingHorizontal: Layout.screenPadding, paddingBottom: Math.max(insets.bottom, 20) + 16 },
           ]}
           keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
@@ -1166,45 +1166,31 @@ export function BusRouteEditorModal({
               )}
             </View>
 
-            <View style={{ height: 20 }} />
+            <TouchableOpacity
+              style={[
+                styles.bar58,
+                styles.submitBtn,
+                {
+                  backgroundColor: C.text,
+                  opacity: name.trim() && !saving ? 1 : 0.4,
+                },
+              ]}
+              onPress={handleSave}
+              disabled={!name.trim() || saving}
+              activeOpacity={0.85}
+            >
+              {saving ? (
+                <ActivityIndicator color={C.bg} size="small" />
+              ) : (
+                <>
+                  <Feather name="check" size={20} color={C.bg} />
+                  <Text style={[styles.submitBtnTxt, { color: C.bg, fontFamily: FontFamily.jakartaBold }]}>
+                    {t.bus2.saveRoute}
+                  </Text>
+                </>
+              )}
+            </TouchableOpacity>
         </KeyboardAwareScrollView>
-
-        {/* Floating Bottom CTA Dock (58dp Standard) */}
-        <View
-          style={[
-            styles.bottomDock,
-            {
-              backgroundColor: C.surface,
-              borderTopColor: C.border,
-              paddingBottom: Math.max(insets.bottom + 12, 16),
-            },
-          ]}
-        >
-          <TouchableOpacity
-            style={[
-              styles.bar58,
-              styles.submitBtn,
-              {
-                backgroundColor: C.text,
-                opacity: name.trim() && !saving ? 1 : 0.4,
-              },
-            ]}
-            onPress={handleSave}
-            disabled={!name.trim() || saving}
-            activeOpacity={0.85}
-          >
-            {saving ? (
-              <ActivityIndicator color={C.bg} size="small" />
-            ) : (
-              <>
-                <Feather name="check" size={20} color={C.bg} />
-                <Text style={[styles.submitBtnTxt, { color: C.bg, fontFamily: FontFamily.jakartaBold }]}>
-                  {t.bus2.saveRoute}
-                </Text>
-              </>
-            )}
-          </TouchableOpacity>
-        </View>
       </SafeAreaView>
     </Modal>
   );
@@ -1369,19 +1355,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   } as TextStyle,
 
-  bottomDock: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    borderTopWidth: 1,
-    paddingHorizontal: Layout.screenPadding,
-    paddingTop: 12,
-  } as ViewStyle,
-
   submitBtn: {
     justifyContent: 'center',
     gap: 8,
+    marginTop: 20,
   } as ViewStyle,
 
   submitBtnTxt: {

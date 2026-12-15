@@ -292,6 +292,10 @@ export function CampusIssuesScreen({ navigation, route }: any) {
         </View>
       )}
 
+      <View style={{ paddingTop: 4, paddingBottom: 5 }}>
+        <SegmentedTabs<TabKey> tabs={tabs} activeTab={activeTab} onTabChange={tab => setActiveTab(tab)} />
+      </View>
+
       {/* 58dp Full-Width Action Bar */}
       <View style={styles.actionContainer}>
         <TouchableOpacity
@@ -547,11 +551,6 @@ export function CampusIssuesScreen({ navigation, route }: any) {
         title={t.reports?.reportIssuesTitle ?? 'Report Issues'}
         onBack={() => navigation.goBack()}
       />
-
-      {/* Feed Container with Natural Native Scrolling */}
-      <View style={{ paddingHorizontal: Layout.screenPadding, paddingTop: 4 }}>
-        <SegmentedTabs<TabKey> tabs={tabs} activeTab={activeTab} onTabChange={tab => setActiveTab(tab)} />
-      </View>
 
       {/* Both feeds stay mounted; switching tabs only shows or hides one */}
       <View style={[styles.feedPane, activeTab === 'Campus' ? null : styles.hidden]}>

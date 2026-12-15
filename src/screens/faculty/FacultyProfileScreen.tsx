@@ -954,33 +954,30 @@ export function FacultyProfileScreen({ route, navigation }: any) {
           );
         })()}
 
-        <View style={{ height: 100 }} />
+        <View style={styles.actionRow}>
+          <TouchableOpacity
+            style={[styles.proposalBtn, { backgroundColor: `${FACULTY_ACCENT}15`, borderColor: `${FACULTY_ACCENT}40` }]}
+            onPress={() => setShowProposalModal(true)}
+            activeOpacity={0.8}
+          >
+            <AnimatedIcon family="feather" name="edit-3" size={16} color={FACULTY_ACCENT} />
+            <Text style={[styles.proposalBtnTxt, { color: FACULTY_ACCENT, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
+              {t.faculty2.draftPaperProposal}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.contactBtn, { backgroundColor: FACULTY_ACCENT }]}
+            onPress={() => setShowContact(true)}
+            activeOpacity={0.85}
+          >
+            <AnimatedIcon family="feather" name="phone-call" size={16} color="#fff" />
+            <Text style={[styles.contactBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
+              {t.faculty2.contact}
+            </Text>
+          </TouchableOpacity>
+        </View>
       </ScrollView>
-
-      {/* Sticky Bottom Action Dock */}
-      <View style={[styles.bottomDock, { backgroundColor: C.surface, borderTopColor: C.border }]}>
-        <TouchableOpacity
-          style={[styles.proposalBtn, { backgroundColor: `${FACULTY_ACCENT}15`, borderColor: `${FACULTY_ACCENT}40` }]}
-          onPress={() => setShowProposalModal(true)}
-          activeOpacity={0.8}
-        >
-          <AnimatedIcon family="feather" name="edit-3" size={16} color={FACULTY_ACCENT} />
-          <Text style={[styles.proposalBtnTxt, { color: FACULTY_ACCENT, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
-            {t.faculty2.draftPaperProposal}
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.contactBtn, { backgroundColor: FACULTY_ACCENT }]}
-          onPress={() => setShowContact(true)}
-          activeOpacity={0.85}
-        >
-          <AnimatedIcon family="feather" name="phone-call" size={16} color="#fff" />
-          <Text style={[styles.contactBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
-            {t.faculty2.contact}
-          </Text>
-        </TouchableOpacity>
-      </View>
 
       {/* Institutional Contact Sheet */}
       <ContactSheet
@@ -1171,10 +1168,6 @@ const styles = StyleSheet.create({
     flex: 1,
   } as TextStyle,
 
-  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 10 } as ViewStyle,
-  pill: { paddingHorizontal: 11, paddingVertical: 5, borderRadius: 999 } as ViewStyle,
-  pillTxt: { fontSize: 12 } as TextStyle,
-
   pubCard: {
     padding: 13,
     borderRadius: 14,
@@ -1230,11 +1223,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     flexShrink: 1,
   } as TextStyle,
-
-  qualRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 9 } as ViewStyle,
-  qualTxt: { flex: 1, fontSize: 13, lineHeight: 19 } as TextStyle,
-
-  linkGridTxt: { fontSize: 12.5, flex: 1 } as TextStyle,
 
   officialLink: {
     flexDirection: 'row',
@@ -1357,18 +1345,11 @@ const styles = StyleSheet.create({
     flex: 1,
   } as TextStyle,
 
-  bottomDock: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
+  actionRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    paddingHorizontal: Layout.screenPadding,
-    paddingTop: 12,
-    paddingBottom: 22,
-    borderTopWidth: 1,
+    marginTop: 18,
   } as ViewStyle,
   proposalBtn: {
     flex: 1,

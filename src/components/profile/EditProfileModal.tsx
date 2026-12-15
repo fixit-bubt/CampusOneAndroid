@@ -359,37 +359,36 @@ export function EditProfileModal({
           </View>
         </View>
 
-        {/* 58dp Segmented Tabs Switcher with Smooth Animation */}
-        <View style={styles.tabContainer}>
-          <SegmentedTabs<EditTab>
-            tabs={editTabs}
-            activeTab={activeTab}
-            onTabChange={setActiveTab}
-            size="md"
-          />
-        </View>
-
-        {/* Scrollable Form Body */}
         <KeyboardAwareScrollView
           style={{ flex: 1 }}
           bottomOffset={24}
           showsVerticalScrollIndicator={false}
           keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={styles.formScroll}
+          contentContainerStyle={[
+            styles.formScroll,
+            { paddingBottom: Math.max(insets.bottom, 20) + 16 },
+          ]}
         >
+          <View style={styles.tabContainer}>
+            <SegmentedTabs<EditTab>
+              tabs={editTabs}
+              activeTab={activeTab}
+              onTabChange={setActiveTab}
+              size="md"
+            />
+          </View>
+
             {/* Academic tab */}
             {(activeTab === 'academic' || paneReady) && (
               <View style={activeTab === 'academic' ? undefined : { display: 'none' }}>
                 {/* Photo & Avatar Picker Row */}
                 <View style={[styles.avatarPickCard, { backgroundColor: C.surface, borderColor: C.border }]}>
-                  <View style={styles.avatarWrap}>
-                    <Avatar
-                      uri={pickedAvatar ?? profile?.avatar_url}
-                      name={fullName || profile?.full_name}
-                      size="lg"
-                    />
-                  </View>
+                  <Avatar
+                    uri={pickedAvatar ?? profile?.avatar_url}
+                    name={fullName || profile?.full_name}
+                    size="lg"
+                  />
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.pickTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
                       Profile Picture
@@ -797,58 +796,46 @@ export function EditProfileModal({
               </View>
             )}
 
-            <View style={{ height: 28 }} />
-        </KeyboardAwareScrollView>
-
-        {saveError ? (
-          <View style={[styles.errorBanner, { backgroundColor: C.dangerBg, borderTopColor: C.danger }]}>
-            <Feather name="alert-circle" size={16} color={C.danger} />
-            <Text style={[styles.errorBannerTxt, { color: C.danger, fontFamily: FontFamily.jakartaSemiBold }]}>
-              {saveError}
-            </Text>
-          </View>
-        ) : null}
-
-        {/* Fixed bottom action row */}
-        <View
-          style={[
-            styles.bottomBar,
-            {
-              borderTopColor: C.border,
-              backgroundColor: C.surface,
-              paddingBottom: Math.max(insets.bottom, 16),
-            },
-          ]}
-        >
-          <TouchableOpacity
-            style={[styles.bottomBtn, styles.cancelBtn, { borderColor: C.border, backgroundColor: C.surface2 }]}
-            onPress={onClose}
-            disabled={saving}
-            activeOpacity={0.7}
-          >
-            <Text style={[styles.cancelBtnTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
-              Cancel
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.bottomBtn, { backgroundColor: C.brand, opacity: saving ? 0.7 : 1 }]}
-            onPress={handleSave}
-            disabled={saving}
-            activeOpacity={0.82}
-          >
-            {saving ? (
-              <ActivityIndicator color="#ffffff" size="small" />
-            ) : (
-              <View style={styles.btnContentRow}>
-                <Feather name="check" size={18} color="#ffffff" />
-                <Text style={[styles.primaryBtnTxt, { color: '#ffffff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
-                  Save Changes
+            {saveError ? (
+              <View style={[styles.errorBanner, { backgroundColor: C.dangerBg, borderColor: C.danger }]}>
+                <Feather name="alert-circle" size={16} color={C.danger} />
+                <Text style={[styles.errorBannerTxt, { color: C.danger, fontFamily: FontFamily.jakartaSemiBold }]}>
+                  {saveError}
                 </Text>
               </View>
-            )}
-          </TouchableOpacity>
-        </View>
+            ) : null}
+
+            <View style={styles.actionRow}>
+              <TouchableOpacity
+                style={[styles.bottomBtn, styles.cancelBtn, { borderColor: C.border, backgroundColor: C.surface2 }]}
+                onPress={onClose}
+                disabled={saving}
+                activeOpacity={0.7}
+              >
+                <Text style={[styles.cancelBtnTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
+                  Cancel
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.bottomBtn, { backgroundColor: C.brand, opacity: saving ? 0.7 : 1 }]}
+                onPress={handleSave}
+                disabled={saving}
+                activeOpacity={0.82}
+              >
+                {saving ? (
+                  <ActivityIndicator color="#ffffff" size="small" />
+                ) : (
+                  <View style={styles.btnContentRow}>
+                    <Feather name="check" size={18} color="#ffffff" />
+                    <Text style={[styles.primaryBtnTxt, { color: '#ffffff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
+                      Save Changes
+                    </Text>
+                  </View>
+                )}
+              </TouchableOpacity>
+            </View>
+        </KeyboardAwareScrollView>
 
         {/* Dropdown selection modal overlay */}
         {activePicker !== null && (
@@ -1123,15 +1110,12 @@ const styles = StyleSheet.create({
   } as ViewStyle,
 
   tabContainer: {
-    paddingHorizontal: Layout.screenPadding,
-    paddingTop: 10,
-    paddingBottom: 4,
+    marginBottom: 12,
   } as ViewStyle,
 
   formScroll: {
     paddingHorizontal: Layout.screenPadding,
-    paddingTop: 8,
-    paddingBottom: 24,
+    paddingTop: 10,
   } as ViewStyle,
 
   avatarPickCard: {
@@ -1142,9 +1126,6 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     borderWidth: 1,
     marginBottom: 10,
-  } as ViewStyle,
-  avatarWrap: {
-    borderRadius: 30,
   } as ViewStyle,
   pickTitle: {
     fontSize: 14.5,
@@ -1250,22 +1231,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    paddingHorizontal: Layout.screenPadding,
+    paddingHorizontal: 14,
     paddingVertical: 10,
-    borderTopWidth: 1,
+    borderRadius: 14,
+    borderWidth: 1,
+    marginTop: 16,
   } as ViewStyle,
   errorBannerTxt: {
     flex: 1,
     fontSize: 13,
     lineHeight: 18,
   } as TextStyle,
-  bottomBar: {
-    paddingHorizontal: Layout.screenPadding,
-    paddingTop: 12,
-    borderTopWidth: 1,
+  actionRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    marginTop: 24,
   } as ViewStyle,
   bottomBtn: {
     flex: 1,

@@ -677,38 +677,34 @@ export function AdminDashboardScreen({ navigation }: any) {
             </TouchableOpacity>
           </View>
 
-          {/* Ticket Context Strip */}
-          {assignTarget && (
-            <View style={[styles.contextStrip, { backgroundColor: C.surface, borderBottomColor: C.border }]}>
-              <View style={styles.contextStripLeft}>
-                <View style={[styles.contextDot, { backgroundColor: C.brand }]} />
-                <Text style={[styles.contextTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
-                  Requires {tradeLabel}
-                </Text>
-              </View>
-              <View style={[styles.categoryBadgeTiny, { backgroundColor: C.brand + '15', borderColor: C.brand + '40' }]}>
-                <Text style={[styles.categoryBadgeTinyTxt, { color: C.brand, fontFamily: FontFamily.jakartaBold }]}>
-                  {assignTarget.category}
-                </Text>
-              </View>
-            </View>
-          )}
-
-          {/* 58dp Segmented Tab Bar with Native Spring Animation */}
-          <View style={styles.tabContainer58}>
-            <SegmentedTabs<'trade' | 'all'>
-              tabs={assignTabs}
-              activeTab={assignTab}
-              onTabChange={(id) => setAssignTab(id)}
-              size="md"
-            />
-          </View>
-
-          {/* Staff List Container */}
           <ScrollView
             contentContainerStyle={styles.staffScrollContent}
             showsVerticalScrollIndicator={false}
           >
+            {assignTarget && (
+              <View style={[styles.contextStrip, { backgroundColor: C.surface, borderColor: C.border }]}>
+                <View style={styles.contextStripLeft}>
+                  <View style={[styles.contextDot, { backgroundColor: C.brand }]} />
+                  <Text style={[styles.contextTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
+                    Requires {tradeLabel}
+                  </Text>
+                </View>
+                <View style={[styles.categoryBadgeTiny, { backgroundColor: C.brand + '15', borderColor: C.brand + '40' }]}>
+                  <Text style={[styles.categoryBadgeTinyTxt, { color: C.brand, fontFamily: FontFamily.jakartaBold }]}>
+                    {assignTarget.category}
+                  </Text>
+                </View>
+              </View>
+            )}
+
+            <View style={styles.tabContainer58}>
+              <SegmentedTabs<'trade' | 'all'>
+                tabs={assignTabs}
+                activeTab={assignTab}
+                onTabChange={(id) => setAssignTab(id)}
+                size="md"
+              />
+            </View>
             {displayedAssignStaff.map((s) => {
               const isMatch = !!assignCat && isTradeMatch(s.expertise, assignCat);
               const isCurrent = assignTarget?.assigned_staff_id === s.id;
@@ -1100,9 +1096,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
-    paddingHorizontal: Layout.screenPadding,
+    paddingHorizontal: 12,
     paddingVertical: 10,
-    borderBottomWidth: 1,
+    borderRadius: 12,
+    borderWidth: 1,
+    marginBottom: 10,
   } as ViewStyle,
   contextStripLeft: {
     flexDirection: 'row',
@@ -1130,12 +1128,11 @@ const styles = StyleSheet.create({
     fontSize: 11,
   } as TextStyle,
   tabContainer58: {
-    paddingHorizontal: Layout.screenPadding,
-    paddingVertical: 8,
+    marginBottom: 12,
   } as ViewStyle,
   staffScrollContent: {
     paddingHorizontal: Layout.screenPadding,
-    paddingTop: 6,
+    paddingTop: 10,
     paddingBottom: 28,
   } as ViewStyle,
   staffCard58: {

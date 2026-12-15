@@ -1422,6 +1422,29 @@ export function ManageStudyHubScreen({ navigation }: any) {
   // HELPER MODAL: DEDICATED FULL-PAGE ASSIGN CR (PAGE 4 - Strict 58dp Standard)
   // ---------------------------------------------------------------------------
   function renderAssignCrModal() {
+    const crListHeader = (
+      <View style={{ marginBottom: 10 }}>
+        <View style={[styles.bar58, { backgroundColor: C.surface, borderColor: C.border }]}>
+          <View style={styles.iconSlot32}>
+            <Feather name="search" size={24} color={C.textMuted} />
+          </View>
+          <TextInput
+            style={[styles.inputBarTxt, { color: C.text, fontFamily: FontFamily.jakartaMedium }]}
+            value={crSearch}
+            onChangeText={setCrSearch}
+            placeholder={assignTargetSection ? `Search student in Intake ${assignTargetSection.intakeNum}…` : 'Search students…'}
+            placeholderTextColor={C.textMuted}
+            autoCapitalize="none"
+          />
+          {crSearch.length > 0 && (
+            <TouchableOpacity onPress={() => setCrSearch('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+              <Feather name="x-circle" size={18} color={C.textMuted} />
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
+    );
+
     return (
       <Modal
         visible={!!assignTargetSection}
@@ -1436,52 +1459,32 @@ export function ManageStudyHubScreen({ navigation }: any) {
             onBack={() => setAssignTargetSection(null)}
           />
           <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" automaticOffset>
-
-          {/* Search Bar strictly 58dp */}
-          <View style={{ paddingHorizontal: Layout.screenPadding, marginTop: 6, marginBottom: 10 }}>
-            <View style={[styles.bar58, { backgroundColor: C.surface, borderColor: C.border }]}>
-              <View style={styles.iconSlot32}>
-                <Feather name="search" size={24} color={C.textMuted} />
-              </View>
-              <TextInput
-                style={[styles.inputBarTxt, { color: C.text, fontFamily: FontFamily.jakartaMedium }]}
-                value={crSearch}
-                onChangeText={setCrSearch}
-                placeholder={assignTargetSection ? `Search student in Intake ${assignTargetSection.intakeNum}…` : 'Search students…'}
-                placeholderTextColor={C.textMuted}
-                autoCapitalize="none"
-              />
-              {crSearch.length > 0 && (
-                <TouchableOpacity onPress={() => setCrSearch('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                  <Feather name="x-circle" size={18} color={C.textMuted} />
-                </TouchableOpacity>
-              )}
-            </View>
-          </View>
-
-          {/* Student Candidate List */}
-          {searchLoading ? (
-            <View style={styles.centerBox}>
-              <ActivityIndicator size="small" color={C.text} />
-            </View>
-          ) : studentResults.length === 0 ? (
-            <View style={[styles.emptyBox, { backgroundColor: C.surface, borderColor: C.border, marginHorizontal: Layout.screenPadding, marginTop: 4 }]}>
-              <Feather name="users" size={32} color={C.textMuted} />
-              <Text style={[styles.emptyTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
-                No students found in Intake {assignTargetSection?.intakeNum}
-              </Text>
-            </View>
-          ) : (
             <FlatList
-              data={studentResults}
+              data={searchLoading ? [] : studentResults}
               keyExtractor={(st) => st.id}
               contentContainerStyle={[styles.scroll, { paddingHorizontal: Layout.screenPadding }]}
               showsVerticalScrollIndicator={false}
+              keyboardDismissMode="on-drag"
               keyboardShouldPersistTaps="handled"
               initialNumToRender={10}
               maxToRenderPerBatch={10}
               windowSize={5}
               removeClippedSubviews={Platform.OS === 'android'}
+              ListHeaderComponent={crListHeader}
+              ListEmptyComponent={
+                searchLoading ? (
+                  <View style={styles.centerBox}>
+                    <ActivityIndicator size="small" color={C.text} />
+                  </View>
+                ) : (
+                  <View style={[styles.emptyBox, { backgroundColor: C.surface, borderColor: C.border, marginTop: 4 }]}>
+                    <Feather name="users" size={32} color={C.textMuted} />
+                    <Text style={[styles.emptyTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                      No students found in Intake {assignTargetSection?.intakeNum}
+                    </Text>
+                  </View>
+                )
+              }
               ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
               renderItem={({ item: st }) => (
                 <View style={[styles.bar58, { backgroundColor: C.surface, borderColor: C.border }]}>
@@ -1504,7 +1507,6 @@ export function ManageStudyHubScreen({ navigation }: any) {
                 </View>
               )}
             />
-          )}
           </KeyboardAvoidingView>
         </SafeAreaView>
       </Modal>
