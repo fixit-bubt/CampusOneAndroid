@@ -1,11 +1,10 @@
-import { useProgressiveCount } from '../../hooks/useProgressiveCount';
-import { useAfterInteractions } from '../../hooks/useAfterInteractions';
 import { SkeletonList } from '../../components/ui/LoadState';
-import { useState, useCallback, useMemo, useEffect } from 'react';
+import { useState, useCallback, useMemo, memo } from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
+  FlatList,
   ScrollView,
   StyleSheet,
   RefreshControl,
@@ -32,7 +31,7 @@ import { useToast } from '../../components/ui/Toast';
 import { DirectionMapModal } from '../../components/location/DirectionMapModal';
 import { FontFamily, Layout, SectorColors } from '../../theme';
 import { supabase } from '../../lib/supabase';
-import { getCache, setCache, CacheKeys, withTimeout } from '../../services/cacheService';
+import { getCache, getCacheSync, setCache, CacheKeys, withTimeout } from '../../services/cacheService';
 import { useT, type Dict } from '../../i18n';
 import {
   nowDhakaMinutes,
@@ -278,14 +277,115 @@ function getDoctorDuty(doc: Doctor, C: any, t: Dict): DutyState {
   };
 }
 
+const DoctorCardRow = memo(function DoctorCardRow({
+  doc,
+  isDark,
+  isAdmin,
+  C,
+  t,
+  onOpen,
+  onEdit,
+}: {
+  doc: Doctor;
+  isDark: boolean;
+  isAdmin: boolean;
+  C: any;
+  t: Dict;
+  onOpen: (id: string) => void;
+  onEdit: (d: Doctor) => void;
+}) {
+  const duty = getDoctorDuty(doc, C, t);
+  const iconCfg = getDoctorIconConfig(doc, isDark);
+
+  return (
+    <TouchableOpacity
+      style={[
+        styles.doctorCard72,
+        { backgroundColor: C.surface, borderColor: C.border },
+      ]}
+      onPress={() => onOpen(doc.id)}
+      activeOpacity={0.75}
+    >
+      <View style={styles.docThumb44}>
+        <AnimatedIcon
+          family={iconCfg.family}
+          name={iconCfg.name}
+          size={32}
+          color={C.text}
+        />
+      </View>
+
+      <View style={styles.docBody72}>
+        <Text
+          style={[
+            styles.docName72,
+            { color: C.text, fontFamily: FontFamily.jakartaBold },
+          ]}
+          numberOfLines={1}
+        >
+          {doc.name}
+        </Text>
+        <Text
+          style={[
+            styles.docSub72,
+            {
+              color: C.textMuted,
+              fontFamily: FontFamily.jakartaMedium,
+            },
+          ]}
+          numberOfLines={1}
+        >
+          {doc.specialty} · {doc.room ?? BUBT_CLINIC_INFO.room}
+        </Text>
+      </View>
+
+      <View style={styles.docRight72}>
+        <View
+          style={[
+            styles.dutyBadge72,
+            { backgroundColor: duty.bg },
+          ]}
+        >
+          {duty.badge === 'on_duty' && (
+            <View
+              style={[
+                styles.dutyLiveDot,
+                { backgroundColor: duty.color },
+              ]}
+            />
+          )}
+          <Text
+            style={[
+              styles.dutyBadgeTxt72,
+              {
+                color: duty.color,
+                fontFamily: FontFamily.jakartaBold,
+              },
+            ]}
+            numberOfLines={1}
+          >
+            {duty.label}
+          </Text>
+        </View>
+        {isAdmin && (
+          <TouchableOpacity
+            style={[
+              styles.adminQuickBtn36,
+              { backgroundColor: C.surface2 },
+            ]}
+            onPress={() => onEdit(doc)}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Icon name="sliders" size={13} color={C.textMuted} />
+          </TouchableOpacity>
+        )}
+        <Icon name="chevR" size={16} color={C.textMuted} />
+      </View>
+    </TouchableOpacity>
+  );
+});
+
 export function MedicalScreen({ navigation }: any) {
-  const ready = useAfterInteractions();
-  const [panesReady, setPanesReady] = useState(false);
-  useEffect(() => {
-    if (!ready) return;
-    const timer = setTimeout(() => setPanesReady(true), 700);
-    return () => clearTimeout(timer);
-  }, [ready]);
   const { C, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const t = useT();
@@ -295,10 +395,11 @@ export function MedicalScreen({ navigation }: any) {
   const { profile } = useAuth();
   const isAdmin = profile?.role === 'admin';
 
+  const initialDoctors = useMemo(() => getCacheSync<Doctor[]>(CacheKeys.DOCTORS), []);
   const [activeTab, setActiveTab] = useState<MedicalTab>('staff');
-  const [doctors, setDoctors] = useState<Doctor[]>([]);
+  const [doctors, setDoctors] = useState<Doctor[]>(() => initialDoctors ?? []);
   const [refreshing, setRefreshing] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !initialDoctors);
   const [isOffline, setIsOffline] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -461,14 +562,17 @@ export function MedicalScreen({ navigation }: any) {
       return true;
     });
   }, [doctors, searchQuery, selectedFilter, isAdmin]);
-  const filteredDoctorsCount = useProgressiveCount(filteredDoctors.length);
 
-  function openEditModal(d: Doctor) {
+  const handleOpenDoctor = useCallback((doctorId: string) => {
+    navigation.navigate('DoctorDetail', { doctorId });
+  }, [navigation]);
+
+  const openEditModal = useCallback((d: Doctor) => {
     setEditModalDoc(d);
     setEditIsOnLeave(!!d.is_on_leave);
     setEditLeaveNote(d.leave_note || '');
     setEditRoom(d.room || '');
-  }
+  }, []);
 
   async function handleSaveDoctorEdit() {
     if (!editModalDoc) return;
@@ -509,6 +613,294 @@ export function MedicalScreen({ navigation }: any) {
     setMapHospital(hospital);
   }
 
+  const renderDoctorItem = useCallback(({ item }: { item: Doctor }) => (
+    <View style={styles.docCardGap}>
+      <DoctorCardRow
+        doc={item}
+        isDark={isDark}
+        isAdmin={isAdmin}
+        C={C}
+        t={t}
+        onOpen={handleOpenDoctor}
+        onEdit={openEditModal}
+      />
+    </View>
+  ), [isDark, isAdmin, C, t, handleOpenDoctor, openEditModal]);
+
+  const keyExtractor = useCallback((item: Doctor) => item.id, []);
+
+  const listHeader = useMemo(() => (
+    <View>
+      <OfflineBanner visible={isOffline} onRetry={load} />
+
+      <View
+        style={[
+          styles.heroCard,
+          { backgroundColor: C.surface, borderColor: C.border },
+        ]}
+      >
+        <View style={styles.heroTopRow}>
+          <View style={styles.heroIconBadge}>
+            <Icon name="medical" size={32} color={C.text} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text
+              style={[
+                styles.heroTitle,
+                { color: C.text, fontFamily: FontFamily.jakartaExtraBold },
+              ]}
+            >
+              {t.medical2.unitTitle}
+            </Text>
+            <Text
+              style={[
+                styles.heroSub,
+                { color: C.textMuted, fontFamily: FontFamily.jakartaMedium },
+              ]}
+            >
+              {t.medical2.unitSub}
+            </Text>
+          </View>
+          <View
+            style={[
+              styles.openPill,
+              { backgroundColor: clinicOpen ? C.successBg : C.surface2 },
+            ]}
+          >
+            <View
+              style={[
+                styles.openDot,
+                { backgroundColor: clinicOpen ? C.success : C.textMuted },
+              ]}
+            />
+            <Text
+              style={[
+                styles.openTxt,
+                {
+                  color: clinicOpen ? C.success : C.textMuted,
+                  fontFamily: FontFamily.jakartaBold,
+                },
+              ]}
+            >
+              {clinicOpen ? t.medical2.openNow : t.medical2.closedNow}
+            </Text>
+          </View>
+        </View>
+
+        <View style={[styles.heroDivider, { backgroundColor: C.border }]} />
+
+        <View style={styles.heroTabletsContainer}>
+          <View
+            style={[
+              styles.heroTablet,
+              { backgroundColor: C.surface2, borderColor: C.border },
+            ]}
+          >
+            <View style={styles.heroTabletIconBox}>
+              <AnimatedIcon family="feather" name="clock" size={24} color={C.text} />
+            </View>
+            <View style={styles.heroTabletBody}>
+              <Text
+                style={[
+                  styles.heroTabletLabel,
+                  { color: C.textMuted, fontFamily: FontFamily.jakartaBold },
+                ]}
+                numberOfLines={1}
+              >
+                {isBn ? 'সাপ্তাহিক সময়সূচি' : 'CLINIC HOURS'}
+              </Text>
+              <Text
+                style={[
+                  styles.heroTabletValue,
+                  { color: C.text, fontFamily: FontFamily.jakartaBold },
+                ]}
+                numberOfLines={1}
+              >
+                {t.medical2.hoursToday}
+              </Text>
+            </View>
+          </View>
+
+          <TouchableOpacity
+            style={[
+              styles.heroTablet,
+              {
+                backgroundColor: MED_BG,
+                borderColor: isDark ? `${MED_COLOR}50` : `${MED_COLOR}35`,
+              },
+            ]}
+            onPress={() => handleDialPhone(BUBT_CLINIC_INFO.phoneDirect)}
+            activeOpacity={0.75}
+          >
+            <View style={styles.heroTabletIconBox}>
+              <AnimatedIcon family="feather" name="phone-call" size={24} color={C.text} />
+            </View>
+            <View style={styles.heroTabletBody}>
+              <Text
+                style={[
+                  styles.heroTabletLabel,
+                  { color: MED_COLOR, fontFamily: FontFamily.jakartaBold },
+                ]}
+                numberOfLines={1}
+              >
+                {isBn ? 'জরুরি কল ও ইন্টারকম' : 'DIRECT DESK & INTERCOM'}
+              </Text>
+              <Text
+                style={[
+                  styles.heroTabletValue,
+                  { color: C.text, fontFamily: FontFamily.jakartaBold },
+                ]}
+                numberOfLines={1}
+              >
+                {isBn
+                  ? `${BUBT_CLINIC_INFO.phoneDirect} (এক্সট. ${BUBT_CLINIC_INFO.phoneExt})`
+                  : `${BUBT_CLINIC_INFO.phoneDirect} (Ext. ${BUBT_CLINIC_INFO.phoneExt})`}
+              </Text>
+            </View>
+            <View style={[styles.heroTabletPillBadge, { backgroundColor: MED_COLOR }]}>
+              <Icon name="phone" size={11} color={C.white} />
+              <Text
+                style={[
+                  styles.heroTabletPillTxt,
+                  { color: C.white, fontFamily: FontFamily.jakartaBold },
+                ]}
+                numberOfLines={1}
+              >
+                {isBn ? 'কল' : 'CALL'}
+              </Text>
+            </View>
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      <View style={styles.tabContainer}>
+        <SegmentedTabs
+          tabs={tabs}
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          size="md"
+        />
+      </View>
+
+      {activeTab === 'staff' && (
+        <View>
+          <View
+            style={[
+              styles.searchBox,
+              { backgroundColor: C.surface, borderColor: C.border },
+            ]}
+          >
+            <Icon name="search" size={24} color={C.textMuted} />
+            <TextInput
+              style={[
+                styles.searchInput,
+                { color: C.text, fontFamily: FontFamily.jakartaMedium },
+              ]}
+              placeholder={t.medical2.searchPlaceholder}
+              placeholderTextColor={C.textMuted}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              autoCorrect={false}
+            />
+            {searchQuery.length > 0 && (
+              <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                <Icon name="close" size={14} color={C.textMuted} />
+              </TouchableOpacity>
+            )}
+          </View>
+
+          <TouchableOpacity
+            style={[
+              styles.dropdownBar,
+              { backgroundColor: C.surface, borderColor: C.border },
+            ]}
+            onPress={() => setFilterModalVisible(true)}
+            activeOpacity={0.75}
+          >
+            <View style={styles.dropdownIconTile}>
+              <AnimatedIcon
+                family={selectedFilterObj.iconFamily ?? 'mci'}
+                name={selectedFilterObj.icon}
+                size={32}
+                color={C.text}
+              />
+            </View>
+            <View style={styles.dropdownBody}>
+              <Text
+                style={[
+                  styles.dropdownLabel,
+                  { color: C.textMuted, fontFamily: FontFamily.jakartaBold },
+                ]}
+              >
+                {isBn ? 'তালিকা ফিল্টার' : 'ROSTER FILTER'}
+              </Text>
+              <Text
+                style={[
+                  styles.dropdownValue,
+                  { color: C.text, fontFamily: FontFamily.jakartaBold },
+                ]}
+                numberOfLines={1}
+              >
+                {selectedFilterObj.label}
+              </Text>
+            </View>
+
+            <View style={[styles.dropdownDivider, { backgroundColor: C.border }]} />
+            <View style={styles.dropdownStatCol}>
+              <Text
+                style={[
+                  styles.dropdownStatVal,
+                  {
+                    color: selectedFilterObj.color ?? MED_COLOR,
+                    fontFamily: FontFamily.jakartaExtraBold,
+                  },
+                ]}
+              >
+                {filteredDoctors.length}
+              </Text>
+              <Text
+                style={[
+                  styles.dropdownStatSub,
+                  {
+                    color: C.textMuted,
+                    fontFamily: FontFamily.jakartaBold,
+                  },
+                ]}
+              >
+                {isBn ? 'স্টাফ' : 'STAFF'}
+              </Text>
+            </View>
+
+            <View style={styles.dropdownChevBox}>
+              <Icon name="chevD" size={18} color={C.textMuted} />
+            </View>
+          </TouchableOpacity>
+        </View>
+      )}
+    </View>
+  ), [
+    isOffline, load, C, isDark, t, clinicOpen, isBn, tabs, activeTab,
+    searchQuery, selectedFilterObj, filteredDoctors.length,
+  ]);
+
+  const listEmpty = useMemo(() => {
+    if (activeTab !== 'staff') return null;
+    if (loading && doctors.length === 0) return <SkeletonList rows={4} />;
+    return (
+      <View style={styles.empty}>
+        <Icon name="medical" size={28} color={C.textMuted} />
+        <Text
+          style={[
+            styles.emptyTitle,
+            { color: C.text, fontFamily: FontFamily.jakartaBold },
+          ]}
+        >
+          {t.medical2.noMatches}
+        </Text>
+      </View>
+    );
+  }, [activeTab, loading, doctors.length, C, t.medical2.noMatches]);
+
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: C.bg }]}>
       <SubBar
@@ -516,396 +908,16 @@ export function MedicalScreen({ navigation }: any) {
         onBack={() => navigation.goBack()}
       />
 
-      <ScrollView
-        contentContainerStyle={[
-          styles.scroll,
-          { paddingHorizontal: Layout.screenPadding },
-        ]}
-        showsVerticalScrollIndicator={false}
-        keyboardDismissMode="on-drag"
-        keyboardShouldPersistTaps="handled"
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={C.brand}
-          />
-        }
-      >
-        <OfflineBanner visible={isOffline} onRetry={load} />
-
-        {/* Hero BUBT Medical Unit Card */}
-        <View
-          style={[
-            styles.heroCard,
-            { backgroundColor: C.surface, borderColor: C.border },
-          ]}
-        >
-          <View style={styles.heroTopRow}>
-            <View style={styles.heroIconBadge}>
-              <Icon name="medical" size={32} color={C.text} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text
-                style={[
-                  styles.heroTitle,
-                  { color: C.text, fontFamily: FontFamily.jakartaExtraBold },
-                ]}
-              >
-                {t.medical2.unitTitle}
-              </Text>
-              <Text
-                style={[
-                  styles.heroSub,
-                  { color: C.textMuted, fontFamily: FontFamily.jakartaMedium },
-                ]}
-              >
-                {t.medical2.unitSub}
-              </Text>
-            </View>
-            <View
-              style={[
-                styles.openPill,
-                { backgroundColor: clinicOpen ? C.successBg : C.surface2 },
-              ]}
-            >
-              <View
-                style={[
-                  styles.openDot,
-                  { backgroundColor: clinicOpen ? C.success : C.textMuted },
-                ]}
-              />
-              <Text
-                style={[
-                  styles.openTxt,
-                  {
-                    color: clinicOpen ? C.success : C.textMuted,
-                    fontFamily: FontFamily.jakartaBold,
-                  },
-                ]}
-              >
-                {clinicOpen ? t.medical2.openNow : t.medical2.closedNow}
-              </Text>
-            </View>
-          </View>
-
-          <View style={[styles.heroDivider, { backgroundColor: C.border }]} />
-
-          {/* Dual Medicine Tablet Pills for Schedule & Desk Contact */}
-          <View style={styles.heroTabletsContainer}>
-            {/* Tablet 1: Schedule Tablet */}
-            <View
-              style={[
-                styles.heroTablet,
-                { backgroundColor: C.surface2, borderColor: C.border },
-              ]}
-            >
-              <View style={styles.heroTabletIconBox}>
-                <AnimatedIcon family="feather" name="clock" size={24} color={C.text} />
-              </View>
-              <View style={styles.heroTabletBody}>
-                <Text
-                  style={[
-                    styles.heroTabletLabel,
-                    { color: C.textMuted, fontFamily: FontFamily.jakartaBold },
-                  ]}
-                  numberOfLines={1}
-                >
-                  {isBn ? 'সাপ্তাহিক সময়সূচি' : 'CLINIC HOURS'}
-                </Text>
-                <Text
-                  style={[
-                    styles.heroTabletValue,
-                    { color: C.text, fontFamily: FontFamily.jakartaBold },
-                  ]}
-                  numberOfLines={1}
-                >
-                  {t.medical2.hoursToday}
-                </Text>
-              </View>
-            </View>
-
-            {/* Tablet 2: Contact Desk Action Tablet */}
-            <TouchableOpacity
-              style={[
-                styles.heroTablet,
-                {
-                  backgroundColor: MED_BG,
-                  borderColor: isDark ? `${MED_COLOR}50` : `${MED_COLOR}35`,
-                },
-              ]}
-              onPress={() => handleDialPhone(BUBT_CLINIC_INFO.phoneDirect)}
-              activeOpacity={0.75}
-            >
-              <View style={styles.heroTabletIconBox}>
-                <AnimatedIcon family="feather" name="phone-call" size={24} color={C.text} />
-              </View>
-              <View style={styles.heroTabletBody}>
-                <Text
-                  style={[
-                    styles.heroTabletLabel,
-                    { color: MED_COLOR, fontFamily: FontFamily.jakartaBold },
-                  ]}
-                  numberOfLines={1}
-                >
-                  {isBn ? 'জরুরি কল ও ইন্টারকম' : 'DIRECT DESK & INTERCOM'}
-                </Text>
-                <Text
-                  style={[
-                    styles.heroTabletValue,
-                    { color: C.text, fontFamily: FontFamily.jakartaBold },
-                  ]}
-                  numberOfLines={1}
-                >
-                  {isBn
-                    ? `${BUBT_CLINIC_INFO.phoneDirect} (এক্সট. ${BUBT_CLINIC_INFO.phoneExt})`
-                    : `${BUBT_CLINIC_INFO.phoneDirect} (Ext. ${BUBT_CLINIC_INFO.phoneExt})`}
-                </Text>
-              </View>
-              <View style={[styles.heroTabletPillBadge, { backgroundColor: MED_COLOR }]}>
-                <Icon name="phone" size={11} color={C.white} />
-                <Text
-                  style={[
-                    styles.heroTabletPillTxt,
-                    { color: C.white, fontFamily: FontFamily.jakartaBold },
-                  ]}
-                  numberOfLines={1}
-                >
-                  {isBn ? 'কল' : 'CALL'}
-                </Text>
-              </View>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* Universal Segmented Navigation Standard */}
-        <View style={styles.tabContainer}>
-          <SegmentedTabs
-            tabs={tabs}
-            activeTab={activeTab}
-            onTabChange={setActiveTab}
-            size="md"
-          />
-        </View>
-
-        {/* TAB 1: DOCTORS & STAFF */}
-        {(activeTab === 'staff' || panesReady) && (
-          <View style={activeTab === 'staff' ? undefined : styles.hidden}>
-            {/* Search Input */}
-            <View
-              style={[
-                styles.searchBox,
-                { backgroundColor: C.surface, borderColor: C.border },
-              ]}
-            >
-              <Icon name="search" size={24} color={C.textMuted} />
-              <TextInput
-                style={[
-                  styles.searchInput,
-                  { color: C.text, fontFamily: FontFamily.jakartaMedium },
-                ]}
-                placeholder={t.medical2.searchPlaceholder}
-                placeholderTextColor={C.textMuted}
-                value={searchQuery}
-                onChangeText={setSearchQuery}
-                autoCorrect={false}
-              />
-              {searchQuery.length > 0 && (
-                <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                  <Icon name="close" size={14} color={C.textMuted} />
-                </TouchableOpacity>
-              )}
-            </View>
-
-            {/* 72dp Universal Dropdown Selector Card Standard */}
-            <TouchableOpacity
-              style={[
-                styles.dropdownBar,
-                { backgroundColor: C.surface, borderColor: C.border },
-              ]}
-              onPress={() => setFilterModalVisible(true)}
-              activeOpacity={0.75}
-            >
-              <View style={styles.dropdownIconTile}>
-                <AnimatedIcon
-                  family={selectedFilterObj.iconFamily ?? 'mci'}
-                  name={selectedFilterObj.icon}
-                  size={32}
-                  color={C.text}
-                />
-              </View>
-              <View style={styles.dropdownBody}>
-                <Text
-                  style={[
-                    styles.dropdownLabel,
-                    { color: C.textMuted, fontFamily: FontFamily.jakartaBold },
-                  ]}
-                >
-                  {isBn ? 'তালিকা ফিল্টার' : 'ROSTER FILTER'}
-                </Text>
-                <Text
-                  style={[
-                    styles.dropdownValue,
-                    { color: C.text, fontFamily: FontFamily.jakartaBold },
-                  ]}
-                  numberOfLines={1}
-                >
-                  {selectedFilterObj.label}
-                </Text>
-              </View>
-
-              {/* Vertical divider line and stat column like Explore Services button */}
-              <View style={[styles.dropdownDivider, { backgroundColor: C.border }]} />
-              <View style={styles.dropdownStatCol}>
-                <Text
-                  style={[
-                    styles.dropdownStatVal,
-                    {
-                      color: selectedFilterObj.color ?? MED_COLOR,
-                      fontFamily: FontFamily.jakartaExtraBold,
-                    },
-                  ]}
-                >
-                  {filteredDoctors.length}
-                </Text>
-                <Text
-                  style={[
-                    styles.dropdownStatSub,
-                    {
-                      color: C.textMuted,
-                      fontFamily: FontFamily.jakartaBold,
-                    },
-                  ]}
-                >
-                  {isBn ? 'স্টাফ' : 'STAFF'}
-                </Text>
-              </View>
-
-              <View style={styles.dropdownChevBox}>
-                <Icon name="chevD" size={18} color={C.textMuted} />
-              </View>
-            </TouchableOpacity>
-
-            {/* Doctor List */}
-            {loading && doctors.length === 0 ? (
-              <ActivityIndicator style={{ marginTop: 40 }} color={C.brand} />
-            ) : filteredDoctors.length === 0 ? (
-              <View style={styles.empty}>
-                <Icon name="medical" size={28} color={C.textMuted} />
-                <Text
-                  style={[
-                    styles.emptyTitle,
-                    { color: C.text, fontFamily: FontFamily.jakartaBold },
-                  ]}
-                >
-                  {t.medical2.noMatches}
-                </Text>
-              </View>
-            ) : !ready ? (
-            <SkeletonList rows={5} />
-          ) : (
-              <View style={styles.doctorList}>
-                {filteredDoctors.slice(0, filteredDoctorsCount).map((doc, idx) => {
-                  const duty = getDoctorDuty(doc, C, t);
-                  const iconCfg = getDoctorIconConfig(doc, isDark);
-
-                  return (
-                    <TouchableOpacity key={idx}
-                      style={[
-                        styles.doctorCard72,
-                        { backgroundColor: C.surface, borderColor: C.border },
-                      ]}
-                      onPress={() =>
-                        navigation.navigate('DoctorDetail', { doctorId: doc.id })
-                      }
-                      activeOpacity={0.75}
-                    >
-                      <View style={styles.docThumb44}>
-                        <AnimatedIcon
-                          family={iconCfg.family}
-                          name={iconCfg.name}
-                          size={32}
-                          color={C.text}
-                        />
-                      </View>
-
-                      <View style={styles.docBody72}>
-                        <Text
-                          style={[
-                            styles.docName72,
-                            { color: C.text, fontFamily: FontFamily.jakartaBold },
-                          ]}
-                          numberOfLines={1}
-                        >
-                          {doc.name}
-                        </Text>
-                        <Text
-                          style={[
-                            styles.docSub72,
-                            {
-                              color: C.textMuted,
-                              fontFamily: FontFamily.jakartaMedium,
-                            },
-                          ]}
-                          numberOfLines={1}
-                        >
-                          {doc.specialty} · {doc.room ?? BUBT_CLINIC_INFO.room}
-                        </Text>
-                      </View>
-
-                      <View style={styles.docRight72}>
-                        <View
-                          style={[
-                            styles.dutyBadge72,
-                            { backgroundColor: duty.bg },
-                          ]}
-                        >
-                          {duty.badge === 'on_duty' && (
-                            <View
-                              style={[
-                                styles.dutyLiveDot,
-                                { backgroundColor: duty.color },
-                              ]}
-                            />
-                          )}
-                          <Text
-                            style={[
-                              styles.dutyBadgeTxt72,
-                              {
-                                color: duty.color,
-                                fontFamily: FontFamily.jakartaBold,
-                              },
-                            ]}
-                            numberOfLines={1}
-                          >
-                            {duty.label}
-                          </Text>
-                        </View>
-                        {isAdmin && (
-                          <TouchableOpacity
-                            style={[
-                              styles.adminQuickBtn36,
-                              { backgroundColor: C.surface2 },
-                            ]}
-                            onPress={() => openEditModal(doc)}
-                            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                          >
-                            <Icon name="sliders" size={13} color={C.textMuted} />
-                          </TouchableOpacity>
-                        )}
-                        <Icon name="chevR" size={16} color={C.textMuted} />
-                      </View>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            )}
-          </View>
-        )}
-
-        {/* TAB 2: CLINIC SERVICES & FREE MEDICINE */}
-        {(activeTab === 'services' || panesReady) && (
-          <View style={activeTab === 'services' ? undefined : styles.hidden}>
+      <FlatList
+        data={activeTab === 'staff' && !(loading && doctors.length === 0) ? filteredDoctors : []}
+        keyExtractor={keyExtractor}
+        renderItem={renderDoctorItem}
+        ListHeaderComponent={listHeader}
+        ListEmptyComponent={listEmpty}
+        ListFooterComponent={
+          <View>
+            {activeTab === 'services' && (
+              <View>
             {/* Clinic Policy Card */}
             <View
               style={[
@@ -1182,9 +1194,8 @@ export function MedicalScreen({ navigation }: any) {
           </View>
         )}
 
-        {/* TAB 3: EMERGENCY & NEARBY HOSPITALS */}
-        {(activeTab === 'emergency' || panesReady) && (
-          <View style={activeTab === 'emergency' ? undefined : styles.hidden}>
+            {activeTab === 'emergency' && (
+              <View>
             {/* Emergency Hotline Header Card */}
             <View
               style={[
@@ -1419,8 +1430,27 @@ export function MedicalScreen({ navigation }: any) {
           </View>
         )}
 
-        <View style={{ height: 28 }} />
-      </ScrollView>
+            <View style={{ height: 28 }} />
+          </View>
+        }
+        initialNumToRender={8}
+        maxToRenderPerBatch={8}
+        windowSize={5}
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingHorizontal: Layout.screenPadding },
+        ]}
+        showsVerticalScrollIndicator={false}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={C.brand}
+          />
+        }
+      />
 
       {/* ROSTER FILTER BOTTOM SHEET MODAL */}
       <Modal
@@ -1720,7 +1750,6 @@ export function MedicalScreen({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
-  hidden: { display: 'none' } as ViewStyle,
   safe: { flex: 1 } as ViewStyle,
   scroll: { paddingTop: 6, paddingBottom: 20 } as ViewStyle,
 
@@ -1885,7 +1914,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
 
   // Doctor List (72dp Fixed Height Card Standard)
-  doctorList: { gap: 10 } as ViewStyle,
+  docCardGap: { marginBottom: 10 } as ViewStyle,
   doctorCard72: {
     flexDirection: 'row',
     alignItems: 'center',

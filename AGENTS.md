@@ -4546,3 +4546,38 @@ A friend shared a physical BUBT notice (Supplementary Mid-Term revised to 16 Nov
 - `npx tsc --noEmit` passed with 0 errors.
 - Jest test suite: 21 suites, 156 tests passing.
 - Local Android signed release APK (`gradlew assembleRelease`) built cleanly and installed + launched on physical Android 17 USB device (`8734b5da`) with 0 runtime errors in `logcat`.
+
+
+---
+
+### 130. List Performance, FlatList Virtualization & Supabase Pagination Overhaul (Dec 15, 2026)
+
+#### 130.1 Architecture & Performance Changes
+- **Eliminated `ScrollView` + `useProgressiveCount` + `display: 'none'` Tab Switching:**
+  - Deleted `src/hooks/useProgressiveCount.ts` (0 remaining callers).
+  - Converted 6 screens from unvirtualized `<ScrollView>` / hidden-pane rendering to `<FlatList>` with `React.memo` row components, stable `useCallback` handlers, memoized `ListHeaderComponent`, and Frame-1 `getCacheSync` hydration:
+    - `src/screens/blood/BloodScreen.tsx`: Single `<FlatList>` cleanly switching between `Requests` and `Donors` (`memo(BloodRequestCard)` + `memo(DonorCardItem)`), removing `styles.hidden`, `donorsMounted` delay, and `useProgressiveCount`.
+    - `src/screens/rides/RidesScreen.tsx`: `<FlatList>` + `memo(RideCard)` + `.range()` pagination (`RIDES_PAGE_SIZE = 25`).
+    - `src/screens/lostfound/LostFoundBrowseScreen.tsx`: `<FlatList>` + `memo(LFCard)` + `.range()` pagination (`LF_PAGE_SIZE = 25`).
+    - `src/screens/jobs/JobsBrowseScreen.tsx` & `src/services/jobsService.ts`: `<FlatList>` + `memo(JobBrowseCard)` + `memo(JobApplicationCard)` + `.range()` pagination (`JOBS_PAGE_SIZE = 25`, `getJobsPage`).
+    - `src/screens/medical/MedicalScreen.tsx`: `<FlatList>` + `memo(DoctorCardRow)`, removing `panesReady` and `styles.hidden`.
+    - `src/screens/study/CourseDetailScreen.tsx`: `<FlatList<Entry>>` with `scrollToOffset` and stable `f.id` keys.
+- **Paginated Supabase Queries (`.range()`) & Memoized Feeds:**
+  - `src/services/bloodService.ts`: Added `BLOOD_PAGE_SIZE = 25`, paginated Page 1 in `getBloodFeed` with exact totals/group counts and `.in('request_id', ids)` scoped pledge counts (no unbounded `blood_pledges` scan), plus `getBloodRequestsPage` and `getBloodDonorsPage` for infinite scroll and server-side blood group filtering.
+  - `src/screens/market/MarketScreen.tsx`: `getCacheSync`, `memo(MarketCard)`, `.range()` pagination (`MARKET_PAGE_SIZE = 24`), `onEndReached`, stable `item.id` keys, removed dead `centerBox` style.
+  - `src/screens/events/EventsBrowseScreen.tsx`: `getCacheSync`, `memo(EventCard)`, per-tab `.range()` pagination (`EVENTS_PAGE_SIZE = 25`: upcoming ascending `gte('date', today)` and past descending `lt('date', today)` in parallel), `onEndReached`, stable `item.id` keys.
+  - `src/screens/directory/DirectoryScreen.tsx`: `getCacheSync`, `memo(StudentCardItem)` with `useCallback` handlers, memoized `listHeader`, stable `s.id` keys, removed unused `ActivityIndicator` and dead `emptyLoading` style.
+  - `src/screens/faculty/FacultyScreen.tsx`: `getCacheSync` hydration, removed dead hidden wrapper, replaced `key={idx}` with `key={f.id}`.
+  - `src/screens/dashboard/ManageUsersScreen.tsx`: Replaced 600-row full dump with per-role `.range()` pagination (`USERS_PAGE_SIZE = 30`), exact role counts, `onEndReached`, and escaped `ilike` remote search fallback when more rows exist on the server.
+  - `src/services/announcementService.ts` & `src/screens/announcements/AnnouncementsScreen.tsx`: Added `ANNOUNCEMENTS_PAGE_SIZE = 40` and `fetchAnnouncementsPage` (`.range()` instead of `.limit(500)`), `onEndReached` gated on `!shouldTruncate`, instant cached render.
+- **Shared UI, Formatters & Home Query Trimming:**
+  - `src/components/ui/SegmentedTabs.tsx`: Locked both tab label and count badge `fontFamily` to `FontFamily.jakartaSemiBold` to eliminate Android text width re-measurement snaps during pill slides.
+  - `src/utils/format.ts` & `src/services/eventsService.ts`: Hoisted `Intl.DateTimeFormat` to module-level lazy singletons and reused `nowDhakaMinutes()` in `getEventLiveStatus()`.
+  - `src/components/home/HomeCommunityUpdates.tsx`: Trimmed announcements `.limit(500)` -> `.limit(30)`, events `.limit(30)` -> `.limit(20)`, scoped `announcement_reads` via `.in('announcement_id', annIds)`, replaced `key={idx}` with `key={item.id}`.
+  - `src/components/home/HomeStatusStrips.tsx`: Replaced 500-row `blood_requests` fetch with head-only exact `count` queries (`fetchBloodStats`) and trimmed `rides` query from `.limit(500)` -> `.limit(100)` selecting only needed columns.
+- **Regression Guard:** Added `src/utils/__tests__/listPerformanceHygiene.test.ts` verifying `useProgressiveCount.ts` stays deleted, converted screens never regress to `ScrollView` / `display: 'none'`, `SegmentedTabs` keeps constant font weight, `Intl.DateTimeFormat` stays hoisted, and unbounded `.limit(500)` / `.limit(600)` queries stay removed.
+
+#### 130.2 Verification
+- `npx tsc --noEmit` passed with 0 errors.
+- Jest test suite: 22 suites, 161 tests passing.
+- Local Android signed release APK (`gradlew assembleRelease`) built cleanly in 56s and installed + launched on physical Android USB device (`8734b5da`) with 0 runtime errors in `logcat`.

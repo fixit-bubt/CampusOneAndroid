@@ -4,9 +4,8 @@
 // CR badges, blood group indicators, and instant contact reveal via ContactSheet.
 
 import { listGap } from '../../components/ui/listHelpers';
-import { useAfterInteractions } from '../../hooks/useAfterInteractions';
 import { SkeletonList } from '../../components/ui/LoadState';
-import { useState, useCallback, useMemo, useEffect } from 'react';
+import { useState, useCallback, useMemo, useEffect, useRef, memo } from 'react';
 import {
   View,
   Text,
@@ -16,7 +15,6 @@ import {
   StyleSheet,
   Modal,
   RefreshControl,
-  ActivityIndicator,
   ScrollView,
   Platform,
   type ViewStyle,
@@ -38,7 +36,7 @@ import { FontFamily, Layout, Accent, SectorColors, pillBg } from '../../theme';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../store/authStore';
 import { useMessages } from '../../store/messagesStore';
-import { getCache, setCache, CacheKeys, withTimeout } from '../../services/cacheService';
+import { getCache, getCacheSync, setCache, CacheKeys, withTimeout } from '../../services/cacheService';
 import { useT } from '../../i18n';
 import { useToast } from '../../components/ui/Toast';
 import {
@@ -177,8 +175,193 @@ function buildStudentSearch(s: any): string {
     .toLowerCase();
 }
 
+const StudentCardItem = memo(function StudentCardItem({
+  s,
+  tab,
+  isBusy,
+  isDark,
+  C,
+  t,
+  onOpenProfile,
+  onMessage,
+  onContact,
+  onConnect,
+  onCancel,
+  onAccept,
+  onDecline,
+}: {
+  s: Student;
+  tab: TabKey;
+  isBusy: boolean;
+  isDark: boolean;
+  C: any;
+  t: any;
+  onOpenProfile: (s: Student) => void;
+  onMessage: (s: Student) => void;
+  onContact: (s: Student) => void;
+  onConnect: (id: string) => void;
+  onCancel: (id: string) => void;
+  onAccept: (id: string) => void;
+  onDecline: (id: string) => void;
+}) {
+  const metaParts = [s.department, s.intake ? `Intake ${s.intake}` : null, s.section ? `Sec ${s.section}` : null]
+    .filter(Boolean)
+    .join(' · ');
+
+  return (
+    <View style={[styles.card, { backgroundColor: C.surface, borderColor: C.border }]}>
+      <View style={styles.cardTop}>
+        <TouchableOpacity
+          style={styles.identity}
+          onPress={() => onOpenProfile(s)}
+          activeOpacity={0.7}
+        >
+          <Avatar uri={s.avatar_url} name={s.full_name} size="md" />
+          <View style={styles.cardBody}>
+            <Text style={[styles.cardName, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
+              {s.full_name}
+            </Text>
+
+            {metaParts.length > 0 && (
+              <Text style={[styles.cardMeta, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
+                {metaParts}
+              </Text>
+            )}
+
+            <View style={styles.cardBadges}>
+              {s.is_cr ? (
+                <View
+                  style={[
+                    styles.miniCrBadge,
+                    {
+                      backgroundColor: isDark ? 'rgba(245, 158, 11, 0.2)' : '#fef3c7',
+                      borderColor: isDark ? 'rgba(245, 158, 11, 0.4)' : '#fde68a',
+                    },
+                  ]}
+                >
+                  <Text style={[styles.miniCrTxt, { color: isDark ? '#fbbf24' : '#b45309', fontFamily: FontFamily.jakartaBold }]}>
+                    CR
+                  </Text>
+                </View>
+              ) : null}
+
+              {s.blood_group ? (
+                <View
+                  style={[
+                    styles.miniBloodBadge,
+                    {
+                      backgroundColor: isDark ? 'rgba(239, 68, 68, 0.2)' : '#fee2e2',
+                      borderColor: isDark ? 'rgba(239, 68, 68, 0.4)' : '#fca5a5',
+                    },
+                  ]}
+                >
+                  <Text style={[styles.miniBloodTxt, { color: isDark ? '#f87171' : '#b91c1c', fontFamily: FontFamily.jakartaBold }]}>
+                    {s.blood_group}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+          </View>
+        </TouchableOpacity>
+
+        {tab === 'connections' ? (
+          <View style={styles.connActionsRow}>
+            <TouchableOpacity
+              style={[styles.smallIconBtn, { backgroundColor: C.brand }]}
+              onPress={() => onMessage(s)}
+              activeOpacity={0.8}
+            >
+              <AnimatedIcon family="feather" name="message-circle" size={18} color="#fff" />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.smallIconBtn, { backgroundColor: C.surface2, borderColor: C.border, borderWidth: 1 }]}
+              onPress={() => onContact(s)}
+              activeOpacity={0.8}
+            >
+              <AnimatedIcon family="feather" name="phone" size={18} color={C.text} />
+            </TouchableOpacity>
+          </View>
+        ) : s.connState === 'connected' ? (
+          <TouchableOpacity
+            style={[styles.connPillBtn, { backgroundColor: pillBg(Accent.teal, isDark) }]}
+            onPress={() => onContact(s)}
+            activeOpacity={0.8}
+          >
+            <View style={[styles.connDot, { backgroundColor: Accent.teal }]} />
+            <Text style={[styles.connTxt, { color: Accent.teal, fontFamily: FontFamily.jakartaBold }]}>
+              {t.directory2.connected}
+            </Text>
+          </TouchableOpacity>
+        ) : s.connState === 'requested' ? (
+          <View style={styles.requestedBox}>
+            <View style={[styles.connPill, { backgroundColor: C.warnBg }]}>
+              <View style={[styles.connDot, { backgroundColor: C.warn }]} />
+              <Text style={[styles.connTxt, { color: C.warn, fontFamily: FontFamily.jakartaBold }]}>
+                {t.directory2.requested}
+              </Text>
+            </View>
+            <TouchableOpacity
+              style={[styles.cancelLink, { borderColor: C.border }]}
+              onPress={() => onCancel(s.id)}
+              disabled={isBusy}
+              activeOpacity={0.7}
+            >
+              <Text style={[styles.cancelLinkTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]}>
+                {t.directory2.cancelRequest}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        ) : s.connState === 'none' ? (
+          <TouchableOpacity
+            style={[styles.connectBtn, { backgroundColor: C.brand, opacity: isBusy ? 0.6 : 1 }]}
+            onPress={() => onConnect(s.id)}
+            disabled={isBusy}
+            activeOpacity={0.85}
+          >
+            <AnimatedIcon family="feather" name="user-plus" size={16} color="#fff" />
+            <Text style={[styles.connectTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]}>
+              {t.directory2.connect}
+            </Text>
+          </TouchableOpacity>
+        ) : null}
+      </View>
+
+      {s.connState === 'incoming' && (
+        <View style={[styles.incomingArea, { borderTopColor: C.border }]}>
+          <Text style={[styles.wantsToConnect, { color: C.brand, fontFamily: FontFamily.jakartaBold }]}>
+            {t.directory2.wantsToConnect}
+          </Text>
+          <View style={styles.incomingActions}>
+            <TouchableOpacity
+              style={[styles.halfActionBtn, { backgroundColor: C.brand, opacity: isBusy ? 0.6 : 1 }]}
+              onPress={() => onAccept(s.id)}
+              disabled={isBusy}
+              activeOpacity={0.85}
+            >
+              <Icon name="check" size={16} color="#fff" />
+              <Text style={[styles.halfBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
+                {t.directory2.accept}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.halfActionBtn, { backgroundColor: C.surface2, borderColor: C.border, borderWidth: 1 }]}
+              onPress={() => onDecline(s.id)}
+              disabled={isBusy}
+              activeOpacity={0.85}
+            >
+              <Icon name="x" size={16} color={C.text} />
+              <Text style={[styles.halfBtnTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
+                {t.directory2.decline}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
+    </View>
+  );
+});
+
 export function DirectoryScreen({ route, navigation }: any) {
-  const ready = useAfterInteractions();
   const { C, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const { user, profile } = useAuth();
@@ -191,17 +374,27 @@ export function DirectoryScreen({ route, navigation }: any) {
     ? paramTab
     : 'all';
 
+  const initialStudents = useMemo(() => {
+    if (!user?.id) return null;
+    const cached = getCacheSync<Student[]>(CacheKeys.DIRECTORY(user.id));
+    return cached ? cached.map(s => s._search ? s : { ...s, _search: buildStudentSearch(s) }) : null;
+  }, [user?.id]);
+
   const [tab, setTab] = useState<TabKey>(initialTab);
   const [query, setQuery] = useState('');
   const [selectedDept, setSelectedDept] = useState('All');
   const [deptModalVisible, setDeptModalVisible] = useState(false);
   const [classmatesOnly, setClassmatesOnly] = useState(false);
-  const [students, setStudents] = useState<Student[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [students, setStudents] = useState<Student[]>(() => initialStudents ?? []);
+  const [loading, setLoading] = useState(() => !initialStudents);
   const [refreshing, setRefreshing] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
   const [actionBusy, setActionBusy] = useState<Record<string, boolean>>({});
   const [contactStudent, setContactStudent] = useState<Student | null>(null);
+  const isOfflineRef = useRef(isOffline);
+  isOfflineRef.current = isOffline;
+  const actionBusyRef = useRef(actionBusy);
+  actionBusyRef.current = actionBusy;
 
   // Sync tab if route params change while mounted
   useEffect(() => {
@@ -274,18 +467,18 @@ export function DirectoryScreen({ route, navigation }: any) {
     setRefreshing(false);
   }
 
-  function updateStudentState(studentId: string, newState: ConnState) {
+  const updateStudentState = useCallback((studentId: string, newState: ConnState) => {
     if (!user?.id) return;
     setStudents(prev => {
       const updated = prev.map(s => (s.id === studentId ? { ...s, connState: newState } : s));
       setCache(CacheKeys.DIRECTORY(user.id), updated);
       return updated;
     });
-  }
+  }, [user?.id]);
 
-  async function handleConnect(studentId: string) {
-    if (!user || actionBusy[studentId]) return;
-    if (isOffline) {
+  const handleConnect = useCallback(async (studentId: string) => {
+    if (!user || actionBusyRef.current[studentId]) return;
+    if (isOfflineRef.current) {
       toast({ type: 'info', title: 'Offline Mode', message: 'Internet connection required to send requests.' });
       return;
     }
@@ -300,11 +493,11 @@ export function DirectoryScreen({ route, navigation }: any) {
     }
     updateStudentState(studentId, 'requested');
     toast({ type: 'success', title: t.directory2.requestSent });
-  }
+  }, [user, toast, t, load, updateStudentState]);
 
-  async function handleCancel(studentId: string) {
-    if (!user || actionBusy[studentId]) return;
-    if (isOffline) {
+  const handleCancel = useCallback(async (studentId: string) => {
+    if (!user || actionBusyRef.current[studentId]) return;
+    if (isOfflineRef.current) {
       toast({ type: 'info', title: 'Offline Mode', message: 'Internet connection required to cancel requests.' });
       return;
     }
@@ -319,11 +512,11 @@ export function DirectoryScreen({ route, navigation }: any) {
     }
     updateStudentState(studentId, 'none');
     toast({ type: 'info', title: t.directory2.requestCancelled });
-  }
+  }, [user, toast, t, load, updateStudentState]);
 
-  async function handleAccept(studentId: string) {
-    if (!user || actionBusy[studentId]) return;
-    if (isOffline) {
+  const handleAccept = useCallback(async (studentId: string) => {
+    if (!user || actionBusyRef.current[studentId]) return;
+    if (isOfflineRef.current) {
       toast({ type: 'info', title: 'Offline Mode', message: 'Internet connection required to manage requests.' });
       return;
     }
@@ -340,11 +533,11 @@ export function DirectoryScreen({ route, navigation }: any) {
     reloadMessages();
     toast({ type: 'success', title: t.directory2.connected });
     await load();
-  }
+  }, [user, toast, t, load, updateStudentState, reloadMessages]);
 
-  async function handleDecline(studentId: string) {
-    if (!user || actionBusy[studentId]) return;
-    if (isOffline) {
+  const handleDecline = useCallback(async (studentId: string) => {
+    if (!user || actionBusyRef.current[studentId]) return;
+    if (isOfflineRef.current) {
       toast({ type: 'info', title: 'Offline Mode', message: 'Internet connection required to manage requests.' });
       return;
     }
@@ -359,7 +552,15 @@ export function DirectoryScreen({ route, navigation }: any) {
     }
     updateStudentState(studentId, 'none');
     toast({ type: 'info', title: t.directory2.declined });
-  }
+  }, [user, toast, t, load, updateStudentState]);
+
+  const handleOpenProfile = useCallback((s: Student) => {
+    navigation.navigate('StudentProfile', { student: s });
+  }, [navigation]);
+
+  const handleMessage = useCallback((s: Student) => {
+    navigation.navigate('MessageThread', { kind: 'dm', id: s.id, title: s.full_name });
+  }, [navigation]);
 
   // Count metrics for tabs
   const incomingCount = useMemo(() => students.filter(s => s.connState === 'incoming').length, [students]);
@@ -416,175 +617,158 @@ export function DirectoryScreen({ route, navigation }: any) {
     return list;
   }, [students, tab, classmatesOnly, selectedDept, query, profile?.intake, profile?.section]);
 
-  const renderStudentItem = useCallback(({ item: s }: { item: Student }) => {
-    const isBusy = !!actionBusy[s.id];
-    const metaParts = [s.department, s.intake ? `Intake ${s.intake}` : null, s.section ? `Sec ${s.section}` : null]
-      .filter(Boolean)
-      .join(' · ');
+  const renderStudentItem = useCallback(({ item: s }: { item: Student }) => (
+    <StudentCardItem
+      s={s}
+      tab={tab}
+      isBusy={!!actionBusy[s.id]}
+      isDark={isDark}
+      C={C}
+      t={t}
+      onOpenProfile={handleOpenProfile}
+      onMessage={handleMessage}
+      onContact={setContactStudent}
+      onConnect={handleConnect}
+      onCancel={handleCancel}
+      onAccept={handleAccept}
+      onDecline={handleDecline}
+    />
+  ), [tab, actionBusy, isDark, C, t, handleOpenProfile, handleMessage, handleConnect, handleCancel, handleAccept, handleDecline]);
 
-    return (
-      <View style={[styles.card, { backgroundColor: C.surface, borderColor: C.border }]}>
-        <View style={styles.cardTop}>
-          <TouchableOpacity
-            style={styles.identity}
-            onPress={() => navigation.navigate('StudentProfile', { student: s })}
-            activeOpacity={0.7}
-          >
-            <Avatar uri={s.avatar_url} name={s.full_name} size="md" />
-            <View style={styles.cardBody}>
-              <Text style={[styles.cardName, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
-                {s.full_name}
-              </Text>
-
-              {metaParts.length > 0 && (
-                <Text style={[styles.cardMeta, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
-                  {metaParts}
-                </Text>
-              )}
-
-              {/* Badges: CR + Blood */}
-              <View style={styles.cardBadges}>
-                {s.is_cr ? (
-                  <View
-                    style={[
-                      styles.miniCrBadge,
-                      {
-                        backgroundColor: isDark ? 'rgba(245, 158, 11, 0.2)' : '#fef3c7',
-                        borderColor: isDark ? 'rgba(245, 158, 11, 0.4)' : '#fde68a',
-                      },
-                    ]}
-                  >
-                    <Text style={[styles.miniCrTxt, { color: isDark ? '#fbbf24' : '#b45309', fontFamily: FontFamily.jakartaBold }]}>
-                      CR
-                    </Text>
-                  </View>
-                ) : null}
-
-                {s.blood_group ? (
-                  <View
-                    style={[
-                      styles.miniBloodBadge,
-                      {
-                        backgroundColor: isDark ? 'rgba(239, 68, 68, 0.2)' : '#fee2e2',
-                        borderColor: isDark ? 'rgba(239, 68, 68, 0.4)' : '#fca5a5',
-                      },
-                    ]}
-                  >
-                    <Text style={[styles.miniBloodTxt, { color: isDark ? '#f87171' : '#b91c1c', fontFamily: FontFamily.jakartaBold }]}>
-                      {s.blood_group}
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
-            </View>
-          </TouchableOpacity>
-
-          {/* Right Action based on Tab and Status */}
-          {tab === 'connections' ? (
-            <View style={styles.connActionsRow}>
-              <TouchableOpacity
-                style={[styles.smallIconBtn, { backgroundColor: C.brand }]}
-                onPress={() => navigation.navigate('MessageThread', { kind: 'dm', id: s.id, title: s.full_name })}
-                activeOpacity={0.8}
-              >
-                <AnimatedIcon family="feather" name="message-circle" size={18} color="#fff" />
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.smallIconBtn, { backgroundColor: C.surface2, borderColor: C.border, borderWidth: 1 }]}
-                onPress={() => setContactStudent(s)}
-                activeOpacity={0.8}
-              >
-                <AnimatedIcon family="feather" name="phone" size={18} color={C.text} />
-              </TouchableOpacity>
-            </View>
-          ) : s.connState === 'connected' ? (
-            <TouchableOpacity
-              style={[styles.connPillBtn, { backgroundColor: pillBg(Accent.teal, isDark) }]}
-              onPress={() => setContactStudent(s)}
-              activeOpacity={0.8}
-            >
-              <View style={[styles.connDot, { backgroundColor: Accent.teal }]} />
-              <Text style={[styles.connTxt, { color: Accent.teal, fontFamily: FontFamily.jakartaBold }]}>
-                {t.directory2.connected}
-              </Text>
-            </TouchableOpacity>
-          ) : s.connState === 'requested' ? (
-            <View style={styles.requestedBox}>
-              <View style={[styles.connPill, { backgroundColor: C.warnBg }]}>
-                <View style={[styles.connDot, { backgroundColor: C.warn }]} />
-                <Text style={[styles.connTxt, { color: C.warn, fontFamily: FontFamily.jakartaBold }]}>
-                  {t.directory2.requested}
-                </Text>
-              </View>
-              <TouchableOpacity
-                style={[styles.cancelLink, { borderColor: C.border }]}
-                onPress={() => handleCancel(s.id)}
-                disabled={isBusy}
-                activeOpacity={0.7}
-              >
-                <Text style={[styles.cancelLinkTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]}>
-                  {t.directory2.cancelRequest}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          ) : s.connState === 'none' ? (
-            <TouchableOpacity
-              style={[styles.connectBtn, { backgroundColor: C.brand, opacity: isBusy ? 0.6 : 1 }]}
-              onPress={() => handleConnect(s.id)}
-              disabled={isBusy}
-              activeOpacity={0.85}
-            >
-              <AnimatedIcon family="feather" name="user-plus" size={16} color="#fff" />
-              <Text style={[styles.connectTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]}>
-                {t.directory2.connect}
-              </Text>
-            </TouchableOpacity>
-          ) : null}
-        </View>
-
-        {/* Incoming Request Notification Row */}
-        {s.connState === 'incoming' && (
-          <View style={[styles.incomingArea, { borderTopColor: C.border }]}>
-            <Text style={[styles.wantsToConnect, { color: C.brand, fontFamily: FontFamily.jakartaBold }]}>
-              {t.directory2.wantsToConnect}
-            </Text>
-            <View style={styles.incomingActions}>
-              <TouchableOpacity
-                style={[styles.halfActionBtn, { backgroundColor: C.brand, opacity: isBusy ? 0.6 : 1 }]}
-                onPress={() => handleAccept(s.id)}
-                disabled={isBusy}
-                activeOpacity={0.85}
-              >
-                <Icon name="check" size={16} color="#fff" />
-                <Text style={[styles.halfBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
-                  {t.directory2.accept}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.halfActionBtn, { backgroundColor: C.surface2, borderColor: C.border, borderWidth: 1 }]}
-                onPress={() => handleDecline(s.id)}
-                disabled={isBusy}
-                activeOpacity={0.85}
-              >
-                <Icon name="x" size={16} color={C.text} />
-                <Text style={[styles.halfBtnTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
-                  {t.directory2.decline}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
-      </View>
-    );
-  }, [actionBusy, C, navigation, tab, isDark, t, handleCancel, handleConnect, handleAccept, handleDecline, setContactStudent]);
+  const keyExtractor = useCallback((s: Student) => s.id, []);
 
   const hasCohort = !!(profile?.intake && profile?.section);
+
+  const listHeader = useMemo(() => (
+    <View style={styles.headerBlock}>
+      <OfflineBanner
+        visible={isOffline}
+        message="Showing cached student directory. Connect to internet to manage connection requests."
+      />
+      <View style={{ marginBottom: 10 }}>
+        <SegmentedTabs<TabKey>
+          tabs={TABS}
+          activeTab={tab}
+          onTabChange={setTab}
+        />
+      </View>
+
+      {tab === 'all' && (
+        <View style={styles.dualBarRow}>
+          {hasCohort ? (
+            <TouchableOpacity
+              style={[
+                styles.dualBarBtn,
+                classmatesOnly
+                  ? [
+                      styles.dualBarBtnActive,
+                      {
+                        backgroundColor: isDark ? 'rgba(245, 158, 11, 0.18)' : '#fef3c7',
+                        borderColor: isDark ? 'rgba(245, 158, 11, 0.45)' : '#fde68a',
+                      },
+                    ]
+                  : { backgroundColor: C.surface, borderColor: C.border },
+              ]}
+              onPress={() => setClassmatesOnly(prev => !prev)}
+              activeOpacity={0.75}
+            >
+              <Icon
+                name={classmatesOnly ? 'check' : 'sparkle'}
+                size={14}
+                color={classmatesOnly ? (isDark ? '#fbbf24' : '#b45309') : C.text2}
+              />
+              <Text
+                style={[
+                  styles.dualBarTxt,
+                  {
+                    color: classmatesOnly ? (isDark ? '#fbbf24' : '#b45309') : C.text,
+                    fontFamily: FontFamily.jakartaBold,
+                  },
+                ]}
+                numberOfLines={1}
+              >
+                {`My Sec (${profile!.intake}-${profile!.section})`}
+              </Text>
+            </TouchableOpacity>
+          ) : (
+            <View
+              style={[
+                styles.dualBarBtn,
+                { backgroundColor: C.surface, borderColor: C.border, opacity: 0.5 },
+              ]}
+            >
+              <Text style={[styles.dualBarTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
+                No Section Set
+              </Text>
+            </View>
+          )}
+
+          <TouchableOpacity
+            style={[
+              styles.dualBarBtn,
+              selectedDept !== 'All'
+                ? [
+                    styles.dualBarBtnActive,
+                    {
+                      backgroundColor: isDark ? `${currentDept.color}22` : `${currentDept.color}14`,
+                      borderColor: isDark ? `${currentDept.color}66` : currentDept.color,
+                    },
+                  ]
+                : { backgroundColor: C.surface, borderColor: C.border },
+            ]}
+            onPress={() => setDeptModalVisible(true)}
+            activeOpacity={0.75}
+          >
+            <AnimatedIcon
+              family="feather"
+              name={currentDept.icon}
+              size={14}
+              color={selectedDept !== 'All' ? (isDark ? '#fff' : currentDept.color) : C.text2}
+            />
+            <Text
+              style={[
+                styles.dualBarTxt,
+                {
+                  color: selectedDept !== 'All' ? (isDark ? '#fff' : currentDept.color) : C.text,
+                  fontFamily: FontFamily.jakartaBold,
+                },
+              ]}
+              numberOfLines={1}
+            >
+              {selectedDept === 'All' ? 'All Depts' : selectedDept}
+            </Text>
+            <Icon
+              name="chevD"
+              size={14}
+              color={selectedDept !== 'All' ? (isDark ? '#fff' : currentDept.color) : C.textMuted}
+            />
+          </TouchableOpacity>
+        </View>
+      )}
+
+      <View style={[styles.searchBar, { backgroundColor: C.surface2, borderColor: C.border }]}>
+        <Icon name="search" size={24} color={C.textMuted} />
+        <TextInput
+          style={[styles.searchInput, { color: C.text, fontFamily: FontFamily.jakartaMedium } as TextStyle]}
+          placeholder={t.directory2.searchPlaceholderFull}
+          placeholderTextColor={C.textMuted}
+          value={query}
+          onChangeText={setQuery}
+          autoCapitalize="none"
+        />
+        {query.length > 0 && (
+          <TouchableOpacity onPress={() => setQuery('')} hitSlop={8}>
+            <Icon name="x" size={16} color={C.textMuted} />
+          </TouchableOpacity>
+        )}
+      </View>
+    </View>
+  ), [isOffline, TABS, tab, hasCohort, classmatesOnly, isDark, C, profile, selectedDept, currentDept, t.directory2.searchPlaceholderFull, query]);
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: C.bg }]}>
       <SubBar title={t.sectors.directory} onBack={() => navigation.goBack()} />
 
-      {/* Reciprocal Privacy Guard: Profile Hidden State */}
       {isHidden ? (
         <View style={styles.hiddenContainer}>
           <OfflineBanner
@@ -612,11 +796,11 @@ export function DirectoryScreen({ route, navigation }: any) {
         </View>
       ) : (
         <FlatList
-          data={ready ? filteredStudents : []}
-          keyExtractor={(_s, index) => String(index)}
-        ItemSeparatorComponent={listGap(10)}
-          initialNumToRender={6}
-          maxToRenderPerBatch={6}
+          data={loading && students.length === 0 ? [] : filteredStudents}
+          keyExtractor={keyExtractor}
+          ItemSeparatorComponent={listGap(10)}
+          initialNumToRender={8}
+          maxToRenderPerBatch={8}
           windowSize={5}
           removeClippedSubviews={Platform.OS === 'android'}
           contentContainerStyle={[styles.scroll, { paddingHorizontal: Layout.screenPadding }]}
@@ -624,139 +808,9 @@ export function DirectoryScreen({ route, navigation }: any) {
           keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.brand} />}
-          ListHeaderComponent={
-            <View style={styles.headerBlock}>
-              <OfflineBanner
-                visible={isOffline}
-                message="Showing cached student directory. Connect to internet to manage connection requests."
-              />
-              <View style={{ marginBottom: 10 }}>
-                <SegmentedTabs<TabKey>
-                  tabs={TABS}
-                  activeTab={tab}
-                  onTabChange={setTab}
-                />
-              </View>
-
-              {/* Structured Dual Control Bar (Option A: Sub-filters directly under Tabs) */}
-              {tab === 'all' && (
-                <View style={styles.dualBarRow}>
-                  {/* Left: My Section Cohort Button */}
-                  {hasCohort ? (
-                    <TouchableOpacity
-                      style={[
-                        styles.dualBarBtn,
-                        classmatesOnly
-                          ? [
-                              styles.dualBarBtnActive,
-                              {
-                                backgroundColor: isDark ? 'rgba(245, 158, 11, 0.18)' : '#fef3c7',
-                                borderColor: isDark ? 'rgba(245, 158, 11, 0.45)' : '#fde68a',
-                              },
-                            ]
-                          : { backgroundColor: C.surface, borderColor: C.border },
-                      ]}
-                      onPress={() => setClassmatesOnly(!classmatesOnly)}
-                      activeOpacity={0.75}
-                    >
-                      <Icon
-                        name={classmatesOnly ? 'check' : 'sparkle'}
-                        size={14}
-                        color={classmatesOnly ? (isDark ? '#fbbf24' : '#b45309') : C.text2}
-                      />
-                      <Text
-                        style={[
-                          styles.dualBarTxt,
-                          {
-                            color: classmatesOnly ? (isDark ? '#fbbf24' : '#b45309') : C.text,
-                            fontFamily: FontFamily.jakartaBold,
-                          },
-                        ]}
-                        numberOfLines={1}
-                      >
-                        {`My Sec (${profile!.intake}-${profile!.section})`}
-                      </Text>
-                    </TouchableOpacity>
-                  ) : (
-                    <View
-                      style={[
-                        styles.dualBarBtn,
-                        { backgroundColor: C.surface, borderColor: C.border, opacity: 0.5 },
-                      ]}
-                    >
-                      <Text style={[styles.dualBarTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
-                        No Section Set
-                      </Text>
-                    </View>
-                  )}
-
-                  {/* Right: Department Picker Button with Dynamic Signature Emblem */}
-                  <TouchableOpacity
-                    style={[
-                      styles.dualBarBtn,
-                      selectedDept !== 'All'
-                        ? [
-                            styles.dualBarBtnActive,
-                            {
-                              backgroundColor: isDark ? `${currentDept.color}22` : `${currentDept.color}14`,
-                              borderColor: isDark ? `${currentDept.color}66` : currentDept.color,
-                            },
-                          ]
-                        : { backgroundColor: C.surface, borderColor: C.border },
-                    ]}
-                    onPress={() => setDeptModalVisible(true)}
-                    activeOpacity={0.75}
-                  >
-                    <AnimatedIcon
-                      family="feather"
-                      name={currentDept.icon}
-                      size={14}
-                      color={selectedDept !== 'All' ? (isDark ? '#fff' : currentDept.color) : C.text2}
-                    />
-                    <Text
-                      style={[
-                        styles.dualBarTxt,
-                        {
-                          color: selectedDept !== 'All' ? (isDark ? '#fff' : currentDept.color) : C.text,
-                          fontFamily: FontFamily.jakartaBold,
-                        },
-                      ]}
-                      numberOfLines={1}
-                    >
-                      {selectedDept === 'All' ? 'All Depts' : selectedDept}
-                    </Text>
-                    <Icon
-                      name="chevD"
-                      size={14}
-                      color={selectedDept !== 'All' ? (isDark ? '#fff' : currentDept.color) : C.textMuted}
-                    />
-                  </TouchableOpacity>
-                </View>
-              )}
-
-              {/* Search Bar (Directly Above Results Feed) */}
-              <View style={[styles.searchBar, { backgroundColor: C.surface2, borderColor: C.border }]}>
-                <Icon name="search" size={24} color={C.textMuted} />
-                <TextInput
-                  style={[styles.searchInput, { color: C.text, fontFamily: FontFamily.jakartaMedium } as TextStyle]}
-                  placeholder={t.directory2.searchPlaceholderFull}
-                  placeholderTextColor={C.textMuted}
-                  value={query}
-                  onChangeText={setQuery}
-                  autoCapitalize="none"
-                />
-                {query.length > 0 && (
-                  <TouchableOpacity onPress={() => setQuery('')} hitSlop={8}>
-                    <Icon name="x" size={16} color={C.textMuted} />
-                  </TouchableOpacity>
-                )}
-              </View>
-            </View>
-          }
-          ListEmptyComponent={ready ? (loading && students.length === 0 ? (
-              <View style={styles.emptyLoading}>
-                <ActivityIndicator size="small" color={C.brand} />
-              </View>
+          ListHeaderComponent={listHeader}
+          ListEmptyComponent={loading && students.length === 0 ? (
+              <SkeletonList rows={5} />
             ) : (
               <View style={styles.emptyContainer}>
                 <AnimatedIcon family="feather" name="users" size={36} color={C.textMuted} />
@@ -791,7 +845,7 @@ export function DirectoryScreen({ route, navigation }: any) {
                   </TouchableOpacity>
                 )}
               </View>
-            )) : <SkeletonList rows={5} />}
+            )}
           renderItem={renderStudentItem}
         />
       )}
@@ -1009,7 +1063,6 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   searchInput: { flex: 1, fontSize: 14.5, paddingVertical: 0 } as TextStyle,
 
-  emptyLoading: { paddingVertical: 40, alignItems: 'center' } as ViewStyle,
   emptyContainer: { alignItems: 'center', justifyContent: 'center', paddingVertical: 48, paddingHorizontal: 24 } as ViewStyle,
   emptyTitle: { fontSize: 16, marginTop: 12, textAlign: 'center' } as TextStyle,
   emptySub: { fontSize: 13, textAlign: 'center', marginTop: 4, lineHeight: 18 } as TextStyle,

@@ -1,9 +1,8 @@
-import { useAfterInteractions } from '../../hooks/useAfterInteractions';
 import { SkeletonList } from '../../components/ui/LoadState';
 import { FadeIn } from '../../components/ui/FadeIn';
 import { CampusPdfViewerModal } from '../../components/pdf/CampusPdfViewerModal';
 import { normalizePdfUrl } from '../../utils/pdfUrl';
-import { useState, useEffect, useCallback, useMemo, memo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef, memo } from 'react';
 import {
   View,
   Text,
@@ -16,6 +15,7 @@ import {
   TextInput,
   Modal,
   Pressable,
+  ActivityIndicator,
   DeviceEventEmitter,
   type ViewStyle,
   type TextStyle,
@@ -37,6 +37,8 @@ import { useT } from '../../i18n';
 import type { Announcement } from '../../types/database';
 import {
   fetchAnnouncementsFeed,
+  fetchAnnouncementsPage,
+  ANNOUNCEMENTS_PAGE_SIZE,
   toggleAnnouncementBookmark,
   triggerNoticeSync,
   markAnnouncementAsRead,
@@ -181,7 +183,6 @@ export function AnnouncementsScreen({ navigation }: any) {
     return cachedSaves ? new Set(cachedSaves) : new Set();
   });
   const [mainTab, setMainTab] = useState<MainTab>('all');
-  const ready = useAfterInteractions();
   const [pdfItem, setPdfItem] = useState<Announcement | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState('');
@@ -193,11 +194,15 @@ export function AnnouncementsScreen({ navigation }: any) {
   const [loading, setLoading] = useState(() => !hasCacheSync(CacheKeys.ANNOUNCEMENTS));
   const [refreshing, setRefreshing] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
-
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const offsetRef = useRef(0);
+  const loadingMoreRef = useRef(false);
+  const isOfflineRef = useRef(isOffline);
+  isOfflineRef.current = isOffline;
 
   const load = useCallback(async () => {
     try {
-      // 1. Instant Cache Load
       const cachedItems = await getCache<Announcement[]>(CacheKeys.ANNOUNCEMENTS);
       if (cachedItems && cachedItems.length > 0) {
         setItems(cachedItems);
@@ -210,7 +215,6 @@ export function AnnouncementsScreen({ navigation }: any) {
         if (cachedSaves) setSavedIds(new Set(cachedSaves));
       }
 
-      // 2. Fetch fresh
       const res = await fetchAnnouncementsFeed(user?.id);
       if (res.error) {
         if (cachedItems && cachedItems.length > 0) setIsOffline(true);
@@ -219,6 +223,8 @@ export function AnnouncementsScreen({ navigation }: any) {
 
       setIsOffline(false);
       setItems(res.items);
+      setHasMore(res.hasMore);
+      offsetRef.current = Math.min(res.items.length, ANNOUNCEMENTS_PAGE_SIZE);
       setReadIds(res.readIds);
       setSavedIds(res.savedIds);
     } finally {
@@ -452,6 +458,27 @@ export function AnnouncementsScreen({ navigation }: any) {
   );
   const remainingCount = filtered.length - 10;
 
+  const loadMore = useCallback(async () => {
+    if (loadingMoreRef.current || !hasMore || isOfflineRef.current || shouldTruncate) return;
+    loadingMoreRef.current = true;
+    setLoadingMore(true);
+    try {
+      const res = await fetchAnnouncementsPage(offsetRef.current, ANNOUNCEMENTS_PAGE_SIZE);
+      if (!res.error) {
+        offsetRef.current += res.items.length;
+        setHasMore(res.hasMore);
+        setItems(prev => {
+          const seen = new Set(prev.map(x => x.id));
+          const extra = res.items.filter(x => !seen.has(x.id));
+          return extra.length > 0 ? [...prev, ...extra] : prev;
+        });
+      }
+    } finally {
+      loadingMoreRef.current = false;
+      setLoadingMore(false);
+    }
+  }, [hasMore, shouldTruncate]);
+
   const handleTabChange = useCallback((newTab: MainTab) => {
     setMainTab(newTab);
     setExpanded(false);
@@ -475,7 +502,7 @@ export function AnnouncementsScreen({ navigation }: any) {
     [tabCounts.all, tabCounts.urgent, tabCounts.saved, C.danger]
   );
 
-  const showSkeleton = !ready || (loading && items.length === 0);
+  const showSkeleton = loading && items.length === 0;
   // Fixed pool of card slots stays mounted; unused slots are hidden, so changing
   // tabs only updates props instead of creating or destroying card views.
   const pooledItems: (Announcement | null)[] = useMemo(
@@ -548,6 +575,116 @@ export function AnnouncementsScreen({ navigation }: any) {
     </FadeIn>
   ), [C, isDark, readIds, savedIds, isAdmin, handleToggleSave, deleteAnnouncement, handlePressCard, handleOpenPdf]);
 
+  const listHeader = useMemo(() => (
+    <View style={{ marginBottom: 6 }}>
+      <OfflineBanner visible={isOffline} onRetry={load} />
+
+      <View style={{ paddingTop: 4 }}>
+        <SegmentedTabs
+          tabs={ANNOUNCEMENT_TABS}
+          activeTab={mainTab}
+          onTabChange={handleTabChange}
+        />
+      </View>
+
+      <View style={{ paddingTop: 6, paddingBottom: 6 }}>
+        <View style={[styles.searchBar, { backgroundColor: C.surface, borderColor: C.border }]}>
+          <Icon name="search" size={24} color={C.textMuted} />
+          <TextInput
+            style={[styles.searchInput, { color: C.text, fontFamily: FontFamily.jakartaMedium } as TextStyle]}
+            placeholder={t.announce2.searchPlaceholder}
+            placeholderTextColor={C.textMuted}
+            value={query}
+            onChangeText={setQuery}
+          />
+          {query.length > 0 && (
+            <TouchableOpacity onPress={() => setQuery('')} hitSlop={8}>
+              <Feather name="x" size={15} color={C.textMuted} />
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
+
+      <View style={styles.dualBarRow}>
+        <TouchableOpacity
+          style={[
+            styles.dualBarBtn,
+            categoryFilter !== 'all'
+              ? { backgroundColor: isDark ? 'rgba(59, 130, 246, 0.16)' : '#e0edff', borderColor: C.brand }
+              : { backgroundColor: C.surface, borderColor: C.border },
+          ]}
+          onPress={() => setCategoryModalVisible(true)}
+          activeOpacity={0.75}
+        >
+          <View style={styles.dualBarLeft}>
+            <Feather
+              name="layers"
+              size={16}
+              color={categoryFilter !== 'all' ? C.brand : C.textMuted}
+            />
+            <Text
+              style={[
+                styles.dualBarTxt,
+                {
+                  color: categoryFilter !== 'all' ? C.brand : C.text,
+                  fontFamily: categoryFilter !== 'all' ? FontFamily.jakartaBold : FontFamily.jakartaMedium,
+                },
+              ]}
+              numberOfLines={1}
+            >
+              {activeCategoryLabel}
+            </Text>
+          </View>
+          <Feather
+            name="chevron-down"
+            size={16}
+            color={categoryFilter !== 'all' ? C.brand : C.textMuted}
+          />
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[
+            styles.dualBarBtn,
+            deptFilter !== 'ALL'
+              ? { backgroundColor: isDark ? 'rgba(14, 156, 138, 0.16)' : '#e0f4f0', borderColor: SectorColors.jobs }
+              : { backgroundColor: C.surface, borderColor: C.border },
+          ]}
+          onPress={() => setDeptModalVisible(true)}
+          activeOpacity={0.75}
+        >
+          <View style={styles.dualBarLeft}>
+            <Feather
+              name="shield"
+              size={16}
+              color={deptFilter !== 'ALL' ? SectorColors.jobs : C.textMuted}
+            />
+            <Text
+              style={[
+                styles.dualBarTxt,
+                {
+                  color: deptFilter !== 'ALL' ? SectorColors.jobs : C.text,
+                  fontFamily: deptFilter !== 'ALL' ? FontFamily.jakartaBold : FontFamily.jakartaMedium,
+                },
+              ]}
+              numberOfLines={1}
+            >
+              {activeDeptLabel}
+            </Text>
+          </View>
+          <Feather
+            name="chevron-down"
+            size={16}
+            color={deptFilter !== 'ALL' ? SectorColors.jobs : C.textMuted}
+          />
+        </TouchableOpacity>
+      </View>
+    </View>
+  ), [
+    isOffline, load, ANNOUNCEMENT_TABS, mainTab, handleTabChange, C, isDark,
+    t.announce2.searchPlaceholder, query, categoryFilter, activeCategoryLabel,
+    deptFilter, activeDeptLabel,
+  ]);
+
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: C.bg }]}>
       <SubBar
@@ -590,7 +727,6 @@ export function AnnouncementsScreen({ navigation }: any) {
         }
       />
 
-      {/* Main Announcements Virtualized List with Natural Native Scrolling */}
       <FlatList
         data={showSkeleton ? [] : pooledItems}
         keyExtractor={(_item, index) => String(index)}
@@ -603,116 +739,9 @@ export function AnnouncementsScreen({ navigation }: any) {
         initialNumToRender={4}
         maxToRenderPerBatch={4}
         windowSize={7}
-        ListHeaderComponent={
-          <View style={{ marginBottom: 6 }}>
-            <OfflineBanner visible={isOffline} onRetry={load} />
-
-            {/* 1. Animated Segmented Switcher (3 Tabs: All | Urgent | Saved) */}
-            <View style={{ paddingTop: 4 }}>
-              <SegmentedTabs
-                tabs={ANNOUNCEMENT_TABS}
-                activeTab={mainTab}
-                onTabChange={handleTabChange}
-              />
-            </View>
-
-            {/* 2. Global Search Bar */}
-            <View style={{ paddingTop: 6, paddingBottom: 6 }}>
-              <View style={[styles.searchBar, { backgroundColor: C.surface, borderColor: C.border }]}>
-                <Icon name="search" size={24} color={C.textMuted} />
-                <TextInput
-                  style={[styles.searchInput, { color: C.text, fontFamily: FontFamily.jakartaMedium } as TextStyle]}
-                  placeholder={t.announce2.searchPlaceholder}
-                  placeholderTextColor={C.textMuted}
-                  value={query}
-                  onChangeText={setQuery}
-                />
-                {query.length > 0 && (
-                  <TouchableOpacity onPress={() => setQuery('')} hitSlop={8}>
-                    <Feather name="x" size={15} color={C.textMuted} />
-                  </TouchableOpacity>
-                )}
-              </View>
-            </View>
-
-            {/* 3. Dual Dropdown Selector Bars */}
-            <View style={styles.dualBarRow}>
-              {/* Category Dropdown Bar */}
-              <TouchableOpacity
-                style={[
-                  styles.dualBarBtn,
-                  categoryFilter !== 'all'
-                    ? { backgroundColor: isDark ? 'rgba(59, 130, 246, 0.16)' : '#e0edff', borderColor: C.brand }
-                    : { backgroundColor: C.surface, borderColor: C.border },
-                ]}
-                onPress={() => setCategoryModalVisible(true)}
-                activeOpacity={0.75}
-              >
-                <View style={styles.dualBarLeft}>
-                  <Feather
-                    name="layers"
-                    size={16}
-                    color={categoryFilter !== 'all' ? C.brand : C.textMuted}
-                  />
-                  <Text
-                    style={[
-                      styles.dualBarTxt,
-                      {
-                        color: categoryFilter !== 'all' ? C.brand : C.text,
-                        fontFamily: categoryFilter !== 'all' ? FontFamily.jakartaBold : FontFamily.jakartaMedium,
-                      },
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {activeCategoryLabel}
-                  </Text>
-                </View>
-                <Feather
-                  name="chevron-down"
-                  size={16}
-                  color={categoryFilter !== 'all' ? C.brand : C.textMuted}
-                />
-              </TouchableOpacity>
-
-              {/* Department Dropdown Bar */}
-              <TouchableOpacity
-                style={[
-                  styles.dualBarBtn,
-                  deptFilter !== 'ALL'
-                    ? { backgroundColor: isDark ? 'rgba(14, 156, 138, 0.16)' : '#e0f4f0', borderColor: SectorColors.jobs }
-                    : { backgroundColor: C.surface, borderColor: C.border },
-                ]}
-                onPress={() => setDeptModalVisible(true)}
-                activeOpacity={0.75}
-              >
-                <View style={styles.dualBarLeft}>
-                  <Feather
-                    name="shield"
-                    size={16}
-                    color={deptFilter !== 'ALL' ? SectorColors.jobs : C.textMuted}
-                  />
-                  <Text
-                    style={[
-                      styles.dualBarTxt,
-                      {
-                        color: deptFilter !== 'ALL' ? SectorColors.jobs : C.text,
-                        fontFamily: deptFilter !== 'ALL' ? FontFamily.jakartaBold : FontFamily.jakartaMedium,
-                      },
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {activeDeptLabel}
-                  </Text>
-                </View>
-                <Feather
-                  name="chevron-down"
-                  size={16}
-                  color={deptFilter !== 'ALL' ? SectorColors.jobs : C.textMuted}
-                />
-              </TouchableOpacity>
-            </View>
-          </View>
-        }
+        onEndReached={loadMore}
+        onEndReachedThreshold={0.4}
+        ListHeaderComponent={listHeader}
         ListEmptyComponent={<SkeletonList rows={5} />}
         ListFooterComponent={
           !showSkeleton && displayedItems.length === 0 ? (
@@ -736,11 +765,15 @@ export function AnnouncementsScreen({ navigation }: any) {
                     <Feather name="chevron-down" size={18} color={C.brand} />
                   </View>
                   <Text style={[styles.viewMoreTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
-                    View More Notices ({remainingCount} remaining)
+                    View More Notices ({remainingCount}{hasMore ? '+' : ''} remaining)
                   </Text>
                 </View>
                 <Feather name="arrow-down" size={16} color={C.brand} />
               </TouchableOpacity>
+            </View>
+          ) : loadingMore ? (
+            <View style={{ paddingVertical: 16, alignItems: 'center' }}>
+              <ActivityIndicator size="small" color={C.brand} />
             </View>
           ) : (
             <View style={{ height: 28 }} />

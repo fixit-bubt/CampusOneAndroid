@@ -1,16 +1,15 @@
-import { useProgressiveCount } from '../../hooks/useProgressiveCount';
-import { useAfterInteractions } from '../../hooks/useAfterInteractions';
 import { useState, useEffect, useCallback, useMemo, useRef, memo } from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
-  ScrollView,
+  FlatList,
   StyleSheet,
   RefreshControl,
   Alert,
   TextInput,
   Keyboard,
+  ActivityIndicator,
   type ViewStyle,
   type TextStyle,
 } from 'react-native';
@@ -37,11 +36,12 @@ import {
 import { scheduleRechargedReminder } from '../../utils/bloodReminder';
 import { localToday, formatRelativeTime } from '../../utils/format';
 import {
-  getBloodFeed, pledgeToRequest, markDonatedToday as markDonated,
+  getBloodFeed, getBloodRequestsPage, getBloodDonorsPage, BLOOD_PAGE_SIZE,
+  pledgeToRequest, markDonatedToday as markDonated,
   getDonorContact, getRequesterContact, openBloodDmThread, openDonorDmThread,
-  type DonorWithName,
+  type DonorWithName, type BloodRequestWithPledges,
 } from '../../services/bloodService';
-import { getCache, setCache, CacheKeys } from '../../services/cacheService';
+import { getCache, getCacheSync, setCache, CacheKeys } from '../../services/cacheService';
 import { ContactSheet } from '../../components/ui/ContactSheet';
 import { AreaPickerModal } from '../../components/blood/AreaPickerModal';
 import { HospitalMapModal } from '../../components/blood/HospitalMapModal';
@@ -52,6 +52,20 @@ import { resolveHospitalLocation } from '../../constants/dhakaHospitalCoords';
 import { useFocusRefresh } from '../../hooks/useFocusRefresh';
 
 type Tab = 'requests' | 'donors';
+
+interface BloodCacheShape {
+  requests: BloodRequestWithPledges[];
+  donors: DonorWithName[];
+  requestTotal?: number;
+  donorTotal?: number;
+  requestGroupCounts?: Record<string, number>;
+  donorGroupCounts?: Record<string, number>;
+  respondedIds: string[];
+  myDonor: Donor | null;
+  myDonationCount: number;
+}
+
+const BLOOD_TYPES = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];
 
 const BLOOD_COLOR = SectorColors.blood;
 const BLOOD_BG    = `${SectorColors.blood}1e`;
@@ -198,19 +212,231 @@ const DonorCardItem = memo(function DonorCardItem({
   );
 });
 
+const BloodRequestCard = memo(function BloodRequestCard({
+  r,
+  isOwn,
+  hasPledged,
+  isTarget,
+  busy,
+  isDark,
+  C,
+  t,
+  onOpenMap,
+  onManage,
+  onRevealRequester,
+  onHelp,
+}: {
+  r: BloodRequestWithPledges;
+  isOwn: boolean;
+  hasPledged: boolean;
+  isTarget: boolean;
+  busy: boolean;
+  isDark: boolean;
+  C: any;
+  t: any;
+  onOpenMap: (r: BloodRequest) => void;
+  onManage: (id: string) => void;
+  onRevealRequester: (r: BloodRequest) => void;
+  onHelp: (r: BloodRequest) => void;
+}) {
+  const meta = parseBloodRequestMeta(r.patient, r.hospital, r.units);
+  const pledgeCount = r.pledge_count || 0;
+  const unitsLeft = Math.max(0, meta.unitCount - pledgeCount);
+  const relativeTime = r.created_at ? formatRelativeTime(r.created_at) : '';
+
+  return (
+    <View
+      style={[
+        styles.reqCard,
+        {
+          backgroundColor: C.surface,
+          borderColor: isTarget ? SectorColors.blood : isDark ? 'rgba(255, 255, 255, 0.08)' : C.border,
+          borderWidth: isTarget ? 2 : 1,
+        },
+      ]}
+    >
+      {isTarget && (
+        <View style={[styles.targetBanner, { backgroundColor: `${SectorColors.blood}16`, borderColor: `${SectorColors.blood}33` }]}>
+          <Feather name="bell" size={13} color={SectorColors.blood} />
+          <Text style={[styles.targetBannerTxt, { color: SectorColors.blood, fontFamily: FontFamily.jakartaBold }]}>
+            Requested Blood Need ({r.code})
+          </Text>
+        </View>
+      )}
+
+      <View style={styles.cardHeaderRow}>
+        <RequestBloodBadge group={r.blood_group} isPlatelet={meta.isPlatelet} isDark={isDark} />
+
+        <View style={styles.cardHeaderCenter}>
+          <View style={styles.patientTitleRow}>
+            <Text
+              style={[
+                styles.patientNameTxt,
+                { color: C.text, fontFamily: FontFamily.jakartaBold },
+              ]}
+              numberOfLines={1}
+            >
+              {meta.patientName}
+            </Text>
+            {r.urgency === 'Urgent' ? (
+              <View style={[styles.urgencyBadge, { backgroundColor: isDark ? 'rgba(239, 68, 68, 0.12)' : 'rgba(220, 38, 38, 0.08)', borderColor: isDark ? 'rgba(239, 68, 68, 0.28)' : 'rgba(220, 38, 38, 0.18)' }]}>
+                <Feather name="alert-circle" size={11} color={C.danger} />
+                <Text style={[styles.urgencyTxt, { color: C.danger, fontFamily: FontFamily.jakartaBold }]}>
+                  Urgent
+                </Text>
+              </View>
+            ) : r.urgency === 'Today' ? (
+              <View style={[styles.neutralTimeBadge, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : C.surface2 }]}>
+                <Feather name="clock" size={11} color={C.textMuted} />
+                <Text style={[styles.neutralTimeTxt, { color: C.text2, fontFamily: FontFamily.jakartaMedium }]}>
+                  Today
+                </Text>
+              </View>
+            ) : null}
+          </View>
+
+          <View style={styles.metaSubRow}>
+            {meta.affiliation ? (
+              <Text style={[styles.metaSubTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
+                {meta.affiliation}
+                {relativeTime ? ` · ${relativeTime}` : ''}
+              </Text>
+            ) : relativeTime ? (
+              <Text style={[styles.metaSubTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
+                {relativeTime}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+      </View>
+
+      <TouchableOpacity
+        style={styles.hospitalRowClean}
+        onPress={() => onOpenMap(r)}
+        activeOpacity={0.7}
+      >
+        <View style={styles.hospitalRowLeft}>
+          <Feather name="map-pin" size={13} color={C.textMuted} />
+          <Text style={styles.hospitalTxt} numberOfLines={1}>
+            <Text style={{ fontFamily: FontFamily.jakartaBold, color: C.text }}>{r.hospital}</Text>
+            {r.area ? (
+              <Text style={{ fontFamily: FontFamily.jakartaMedium, color: C.textMuted }}>{` · ${r.area}`}</Text>
+            ) : null}
+          </Text>
+        </View>
+        <View style={[styles.mapLinkBadge, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : C.surface2 }]}>
+          <Text style={[styles.mapLinkTxt, { color: C.text2, fontFamily: FontFamily.jakartaBold }]}>
+            Map
+          </Text>
+          <Feather name="arrow-up-right" size={11} color={C.textMuted} />
+        </View>
+      </TouchableOpacity>
+
+      <View style={styles.clinicalBadgesRow}>
+        <View style={[styles.neutralPill, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : C.surface2, borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : C.border }]}>
+          <Feather name="droplet" size={11} color={C.textMuted} />
+          <Text style={[styles.neutralPillTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
+            {meta.unitCount} {meta.unitCount === 1 ? 'Bag Needed' : 'Bags Needed'}
+          </Text>
+        </View>
+
+        {meta.medicalReason ? (
+          <View style={[styles.neutralPill, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : C.surface2, borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : C.border }]}>
+            <Feather name="activity" size={11} color={C.textMuted} />
+            <Text style={[styles.neutralPillTxt, { color: C.text2, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
+              {meta.medicalReason}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+
+      <View style={styles.pledgeStatusRow}>
+        <Feather
+          name={pledgeCount > 0 ? (unitsLeft === 0 ? 'check-circle' : 'heart') : 'users'}
+          size={12}
+          color={
+            pledgeCount > 0
+              ? (unitsLeft === 0 ? C.success : SectorColors.blood)
+              : C.textMuted
+          }
+        />
+        <Text
+          style={[
+            styles.pledgeStatusTxt,
+            {
+              color: pledgeCount > 0
+                ? (unitsLeft === 0 ? C.success : C.text)
+                : C.textMuted,
+              fontFamily: pledgeCount > 0 ? FontFamily.jakartaBold : FontFamily.jakartaMedium,
+            },
+          ]}
+        >
+          {pledgeCount > 0
+            ? unitsLeft === 0
+              ? `${pledgeCount} ${pledgeCount === 1 ? 'donor offered help' : 'donors offered help'} · All covered`
+              : `${pledgeCount} offered help (${pledgeCount}/${meta.unitCount} bags · ${unitsLeft} needed)`
+            : meta.unitCount > 1
+              ? `${meta.unitCount} donors needed`
+              : '1 donor needed · Be the first to help'}
+        </Text>
+      </View>
+
+      {isOwn ? (
+        <TouchableOpacity
+          style={[
+            styles.cardActionBtn,
+            {
+              backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : C.surface2,
+              borderColor: C.border,
+              borderWidth: 1,
+            },
+          ]}
+          onPress={() => onManage(r.id)}
+          activeOpacity={0.8}
+        >
+          <AnimatedIcon family="feather" name="users" size={15} color={C.text} />
+          <Text style={[styles.cardActionBtnTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
+            {t.blood2.manageResponses} {pledgeCount > 0 ? `(${pledgeCount})` : ''}
+          </Text>
+        </TouchableOpacity>
+      ) : hasPledged ? (
+        <TouchableOpacity
+          style={[styles.cardActionBtn, { backgroundColor: C.success }]}
+          onPress={() => onRevealRequester(r)}
+          activeOpacity={0.85}
+          disabled={busy}
+        >
+          <AnimatedIcon family="feather" name="phone-call" size={15} color="#fff" />
+          <Text style={[styles.cardActionBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
+            {busy ? 'Connecting…' : 'Call / WhatsApp Requester'}
+          </Text>
+        </TouchableOpacity>
+      ) : (
+        <TouchableOpacity
+          style={[styles.cardActionBtn, { backgroundColor: SectorColors.blood }]}
+          onPress={() => onHelp(r)}
+          activeOpacity={0.85}
+        >
+          <AnimatedIcon family="feather" name="droplet" size={15} color="#fff" />
+          <Text style={[styles.cardActionBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
+            {unitsLeft > 0 && meta.unitCount > 1 && pledgeCount > 0
+              ? `I Can Help (${unitsLeft} More Needed)`
+              : t.blood2.iCanHelp}
+          </Text>
+        </TouchableOpacity>
+      )}
+    </View>
+  );
+});
+
 export function BloodScreen({ route, navigation }: any) {
   const { C, isDark } = useTheme();
   const { user, profile } = useAuth();
   const t = useT();
+  const cacheKey = CacheKeys.BLOOD_FEED(user?.id ?? 'anon');
+  const initialCache = useMemo(() => getCacheSync<BloodCacheShape>(cacheKey), [cacheKey]);
+
   const [tab, setTab] = useState<Tab>('requests');
-  const ready = useAfterInteractions();
-  const [donorsMounted, setDonorsMounted] = useState(false);
-  useEffect(() => {
-    if (tab === 'donors') { setDonorsMounted(true); return; }
-    if (!ready) return;
-    const timer = setTimeout(() => setDonorsMounted(true), 800);
-    return () => clearTimeout(timer);
-  }, [tab, ready]);
   const [highlightCode, setHighlightCode] = useState<string | null>(route?.params?.requestCode ?? null);
 
   useEffect(() => {
@@ -220,46 +446,51 @@ export function BloodScreen({ route, navigation }: any) {
     }
   }, [route?.params?.requestCode]);
 
-  const [requests, setRequests] = useState<BloodRequest[]>([]);
-  const [donors, setDonors]     = useState<DonorWithName[]>([]);
+  const [requests, setRequests] = useState<BloodRequestWithPledges[]>(() => initialCache?.requests ?? []);
+  const [donors, setDonors] = useState<DonorWithName[]>(() => initialCache?.donors ?? []);
+  const [requestTotal, setRequestTotal] = useState<number>(() => initialCache?.requestTotal ?? initialCache?.requests.length ?? 0);
+  const [donorTotal, setDonorTotal] = useState<number>(() => initialCache?.donorTotal ?? initialCache?.donors.length ?? 0);
+  const [requestGroupCounts, setRequestGroupCounts] = useState<Record<string, number> | null>(() => initialCache?.requestGroupCounts ?? null);
+  const [donorGroupCounts, setDonorGroupCounts] = useState<Record<string, number> | null>(() => initialCache?.donorGroupCounts ?? null);
+  const [requestsHasMore, setRequestsHasMore] = useState(false);
+  const [donorsHasMore, setDonorsHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadSeq, setLoadSeq] = useState(0);
+  const reqOffsetRef = useRef(0);
+  const donorOffsetRef = useRef(0);
+  const loadingMoreRef = useRef(false);
 
-  const BLOOD_TABS: TabItem<Tab>[] = useMemo(() => [
-    {
-      id: 'requests',
-      label: t.blood2.requestsTab,
-      count: requests.length > 0 ? requests.length : undefined,
-      color: C.danger,
-    },
-    {
-      id: 'donors',
-      label: t.blood2.donorsTab,
-      count: donors.length > 0 ? donors.length : undefined,
-      color: C.success,
-    },
-  ], [t, requests.length, donors.length, C.danger, C.success]);
-
-  const bloodTypes = useMemo(() => ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'], []);
-
-  function handleRequestGroupPress(g: string) {
-    setGroupFilter(prev => (prev === g ? 'All' : g));
-  }
-
-  function handleDonorGroupPress(g: string) {
-    setGroupFilter(prev => (prev === g ? 'All' : g));
-  }
+  const BLOOD_TABS: TabItem<Tab>[] = useMemo(() => {
+    const reqCount = Math.max(requestTotal, requests.length);
+    const donCount = Math.max(donorTotal, donors.length);
+    return [
+      {
+        id: 'requests',
+        label: t.blood2.requestsTab,
+        count: reqCount > 0 ? reqCount : undefined,
+        color: C.danger,
+      },
+      {
+        id: 'donors',
+        label: t.blood2.donorsTab,
+        count: donCount > 0 ? donCount : undefined,
+        color: C.success,
+      },
+    ];
+  }, [t, requestTotal, donorTotal, requests.length, donors.length, C.danger, C.success]);
 
   const [groupFilter, setGroupFilter] = useState('All');
   const [areaFilter, setAreaFilter] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const searchInputRef = useRef<TextInput>(null);
   const [areaModalVisible, setAreaModalVisible] = useState(false);
-  const [myDonor, setMyDonor]   = useState<Donor | null>(null);
-  const [myDonationCount, setMyDonationCount] = useState(0);
+  const [myDonor, setMyDonor] = useState<Donor | null>(() => initialCache?.myDonor ?? null);
+  const [myDonationCount, setMyDonationCount] = useState(() => initialCache?.myDonationCount ?? 0);
   const [refreshing, setRefreshing] = useState(false);
   const toast = useToast();
-  const [respondedIds, setRespondedIds] = useState<Set<string>>(new Set());
+  const [respondedIds, setRespondedIds] = useState<Set<string>>(() => new Set(initialCache?.respondedIds ?? []));
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [loadState, setLoadState] = useState<'loading' | 'error' | 'ready'>('loading');
+  const [loadState, setLoadState] = useState<'loading' | 'error' | 'ready'>(() => (initialCache ? 'ready' : 'loading'));
   const [contactTarget, setContactTarget] = useState<{
     name: string;
     phone?: string | null;
@@ -269,6 +500,16 @@ export function BloodScreen({ route, navigation }: any) {
   } | null>(null);
   const [hospitalMapTarget, setHospitalMapTarget] = useState<{ hospital: string; area?: string; coords?: Coordinates } | null>(null);
   const [isOffline, setIsOffline] = useState(false);
+
+  // Refs keep card callbacks stable across state flips so React.memo holds.
+  const isOfflineRef = useRef(isOffline);
+  isOfflineRef.current = isOffline;
+  const busyIdRef = useRef(busyId);
+  busyIdRef.current = busyId;
+  const myDonorRef = useRef(myDonor);
+  myDonorRef.current = myDonor;
+  const respondedIdsRef = useRef(respondedIds);
+  respondedIdsRef.current = respondedIds;
 
   const areaCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -286,25 +527,20 @@ export function BloodScreen({ route, navigation }: any) {
   }, [tab, requests, donors]);
 
   const load = useCallback(async () => {
-    // 1. Optimistic cache load
-    const cacheKey = CacheKeys.BLOOD_FEED(user?.id ?? 'anon');
-    const cached = await getCache<{
-      requests: BloodRequest[];
-      donors: DonorWithName[];
-      respondedIds: string[];
-      myDonor: Donor | null;
-      myDonationCount: number;
-    }>(cacheKey);
+    const cached = await getCache<BloodCacheShape>(cacheKey);
     if (cached) {
       setRequests(cached.requests);
       setDonors(cached.donors);
+      setRequestTotal(cached.requestTotal ?? cached.requests.length);
+      setDonorTotal(cached.donorTotal ?? cached.donors.length);
+      if (cached.requestGroupCounts) setRequestGroupCounts(cached.requestGroupCounts);
+      if (cached.donorGroupCounts) setDonorGroupCounts(cached.donorGroupCounts);
       setRespondedIds(new Set(cached.respondedIds));
       setMyDonor(cached.myDonor);
       setMyDonationCount(cached.myDonationCount);
       setLoadState('ready');
     }
 
-    // 2. Network sync
     try {
       const res = await getBloodFeed(user?.id);
       if (!res.ok) {
@@ -315,14 +551,27 @@ export function BloodScreen({ route, navigation }: any) {
       setIsOffline(false);
       setRequests(res.data.requests);
       setDonors(res.data.donors);
+      setRequestsHasMore(res.data.requestsHasMore);
+      setDonorsHasMore(res.data.donorsHasMore);
+      reqOffsetRef.current = res.data.requests.length;
+      donorOffsetRef.current = res.data.donors.length;
+      setRequestTotal(res.data.requestTotal);
+      setDonorTotal(res.data.donorTotal);
+      setRequestGroupCounts(res.data.requestGroupCounts);
+      setDonorGroupCounts(res.data.donorGroupCounts);
       setRespondedIds(res.data.respondedIds);
       setMyDonor(res.data.myDonor ?? null);
       setMyDonationCount(res.data.myDonationCount ?? 0);
       setLoadState('ready');
+      setLoadSeq(s => s + 1);
 
-      setCache(cacheKey, {
+      setCache<BloodCacheShape>(cacheKey, {
         requests: res.data.requests,
         donors: res.data.donors,
+        requestTotal: res.data.requestTotal,
+        donorTotal: res.data.donorTotal,
+        requestGroupCounts: res.data.requestGroupCounts,
+        donorGroupCounts: res.data.donorGroupCounts,
         respondedIds: Array.from(res.data.respondedIds),
         myDonor: res.data.myDonor ?? null,
         myDonationCount: res.data.myDonationCount ?? 0,
@@ -340,23 +589,91 @@ export function BloodScreen({ route, navigation }: any) {
       if (!cached) setLoadState('error');
       setIsOffline(true);
     }
-  }, [user?.id, t.blood2.rechargedNotificationTitle, t.blood2.rechargedNotificationBody]);
+  }, [cacheKey, user?.id, profile, t.blood2.rechargedNotificationTitle, t.blood2.rechargedNotificationBody]);
 
   useFocusRefresh(load);
 
-  async function onRefresh() {
+  // When filtering by blood group while more rows exist on the server, fetch
+  // matching rows so page-2 donors/requests are never missed.
+  useEffect(() => {
+    if (groupFilter === 'All' || isOfflineRef.current) return;
+    let cancelled = false;
+    if (tab === 'requests' && requestsHasMore) {
+      getBloodRequestsPage(0, groupFilter, BLOOD_PAGE_SIZE).then(res => {
+        if (cancelled || !res.ok) return;
+        setRequests(prev => {
+          const seen = new Set(prev.map(x => x.id));
+          const extra = res.data.items.filter(x => !seen.has(x.id));
+          return extra.length > 0 ? [...prev, ...extra] : prev;
+        });
+      });
+    } else if (tab === 'donors' && donorsHasMore) {
+      getBloodDonorsPage(0, groupFilter, BLOOD_PAGE_SIZE).then(res => {
+        if (cancelled || !res.ok) return;
+        setDonors(prev => {
+          const seen = new Set(prev.map(x => x.user_id));
+          const extra = res.data.items.filter(x => !seen.has(x.user_id));
+          return extra.length > 0 ? [...prev, ...extra] : prev;
+        });
+      });
+    }
+    return () => { cancelled = true; };
+  }, [tab, groupFilter, requestsHasMore, donorsHasMore, loadSeq]);
+
+  const loadMore = useCallback(async () => {
+    if (loadingMoreRef.current || isOfflineRef.current || groupFilter !== 'All') return;
+    const hasMore = tab === 'requests' ? requestsHasMore : donorsHasMore;
+    if (!hasMore) return;
+
+    loadingMoreRef.current = true;
+    setLoadingMore(true);
+    try {
+      if (tab === 'requests') {
+        const res = await getBloodRequestsPage(reqOffsetRef.current, 'All', BLOOD_PAGE_SIZE);
+        if (res.ok) {
+          reqOffsetRef.current += res.data.items.length;
+          setRequestsHasMore(res.data.hasMore);
+          setRequests(prev => {
+            const seen = new Set(prev.map(x => x.id));
+            const next = res.data.items.filter(x => !seen.has(x.id));
+            return next.length > 0 ? [...prev, ...next] : prev;
+          });
+        }
+      } else {
+        const res = await getBloodDonorsPage(donorOffsetRef.current, 'All', BLOOD_PAGE_SIZE);
+        if (res.ok) {
+          donorOffsetRef.current += res.data.items.length;
+          setDonorsHasMore(res.data.hasMore);
+          setDonors(prev => {
+            const seen = new Set(prev.map(x => x.user_id));
+            const next = res.data.items.filter(x => !seen.has(x.user_id));
+            return next.length > 0 ? [...prev, ...next] : prev;
+          });
+        }
+      }
+    } finally {
+      loadingMoreRef.current = false;
+      setLoadingMore(false);
+    }
+  }, [tab, requestsHasMore, donorsHasMore, groupFilter]);
+
+  const onRefresh = useCallback(async () => {
     setRefreshing(true);
     await load();
     setRefreshing(false);
-  }
+  }, [load]);
 
-  async function revealContact(donorUserId: string, donorName?: string | null) {
+  const handleGroupPress = useCallback((g: string) => {
+    setGroupFilter(prev => (prev === g ? 'All' : g));
+  }, []);
+
+  const revealContact = useCallback(async (donorUserId: string, donorName?: string | null) => {
     if (!user) {
       toast({ type: 'info', title: t.blood2.signInRequired, message: t.blood2.signInToRespond });
       return;
     }
-    if (busyId) return;
-    if (isOffline) {
+    if (busyIdRef.current) return;
+    if (isOfflineRef.current) {
       toast({ type: 'info', title: 'Offline Mode', message: 'Internet connection required to view donor contacts.' });
       return;
     }
@@ -404,16 +721,15 @@ export function BloodScreen({ route, navigation }: any) {
     } finally {
       setBusyId(null);
     }
-  }
+  }, [user, toast, t, navigation]);
 
-  // Pledged donors may see the requester's contact (consent-by-posting)
-  async function revealRequester(r: BloodRequest) {
+  const revealRequester = useCallback(async (r: BloodRequest) => {
     if (!user) {
       toast({ type: 'info', title: t.blood2.signInRequired, message: t.blood2.signInToRespond });
       return;
     }
-    if (busyId) return;
-    if (isOffline) {
+    if (busyIdRef.current) return;
+    if (isOfflineRef.current) {
       toast({ type: 'info', title: 'Offline Mode', message: 'Internet connection required to view requester contacts.' });
       return;
     }
@@ -458,11 +774,10 @@ export function BloodScreen({ route, navigation }: any) {
     } finally {
       setBusyId(null);
     }
-  }
+  }, [user, toast, t, navigation]);
 
-  // Donor stamps their own last-donation date; resets the recovery clock.
-  function markDonatedToday() {
-    if (isOffline) {
+  const markDonatedToday = useCallback(() => {
+    if (isOfflineRef.current) {
       toast({ type: 'info', title: 'Offline Mode', message: 'Internet connection required to update donation date.' });
       return;
     }
@@ -486,18 +801,19 @@ export function BloodScreen({ route, navigation }: any) {
         },
       },
     ]);
-  }
+  }, [user, profile, t, toast, load]);
 
-  function handleHelpPress(r: BloodRequest) {
+  const handleHelpPress = useCallback((r: BloodRequest) => {
     if (!user) {
       toast({ type: 'info', title: t.blood2.signInRequired, message: t.blood2.signInToRespond });
       return;
     }
-    if (isOffline) {
+    if (isOfflineRef.current) {
       toast({ type: 'info', title: 'Offline Mode', message: 'Internet connection required to pledge blood donation.' });
       return;
     }
-    if (!myDonor) {
+    const donor = myDonorRef.current;
+    if (!donor) {
       Alert.alert(
         t.blood2.registerAsDonorTitle,
         'Please register as a campus blood donor first before offering help.',
@@ -508,15 +824,15 @@ export function BloodScreen({ route, navigation }: any) {
       );
       return;
     }
-    if (!isBloodCompatible(myDonor.blood_group, r.blood_group)) {
+    if (!isBloodCompatible(donor.blood_group, r.blood_group)) {
       toast({
         type: 'info',
         title: 'Group Incompatible',
-        message: `Your registered group (${myDonor.blood_group}) cannot donate to ${r.blood_group}.`,
+        message: `Your registered group (${donor.blood_group}) cannot donate to ${r.blood_group}.`,
       });
       return;
     }
-    if (respondedIds.has(r.id)) {
+    if (respondedIdsRef.current.has(r.id)) {
       toast({ type: 'info', title: t.blood2.alreadyResponded, message: t.blood2.alreadyOfferedHelp });
       return;
     }
@@ -528,9 +844,8 @@ export function BloodScreen({ route, navigation }: any) {
         {
           text: t.blood2.yesICanHelp,
           onPress: async () => {
-            // Optimistically mark as responded and bump pledge count
             setRespondedIds(prev => new Set(prev).add(r.id));
-            setRequests(prev => prev.map(req => req.id === r.id ? { ...req, pledge_count: ((req as any).pledge_count || 0) + 1 } : req));
+            setRequests(prev => prev.map(req => req.id === r.id ? { ...req, pledge_count: (req.pledge_count || 0) + 1 } : req));
             const res = await pledgeToRequest(r.id, user.id);
             if (!res.ok) {
               setRespondedIds(prev => {
@@ -538,15 +853,14 @@ export function BloodScreen({ route, navigation }: any) {
                 next.delete(r.id);
                 return next;
               });
-              setRequests(prev => prev.map(req => req.id === r.id ? { ...req, pledge_count: Math.max(0, ((req as any).pledge_count || 1) - 1) } : req));
+              setRequests(prev => prev.map(req => req.id === r.id ? { ...req, pledge_count: Math.max(0, (req.pledge_count || 1) - 1) } : req));
               toast({ type: 'error', title: t.common.error, message: t.blood2.submitResponseError });
             } else {
-              const cacheKey = CacheKeys.BLOOD_FEED(user.id);
-              const cached = await getCache<any>(cacheKey);
+              const cached = await getCache<BloodCacheShape>(cacheKey);
               if (cached) {
                 const setIds = new Set(cached.respondedIds ?? []);
                 setIds.add(r.id);
-                const updatedRequests = (cached.requests ?? []).map((req: any) =>
+                const updatedRequests = (cached.requests ?? []).map(req =>
                   req.id === r.id ? { ...req, pledge_count: (req.pledge_count || 0) + 1 } : req
                 );
                 setCache(cacheKey, { ...cached, requests: updatedRequests, respondedIds: Array.from(setIds) });
@@ -557,9 +871,19 @@ export function BloodScreen({ route, navigation }: any) {
         },
       ],
     );
-  }
+  }, [user, toast, t, navigation, cacheKey]);
 
-  // Check if active filter is a hospital
+  const handleOpenMap = useCallback((r: BloodRequest) => {
+    const targetCoords = (r.latitude != null && r.longitude != null && Number.isFinite(r.latitude) && Number.isFinite(r.longitude))
+      ? { latitude: r.latitude, longitude: r.longitude }
+      : resolveHospitalLocation(r.hospital, r.area).coords;
+    setHospitalMapTarget({ hospital: r.hospital, area: r.area, coords: targetCoords });
+  }, []);
+
+  const handleManageRequest = useCallback((requestId: string) => {
+    navigation.navigate('BloodRequestDetail', { requestId });
+  }, [navigation]);
+
   const isHospitalFilter = useMemo(() => {
     return DHAKA_AREAS.some(a => a.type === 'hospital' && a.name.toLowerCase() === areaFilter.toLowerCase());
   }, [areaFilter]);
@@ -570,7 +894,6 @@ export function BloodScreen({ route, navigation }: any) {
     return short || areaFilter;
   }, [areaFilter, t.blood2.filterLocationAll]);
 
-  // Memoize filtered requests
   const filteredRequests = useMemo(() => {
     return requests.filter(r => {
       const matchesGroup = groupFilter === 'All' || r.blood_group === groupFilter;
@@ -595,9 +918,7 @@ export function BloodScreen({ route, navigation }: any) {
       return matchesGroup && matchesArea && matchesQuery;
     });
   }, [requests, groupFilter, areaFilter, searchQuery]);
-  const filteredRequestsCount = useProgressiveCount(filteredRequests.length);
 
-  // Memoize filtered donors
   const filteredDonors = useMemo(() => {
     return donors.filter(d => {
       const matchesGroup = groupFilter === 'All' || d.blood_group === groupFilter;
@@ -617,678 +938,435 @@ export function BloodScreen({ route, navigation }: any) {
       return matchesGroup && matchesArea && matchesQuery;
     });
   }, [donors, groupFilter, areaFilter, searchQuery]);
-  const filteredDonorsCount = useProgressiveCount(filteredDonors.length);
 
-  // Memoize request groups
-  const requestGroups = useMemo(() => {
-    const map: Record<string, number> = {};
-    requests.forEach(r => { map[r.blood_group] = (map[r.blood_group] ?? 0) + 1; });
-    return map;
-  }, [requests]);
-
-  // Memoize donor groups
-  const donorGroups = useMemo(() => {
+  const activeGroupCounts = useMemo(() => {
+    if (tab === 'requests') {
+      if (requestGroupCounts) return requestGroupCounts;
+      const map: Record<string, number> = {};
+      requests.forEach(r => { map[r.blood_group] = (map[r.blood_group] ?? 0) + 1; });
+      return map;
+    }
+    if (donorGroupCounts) return donorGroupCounts;
     const map: Record<string, number> = {};
     donors.forEach(d => { map[d.blood_group] = (map[d.blood_group] ?? 0) + 1; });
     return map;
-  }, [donors]);
+  }, [tab, requestGroupCounts, donorGroupCounts, requests, donors]);
 
+  const showSkeleton = loadState === 'loading' && requests.length === 0 && donors.length === 0;
+  const showError = loadState === 'error' && requests.length === 0 && donors.length === 0;
+
+  const listData: Array<BloodRequestWithPledges | DonorWithName> = useMemo(() => {
+    if (showSkeleton || showError) return [];
+    return tab === 'requests' ? filteredRequests : filteredDonors;
+  }, [showSkeleton, showError, tab, filteredRequests, filteredDonors]);
+
+  const renderItem = useCallback(({ item }: { item: BloodRequestWithPledges | DonorWithName }) => {
+    if (tab === 'requests') {
+      const r = item as BloodRequestWithPledges;
+      return (
+        <View style={styles.cardGap}>
+          <BloodRequestCard
+            r={r}
+            isOwn={r.requester_id === user?.id}
+            hasPledged={respondedIds.has(r.id)}
+            isTarget={highlightCode !== null && r.code === highlightCode}
+            busy={busyId === r.id}
+            isDark={isDark}
+            C={C}
+            t={t}
+            onOpenMap={handleOpenMap}
+            onManage={handleManageRequest}
+            onRevealRequester={revealRequester}
+            onHelp={handleHelpPress}
+          />
+        </View>
+      );
+    }
+    const d = item as DonorWithName;
+    return (
+      <DonorCardItem
+        d={d}
+        isMe={d.user_id === user?.id}
+        isDark={isDark}
+        C={C}
+        t={t}
+        busy={busyId === d.user_id}
+        onMarkDonated={markDonatedToday}
+        onRevealContact={revealContact}
+      />
+    );
+  }, [
+    tab, user?.id, respondedIds, highlightCode, busyId, isDark, C, t,
+    handleOpenMap, handleManageRequest, revealRequester, handleHelpPress,
+    markDonatedToday, revealContact,
+  ]);
+
+  const keyExtractor = useCallback(
+    (item: BloodRequestWithPledges | DonorWithName) =>
+      tab === 'requests' ? `req-${(item as BloodRequestWithPledges).id}` : `don-${(item as DonorWithName).user_id}`,
+    [tab],
+  );
+
+  const listHeader = useMemo(() => (
+    <View>
+      <OfflineBanner
+        visible={isOffline}
+        message="Showing cached blood requests and donor directory. Connect to internet to respond or reveal contacts."
+      />
+
+      <View style={{ paddingTop: 4, paddingBottom: 8 }}>
+        <TouchableOpacity
+          style={[styles.heroActBtn, { backgroundColor: SectorColors.blood }]}
+          onPress={() => {
+            if (tab === 'donors' && !myDonor) {
+              navigation.navigate('DonorRegister');
+            } else {
+              navigation.navigate('BloodRequest');
+            }
+          }}
+          activeOpacity={0.85}
+        >
+          <Feather name="plus-circle" size={18} color="#fff" />
+          <Text style={[styles.heroActBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]}>
+            {tab === 'donors' && !myDonor
+              ? (t.blood2.registerAsDonorBtn ?? 'Register as Blood Donor')
+              : (t.blood2.requestBloodBtn ?? 'Emergency Blood Request')}
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      <View style={{ marginBottom: 10 }}>
+        <SegmentedTabs<Tab>
+          tabs={BLOOD_TABS}
+          activeTab={tab}
+          onTabChange={setTab}
+        />
+      </View>
+
+      <View style={[styles.searchAreaRow, { marginBottom: 12 }]}>
+        <View style={[styles.searchBar, { backgroundColor: C.surface, borderColor: C.border }]}>
+          <TouchableOpacity
+            onPress={() => searchInputRef.current?.focus()}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 8 }}
+          >
+            <Feather name="search" size={24} color={C.textMuted} />
+          </TouchableOpacity>
+          <TextInput
+            ref={searchInputRef}
+            style={[styles.searchInput, { color: C.text, fontFamily: FontFamily.jakartaMedium }]}
+            placeholder={
+              tab === 'requests'
+                ? 'Search hospital, patient, or area...'
+                : 'Search donor name or living area...'
+            }
+            placeholderTextColor={C.textMuted}
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            returnKeyType="search"
+            onSubmitEditing={() => Keyboard.dismiss()}
+          />
+          {searchQuery.length > 0 && (
+            <TouchableOpacity
+              onPress={() => setSearchQuery('')}
+              hitSlop={{ top: 10, bottom: 10, left: 8, right: 10 }}
+            >
+              <Feather name="x" size={15} color={C.textMuted} />
+            </TouchableOpacity>
+          )}
+        </View>
+
+        <View
+          style={[
+            styles.areaPickerTrigger,
+            areaFilter !== 'All'
+              ? {
+                  backgroundColor: isDark ? 'rgba(199, 52, 74, 0.16)' : 'rgba(199, 52, 74, 0.08)',
+                  borderColor: SectorColors.blood,
+                  borderWidth: 1.5,
+                }
+              : { backgroundColor: C.surface, borderColor: C.border },
+          ]}
+        >
+          <TouchableOpacity
+            style={styles.areaPickerBtn}
+            onPress={() => setAreaModalVisible(true)}
+            activeOpacity={0.75}
+          >
+            <View style={styles.areaIconBox}>
+              <AnimatedIcon
+                family={isHospitalFilter ? 'mci' : 'feather'}
+                name={isHospitalFilter ? 'hospital-building' : 'map-pin'}
+                size={24}
+                color={C.text}
+              />
+            </View>
+
+            <View style={styles.areaTextStack}>
+              <Text
+                style={[
+                  styles.areaMicroLabel,
+                  {
+                    color: areaFilter !== 'All' ? SectorColors.blood : C.textMuted,
+                    fontFamily: FontFamily.jakartaBold,
+                  },
+                ]}
+                numberOfLines={1}
+              >
+                {isHospitalFilter ? 'HOSPITAL' : 'LOCATION'}
+              </Text>
+              <Text
+                style={[
+                  styles.areaPickerTriggerTxt,
+                  {
+                    color: areaFilter !== 'All' ? (isDark ? '#fff' : SectorColors.blood) : C.text,
+                    fontFamily: FontFamily.jakartaBold,
+                  },
+                ]}
+                numberOfLines={1}
+              >
+                {displayAreaText}
+              </Text>
+            </View>
+          </TouchableOpacity>
+
+          {areaFilter !== 'All' ? (
+            <TouchableOpacity
+              onPress={() => setAreaFilter('All')}
+              hitSlop={{ top: 10, bottom: 10, left: 6, right: 10 }}
+              style={styles.areaClearBtn}
+            >
+              <View style={[styles.clearPill, { backgroundColor: isDark ? 'rgba(199, 52, 74, 0.28)' : 'rgba(199, 52, 74, 0.14)', borderColor: SectorColors.blood, borderWidth: 1 }]}>
+                <Feather name="x" size={11} color={SectorColors.blood} />
+              </View>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity
+              onPress={() => setAreaModalVisible(true)}
+              hitSlop={{ top: 10, bottom: 10, left: 6, right: 10 }}
+              style={styles.areaClearBtn}
+            >
+              <Feather name="chevron-down" size={13} color={C.textMuted} />
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
+
+      {!showSkeleton && !showError && tab === 'donors' && (
+        myDonor ? (
+          <View style={[styles.myStatusCard, { backgroundColor: C.surface, borderColor: C.border, marginBottom: 10 }]}>
+            <View style={styles.myStatusLeft}>
+              <View style={[styles.miniBloodBadge, { backgroundColor: BLOOD_BG }]}>
+                <Text style={[styles.miniBloodTxt, { color: BLOOD_COLOR, fontFamily: FontFamily.jakartaExtraBold }]}>
+                  {myDonor.blood_group}
+                </Text>
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Text style={[styles.myStatusTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
+                    {myDonor.area ? myDonor.area : t.blood2.myDonorStatusTitle}
+                  </Text>
+                  {(() => {
+                    const { eligible, daysLeft } = donorEligibility(myDonor.last_donated, (profile as any)?.gender);
+                    return (
+                      <View style={[styles.eligPill, { backgroundColor: eligible ? C.successBg : C.warnBg, marginTop: 0 }]}>
+                        <Text style={[styles.eligTxt, { color: eligible ? C.success : C.warn, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
+                          {eligible ? t.blood2.eligible : t.blood2.eligibleInDays(daysLeft)}
+                        </Text>
+                      </View>
+                    );
+                  })()}
+                </View>
+                <Text style={[styles.myStatusMeta, { color: C.textMuted, fontFamily: FontFamily.jakartaRegular }]} numberOfLines={1}>
+                  {myDonor.last_donated ? `Last: ${myDonor.last_donated}` : t.blood2.never}
+                  {myDonationCount > 0 ? ` · ${t.blood2.donationsCount(myDonationCount)}` : ''}
+                </Text>
+              </View>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+              {(() => {
+                const { eligible } = donorEligibility(myDonor.last_donated, (profile as any)?.gender);
+                if (!eligible || myDonor.last_donated === localToday()) return null;
+                return (
+                  <TouchableOpacity
+                    style={[styles.statusDonatedBtn, { backgroundColor: C.successBg }]}
+                    onPress={markDonatedToday}
+                    activeOpacity={0.75}
+                  >
+                    <Text style={[styles.statusDonatedTxt, { color: C.success, fontFamily: FontFamily.jakartaBold }]}>
+                      {t.blood2.iDonated}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })()}
+              <TouchableOpacity
+                style={[styles.myStatusEditBtn, { backgroundColor: C.surface2 }]}
+                onPress={() => navigation.navigate('DonorRegister')}
+                activeOpacity={0.75}
+                accessibilityLabel={t.blood2.updateLocationPhone}
+              >
+                <Feather name="settings" size={13} color={C.text2} />
+              </TouchableOpacity>
+            </View>
+          </View>
+        ) : (
+          <TouchableOpacity
+            style={[
+              styles.registerPromptCard,
+              { backgroundColor: C.surface, borderColor: C.border, marginBottom: 10 },
+            ]}
+            onPress={() => navigation.navigate('DonorRegister')}
+            activeOpacity={0.8}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
+              <View style={styles.miniBloodBadge}>
+                <AnimatedIcon family="feather" name="droplet" size={32} color={C.text} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.registerPromptTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                  {t.blood2.registerAsDonorBtn}
+                </Text>
+                <Text style={[styles.registerPromptSub, { color: C.textMuted, fontFamily: FontFamily.jakartaRegular }]}>
+                  Join the BUBT campus blood donor network
+                </Text>
+              </View>
+            </View>
+            <Feather name="chevron-right" size={17} color={C.textMuted} />
+          </TouchableOpacity>
+        )
+      )}
+
+      {!showSkeleton && !showError && (
+        <View style={[styles.compactGridCard, { backgroundColor: C.surface, borderColor: C.border }]}>
+          <View style={styles.compactGridHeader}>
+            <Text style={[styles.compactGridTitle, { color: C.textMuted, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
+              {tab === 'requests' ? t.blood2.requestsByGroup : t.blood2.availableDonors}
+            </Text>
+            {groupFilter !== 'All' && (
+              <TouchableOpacity
+                onPress={() => setGroupFilter('All')}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 }}
+              >
+                <Text style={{ fontSize: 11, color: SectorColors.blood, fontFamily: FontFamily.jakartaBold, flexShrink: 1 }} numberOfLines={1}>
+                  {tab === 'requests'
+                    ? t.blood2.showingGroupRequests(groupFilter)
+                    : t.blood2.showingGroupFilter(groupFilter)}
+                </Text>
+              </TouchableOpacity>
+            )}
+          </View>
+
+          <View style={styles.compactGridBody}>
+            {BLOOD_TYPES.map(g => {
+              const on = groupFilter === g;
+              const count = activeGroupCounts[g] ?? 0;
+              return (
+                <View key={g} style={styles.compactCellWrapper}>
+                  <TouchableOpacity
+                    style={[
+                      styles.compactCell,
+                      on
+                        ? { backgroundColor: isDark ? 'rgba(199, 52, 74, 0.18)' : 'rgba(199, 52, 74, 0.10)', borderColor: SectorColors.blood, borderWidth: 1.5 }
+                        : { backgroundColor: C.surface2, borderColor: C.border, borderWidth: 1 },
+                    ]}
+                    onPress={() => handleGroupPress(g)}
+                    activeOpacity={0.7}
+                  >
+                    <Text
+                      style={[
+                        styles.compactCellGroup,
+                        {
+                          color: on ? SectorColors.blood : C.text,
+                          fontFamily: FontFamily.jakartaBold,
+                        },
+                      ]}
+                    >
+                      {g}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.compactCellCount,
+                        {
+                          color: on ? SectorColors.blood : count > 0 ? C.text2 : C.textMuted,
+                          fontFamily: FontFamily.jakartaBold,
+                        },
+                      ]}
+                    >
+                      {count}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              );
+            })}
+          </View>
+        </View>
+      )}
+    </View>
+  ), [
+    isOffline, tab, myDonor, myDonationCount, profile, navigation, t, BLOOD_TABS,
+    C, isDark, searchQuery, areaFilter, isHospitalFilter, displayAreaText,
+    showSkeleton, showError, groupFilter, activeGroupCounts, handleGroupPress, markDonatedToday,
+  ]);
+
+  const listEmpty = useMemo(() => {
+    if (showSkeleton) return <SkeletonList rows={4} />;
+    if (showError) return <LoadError onRetry={load} />;
+    return (
+      <View style={[styles.emptyWrap, { backgroundColor: C.surface, borderColor: C.border }]}>
+        <AnimatedIcon family="feather" name="droplet" size={36} color={C.textMuted} />
+        <Text style={[styles.emptyTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]}>
+          {t.common.noResults}
+        </Text>
+        {(groupFilter !== 'All' || areaFilter !== 'All' || searchQuery.length > 0) && (
+          <TouchableOpacity
+            style={[styles.resetFilterBtn, { backgroundColor: C.surface2 }]}
+            onPress={() => {
+              setGroupFilter('All');
+              setAreaFilter('All');
+              setSearchQuery('');
+            }}
+            activeOpacity={0.75}
+          >
+            <Feather name="rotate-ccw" size={12} color={C.text} />
+            <Text style={[styles.resetFilterTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+              {t.blood2.clearAreaFilter ?? 'Clear filters'}
+            </Text>
+          </TouchableOpacity>
+        )}
+      </View>
+    );
+  }, [showSkeleton, showError, load, C, t, groupFilter, areaFilter, searchQuery]);
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: C.bg }]}>
       <SubBar title={t.blood2.bloodDonation} onBack={() => navigation.goBack()} />
-      <ScrollView
+      <FlatList
+        data={listData}
+        keyExtractor={keyExtractor}
+        renderItem={renderItem}
+        ListHeaderComponent={listHeader}
+        ListEmptyComponent={listEmpty}
+        ListFooterComponent={
+          loadingMore ? (
+            <View style={{ paddingVertical: 16, alignItems: 'center' }}>
+              <ActivityIndicator size="small" color={SectorColors.blood} />
+            </View>
+          ) : (
+            <View style={{ height: 12 }} />
+          )
+        }
+        onEndReached={loadMore}
+        onEndReachedThreshold={0.4}
+        initialNumToRender={6}
+        maxToRenderPerBatch={6}
+        windowSize={5}
+        removeClippedSubviews
         contentContainerStyle={[styles.scroll, { paddingHorizontal: Layout.screenPadding }]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.brand} />}
-      >
-        <OfflineBanner
-          visible={isOffline}
-          message="Showing cached blood requests and donor directory. Connect to internet to respond or reveal contacts."
-        />
-
-        {/* Prominent Hero Action Bar (Universal 58dp Standard, Parity with Rides & Market) */}
-        <View style={{ paddingTop: 4, paddingBottom: 8 }}>
-          <TouchableOpacity
-            style={[styles.heroActBtn, { backgroundColor: SectorColors.blood }]}
-            onPress={() => {
-              if (tab === 'donors' && !myDonor) {
-                navigation.navigate('DonorRegister');
-              } else {
-                navigation.navigate('BloodRequest');
-              }
-            }}
-            activeOpacity={0.85}
-          >
-            <Feather name="plus-circle" size={18} color="#fff" />
-            <Text style={[styles.heroActBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]}>
-              {tab === 'donors' && !myDonor
-                ? (t.blood2.registerAsDonorBtn ?? 'Register as Blood Donor')
-                : (t.blood2.requestBloodBtn ?? 'Emergency Blood Request')}
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Unified Segmented Tab Switcher with Colors */}
-        <View style={{ marginBottom: 10 }}>
-          <SegmentedTabs<Tab>
-            tabs={BLOOD_TABS}
-            activeTab={tab}
-            onTabChange={setTab}
-          />
-        </View>
-
-        {/* Unified Search & Dhaka Location Trigger Row */}
-        <View style={[styles.searchAreaRow, { marginBottom: 12 }]}>
-          <View style={[styles.searchBar, { backgroundColor: C.surface, borderColor: C.border }]}>
-            <TouchableOpacity
-              onPress={() => searchInputRef.current?.focus()}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 8 }}
-            >
-              <Feather name="search" size={24} color={C.textMuted} />
-            </TouchableOpacity>
-            <TextInput
-              ref={searchInputRef}
-              style={[styles.searchInput, { color: C.text, fontFamily: FontFamily.jakartaMedium }]}
-              placeholder={
-                tab === 'requests'
-                  ? 'Search hospital, patient, or area...'
-                  : 'Search donor name or living area...'
-              }
-              placeholderTextColor={C.textMuted}
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              returnKeyType="search"
-              onSubmitEditing={() => Keyboard.dismiss()}
-            />
-            {searchQuery.length > 0 && (
-              <TouchableOpacity
-                onPress={() => setSearchQuery('')}
-                hitSlop={{ top: 10, bottom: 10, left: 8, right: 10 }}
-              >
-                <Feather name="x" size={15} color={C.textMuted} />
-              </TouchableOpacity>
-            )}
-          </View>
-
-          <View
-            style={[
-              styles.areaPickerTrigger,
-              areaFilter !== 'All'
-                ? {
-                    backgroundColor: isDark ? 'rgba(199, 52, 74, 0.16)' : 'rgba(199, 52, 74, 0.08)',
-                    borderColor: SectorColors.blood,
-                    borderWidth: 1.5,
-                  }
-                : { backgroundColor: C.surface, borderColor: C.border },
-            ]}
-          >
-            <TouchableOpacity
-              style={styles.areaPickerBtn}
-              onPress={() => setAreaModalVisible(true)}
-              activeOpacity={0.75}
-            >
-              <View style={styles.areaIconBox}>
-                <AnimatedIcon
-                  family={isHospitalFilter ? 'mci' : 'feather'}
-                  name={isHospitalFilter ? 'hospital-building' : 'map-pin'}
-                  size={24}
-                  color={C.text}
-                />
-              </View>
-
-              <View style={styles.areaTextStack}>
-                <Text
-                  style={[
-                    styles.areaMicroLabel,
-                    {
-                      color: areaFilter !== 'All' ? SectorColors.blood : C.textMuted,
-                      fontFamily: FontFamily.jakartaBold,
-                    },
-                  ]}
-                  numberOfLines={1}
-                >
-                  {isHospitalFilter ? 'HOSPITAL' : 'LOCATION'}
-                </Text>
-                <Text
-                  style={[
-                    styles.areaPickerTriggerTxt,
-                    {
-                      color: areaFilter !== 'All' ? (isDark ? '#fff' : SectorColors.blood) : C.text,
-                      fontFamily: FontFamily.jakartaBold,
-                    },
-                  ]}
-                  numberOfLines={1}
-                >
-                  {displayAreaText}
-                </Text>
-              </View>
-            </TouchableOpacity>
-
-            {areaFilter !== 'All' ? (
-              <TouchableOpacity
-                onPress={() => setAreaFilter('All')}
-                hitSlop={{ top: 10, bottom: 10, left: 6, right: 10 }}
-                style={styles.areaClearBtn}
-              >
-                <View style={[styles.clearPill, { backgroundColor: isDark ? 'rgba(199, 52, 74, 0.28)' : 'rgba(199, 52, 74, 0.14)', borderColor: SectorColors.blood, borderWidth: 1 }]}>
-                  <Feather name="x" size={11} color={SectorColors.blood} />
-                </View>
-              </TouchableOpacity>
-            ) : (
-              <TouchableOpacity
-                onPress={() => setAreaModalVisible(true)}
-                hitSlop={{ top: 10, bottom: 10, left: 6, right: 10 }}
-                style={styles.areaClearBtn}
-              >
-                <Feather name="chevron-down" size={13} color={C.textMuted} />
-              </TouchableOpacity>
-            )}
-          </View>
-        </View>
-        {loadState === 'loading' && requests.length === 0 && donors.length === 0 ? (
-          <SkeletonList />
-        ) : loadState === 'error' && requests.length === 0 && donors.length === 0 ? (
-          <LoadError onRetry={load} />
-        ) : (
-          <>
-          <View style={[styles.list, tab === 'requests' ? null : styles.hidden]}>
-            {/* Compact 8-Group Grid (De-bloated: Neutral by default, Red accent only on selected) */}
-            <View style={[styles.compactGridCard, { backgroundColor: C.surface, borderColor: C.border }]}>
-              <View style={styles.compactGridHeader}>
-                <Text style={[styles.compactGridTitle, { color: C.textMuted, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
-                  {t.blood2.requestsByGroup}
-                </Text>
-                {groupFilter !== 'All' && (
-                  <TouchableOpacity
-                    onPress={() => setGroupFilter('All')}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 }}
-                  >
-                    <Text style={{ fontSize: 11, color: SectorColors.blood, fontFamily: FontFamily.jakartaBold, flexShrink: 1 }} numberOfLines={1}>
-                      {t.blood2.showingGroupRequests(groupFilter)}
-                    </Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-
-              <View style={styles.compactGridBody}>
-                {bloodTypes.map(g => {
-                  const on = groupFilter === g;
-                  const count = requestGroups[g] ?? 0;
-                  return (
-                    <View key={g} style={styles.compactCellWrapper}>
-                      <TouchableOpacity
-                        style={[
-                          styles.compactCell,
-                          on
-                            ? { backgroundColor: isDark ? 'rgba(199, 52, 74, 0.18)' : 'rgba(199, 52, 74, 0.10)', borderColor: SectorColors.blood, borderWidth: 1.5 }
-                            : { backgroundColor: C.surface2, borderColor: C.border, borderWidth: 1 },
-                        ]}
-                        onPress={() => handleRequestGroupPress(g)}
-                        activeOpacity={0.7}
-                      >
-                        <Text
-                          style={[
-                            styles.compactCellGroup,
-                            {
-                              color: on ? SectorColors.blood : C.text,
-                              fontFamily: FontFamily.jakartaBold,
-                            },
-                          ]}
-                        >
-                          {g}
-                        </Text>
-                        <Text
-                          style={[
-                            styles.compactCellCount,
-                            {
-                              color: on ? SectorColors.blood : count > 0 ? C.text2 : C.textMuted,
-                              fontFamily: FontFamily.jakartaBold,
-                            },
-                          ]}
-                        >
-                          {count}
-                        </Text>
-                      </TouchableOpacity>
-                    </View>
-                  );
-                })}
-              </View>
-            </View>
-
-            {/* Request list */}
-            {!ready ? (
-              <SkeletonList rows={4} />
-            ) : filteredRequests.length === 0 ? (
-              <View style={[styles.emptyWrap, { backgroundColor: C.surface, borderColor: C.border }]}>
-                <AnimatedIcon family="feather" name="droplet" size={36} color={C.textMuted} />
-                <Text style={[styles.emptyTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]}>
-                  {t.common.noResults}
-                </Text>
-                {(groupFilter !== 'All' || areaFilter !== 'All' || searchQuery.length > 0) && (
-                  <TouchableOpacity
-                    style={[styles.resetFilterBtn, { backgroundColor: C.surface2 }]}
-                    onPress={() => {
-                      setGroupFilter('All');
-                      setAreaFilter('All');
-                      setSearchQuery('');
-                    }}
-                    activeOpacity={0.75}
-                  >
-                    <Feather name="rotate-ccw" size={12} color={C.text} />
-                    <Text style={[styles.resetFilterTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
-                      {t.blood2.clearAreaFilter ?? 'Clear filters'}
-                    </Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-            ) : (
-              filteredRequests.slice(0, filteredRequestsCount).map((r, idx) => {
-                const meta = parseBloodRequestMeta(r.patient, r.hospital, r.units);
-                const pledgeCount = (r as any).pledge_count || 0;
-                const unitsLeft = Math.max(0, meta.unitCount - pledgeCount);
-                const isOwn = r.requester_id === user?.id;
-                const hasPledged = respondedIds.has(r.id);
-                const relativeTime = r.created_at ? formatRelativeTime(r.created_at) : '';
-                const isTarget = highlightCode !== null && r.code === highlightCode;
-
-                return (
-                  <View key={idx}
-                    style={[
-                      styles.reqCard,
-                      {
-                        backgroundColor: C.surface,
-                        borderColor: isTarget ? SectorColors.blood : isDark ? 'rgba(255, 255, 255, 0.08)' : C.border,
-                        borderWidth: isTarget ? 2 : 1,
-                      },
-                    ]}
-                  >
-                    {isTarget && (
-                      <View style={[styles.targetBanner, { backgroundColor: `${SectorColors.blood}16`, borderColor: `${SectorColors.blood}33` }]}>
-                        <Feather name="bell" size={13} color={SectorColors.blood} />
-                        <Text style={[styles.targetBannerTxt, { color: SectorColors.blood, fontFamily: FontFamily.jakartaBold }]}>
-                          Requested Blood Need ({r.code})
-                        </Text>
-                      </View>
-                    )}
-
-                    {/* Top Row: Blood Group Badge + Patient Name / Affiliation / Time + Urgency */}
-                    <View style={styles.cardHeaderRow}>
-                      <RequestBloodBadge group={r.blood_group} isPlatelet={meta.isPlatelet} isDark={isDark} />
-
-                      <View style={styles.cardHeaderCenter}>
-                        <View style={styles.patientTitleRow}>
-                          <Text
-                            style={[
-                              styles.patientNameTxt,
-                              { color: C.text, fontFamily: FontFamily.jakartaBold },
-                            ]}
-                            numberOfLines={1}
-                          >
-                            {meta.patientName}
-                          </Text>
-                          {r.urgency === 'Urgent' ? (
-                            <View style={[styles.urgencyBadge, { backgroundColor: isDark ? 'rgba(239, 68, 68, 0.12)' : 'rgba(220, 38, 38, 0.08)', borderColor: isDark ? 'rgba(239, 68, 68, 0.28)' : 'rgba(220, 38, 38, 0.18)' }]}>
-                              <Feather name="alert-circle" size={11} color={C.danger} />
-                              <Text style={[styles.urgencyTxt, { color: C.danger, fontFamily: FontFamily.jakartaBold }]}>
-                                Urgent
-                              </Text>
-                            </View>
-                          ) : r.urgency === 'Today' ? (
-                            <View style={[styles.neutralTimeBadge, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : C.surface2 }]}>
-                              <Feather name="clock" size={11} color={C.textMuted} />
-                              <Text style={[styles.neutralTimeTxt, { color: C.text2, fontFamily: FontFamily.jakartaMedium }]}>
-                                Today
-                              </Text>
-                            </View>
-                          ) : null}
-                        </View>
-
-                        <View style={styles.metaSubRow}>
-                          {meta.affiliation ? (
-                            <Text style={[styles.metaSubTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
-                              {meta.affiliation}
-                              {relativeTime ? ` · ${relativeTime}` : ''}
-                            </Text>
-                          ) : relativeTime ? (
-                            <Text style={[styles.metaSubTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
-                              {relativeTime}
-                            </Text>
-                          ) : null}
-                        </View>
-                      </View>
-                    </View>
-
-                    {/* Interactive Hospital & Area Line (Clean unboxed typography) */}
-                    <TouchableOpacity
-                      style={styles.hospitalRowClean}
-                      onPress={() => {
-                        const targetCoords = (r.latitude != null && r.longitude != null && Number.isFinite(r.latitude) && Number.isFinite(r.longitude))
-                          ? { latitude: r.latitude, longitude: r.longitude }
-                          : resolveHospitalLocation(r.hospital, r.area).coords;
-                        setHospitalMapTarget({ hospital: r.hospital, area: r.area, coords: targetCoords });
-                      }}
-                      activeOpacity={0.7}
-                    >
-                      <View style={styles.hospitalRowLeft}>
-                        <Feather name="map-pin" size={13} color={C.textMuted} />
-                        <Text style={styles.hospitalTxt} numberOfLines={1}>
-                          <Text style={{ fontFamily: FontFamily.jakartaBold, color: C.text }}>{r.hospital}</Text>
-                          {r.area ? (
-                            <Text style={{ fontFamily: FontFamily.jakartaMedium, color: C.textMuted }}>{` · ${r.area}`}</Text>
-                          ) : null}
-                        </Text>
-                      </View>
-                      <View style={[styles.mapLinkBadge, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : C.surface2 }]}>
-                        <Text style={[styles.mapLinkTxt, { color: C.text2, fontFamily: FontFamily.jakartaBold }]}>
-                          Map
-                        </Text>
-                        <Feather name="arrow-up-right" size={11} color={C.textMuted} />
-                      </View>
-                    </TouchableOpacity>
-
-                    {/* Clinical Details Row: Clean Neutral Zinc Chips */}
-                    <View style={styles.clinicalBadgesRow}>
-                      <View style={[styles.neutralPill, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : C.surface2, borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : C.border }]}>
-                        <Feather name="droplet" size={11} color={C.textMuted} />
-                        <Text style={[styles.neutralPillTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
-                          {meta.unitCount} {meta.unitCount === 1 ? 'Bag Needed' : 'Bags Needed'}
-                        </Text>
-                      </View>
-
-                      {meta.medicalReason ? (
-                        <View style={[styles.neutralPill, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : C.surface2, borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : C.border }]}>
-                          <Feather name="activity" size={11} color={C.textMuted} />
-                          <Text style={[styles.neutralPillTxt, { color: C.text2, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
-                            {meta.medicalReason}
-                          </Text>
-                        </View>
-                      ) : null}
-                    </View>
-
-                    {/* Pledge Progress / Status Line (Clean, unboxed) */}
-                    <View style={styles.pledgeStatusRow}>
-                      <Feather
-                        name={pledgeCount > 0 ? (unitsLeft === 0 ? 'check-circle' : 'heart') : 'users'}
-                        size={12}
-                        color={
-                          pledgeCount > 0
-                            ? (unitsLeft === 0 ? C.success : SectorColors.blood)
-                            : C.textMuted
-                        }
-                      />
-                      <Text
-                        style={[
-                          styles.pledgeStatusTxt,
-                          {
-                            color: pledgeCount > 0
-                              ? (unitsLeft === 0 ? C.success : C.text)
-                              : C.textMuted,
-                            fontFamily: pledgeCount > 0 ? FontFamily.jakartaBold : FontFamily.jakartaMedium,
-                          },
-                        ]}
-                      >
-                        {pledgeCount > 0
-                          ? unitsLeft === 0
-                            ? `${pledgeCount} ${pledgeCount === 1 ? 'donor offered help' : 'donors offered help'} · All covered`
-                            : `${pledgeCount} offered help (${pledgeCount}/${meta.unitCount} bags · ${unitsLeft} needed)`
-                          : meta.unitCount > 1
-                            ? `${meta.unitCount} donors needed`
-                            : '1 donor needed · Be the first to help'}
-                      </Text>
-                    </View>
-
-                    {/* High-Visibility Action Button (Ergonomic 44dp Standard) */}
-                    {isOwn ? (
-                      <TouchableOpacity
-                        style={[
-                          styles.cardActionBtn,
-                          {
-                            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : C.surface2,
-                            borderColor: C.border,
-                            borderWidth: 1,
-                          },
-                        ]}
-                        onPress={() => navigation.navigate('BloodRequestDetail', { requestId: r.id })}
-                        activeOpacity={0.8}
-                      >
-                        <AnimatedIcon family="feather" name="users" size={15} color={C.text} />
-                        <Text style={[styles.cardActionBtnTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
-                          {t.blood2.manageResponses} {pledgeCount > 0 ? `(${pledgeCount})` : ''}
-                        </Text>
-                      </TouchableOpacity>
-                    ) : hasPledged ? (
-                      <TouchableOpacity
-                        style={[styles.cardActionBtn, { backgroundColor: C.success }]}
-                        onPress={() => revealRequester(r)}
-                        activeOpacity={0.85}
-                        disabled={busyId === r.id}
-                      >
-                        <AnimatedIcon family="feather" name="phone-call" size={15} color="#fff" />
-                        <Text style={[styles.cardActionBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
-                          {busyId === r.id ? 'Connecting…' : 'Call / WhatsApp Requester'}
-                        </Text>
-                      </TouchableOpacity>
-                    ) : (
-                      <TouchableOpacity
-                        style={[styles.cardActionBtn, { backgroundColor: SectorColors.blood }]}
-                        onPress={() => handleHelpPress(r)}
-                        activeOpacity={0.85}
-                      >
-                        <AnimatedIcon family="feather" name="droplet" size={15} color="#fff" />
-                        <Text style={[styles.cardActionBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
-                          {unitsLeft > 0 && meta.unitCount > 1 && pledgeCount > 0
-                            ? `I Can Help (${unitsLeft} More Needed)`
-                            : t.blood2.iCanHelp}
-                        </Text>
-                      </TouchableOpacity>
-                    )}
-                  </View>
-                );
-              })
-            )}
-
-          </View>
-          {donorsMounted && (
-          <View style={[styles.list, tab === 'donors' ? null : styles.hidden]}>
-            {/* Donor Status / Registration Banner (Universal 72dp Content Standard) */}
-            {myDonor ? (
-              <View style={[styles.myStatusCard, { backgroundColor: C.surface, borderColor: C.border, marginBottom: 2 }]}>
-                <View style={styles.myStatusLeft}>
-                  <View style={[styles.miniBloodBadge, { backgroundColor: BLOOD_BG }]}>
-                    <Text style={[styles.miniBloodTxt, { color: BLOOD_COLOR, fontFamily: FontFamily.jakartaExtraBold }]}>
-                      {myDonor.blood_group}
-                    </Text>
-                  </View>
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                      <Text style={[styles.myStatusTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
-                        {myDonor.area ? myDonor.area : t.blood2.myDonorStatusTitle}
-                      </Text>
-                      {(() => {
-                        const { eligible, daysLeft } = donorEligibility(myDonor.last_donated, (profile as any)?.gender);
-                        return (
-                          <View style={[styles.eligPill, { backgroundColor: eligible ? C.successBg : C.warnBg, marginTop: 0 }]}>
-                            <Text style={[styles.eligTxt, { color: eligible ? C.success : C.warn, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
-                              {eligible ? t.blood2.eligible : t.blood2.eligibleInDays(daysLeft)}
-                            </Text>
-                          </View>
-                        );
-                      })()}
-                    </View>
-                    <Text style={[styles.myStatusMeta, { color: C.textMuted, fontFamily: FontFamily.jakartaRegular }]} numberOfLines={1}>
-                      {myDonor.last_donated ? `Last: ${myDonor.last_donated}` : t.blood2.never}
-                      {myDonationCount > 0 ? ` · ${t.blood2.donationsCount(myDonationCount)}` : ''}
-                    </Text>
-                  </View>
-                </View>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                  {(() => {
-                    const { eligible } = donorEligibility(myDonor.last_donated, (profile as any)?.gender);
-                    if (!eligible || myDonor.last_donated === localToday()) return null;
-                    return (
-                      <TouchableOpacity
-                        style={[styles.statusDonatedBtn, { backgroundColor: C.successBg }]}
-                        onPress={markDonatedToday}
-                        activeOpacity={0.75}
-                      >
-                        <Text style={[styles.statusDonatedTxt, { color: C.success, fontFamily: FontFamily.jakartaBold }]}>
-                          {t.blood2.iDonated}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })()}
-                  <TouchableOpacity
-                    style={[styles.myStatusEditBtn, { backgroundColor: C.surface2 }]}
-                    onPress={() => navigation.navigate('DonorRegister')}
-                    activeOpacity={0.75}
-                    accessibilityLabel={t.blood2.updateLocationPhone}
-                  >
-                    <Feather name="settings" size={13} color={C.text2} />
-                  </TouchableOpacity>
-                </View>
-              </View>
-            ) : (
-              <TouchableOpacity
-                style={[
-                  styles.registerPromptCard,
-                  { backgroundColor: C.surface, borderColor: C.border, marginBottom: 2 },
-                ]}
-                onPress={() => navigation.navigate('DonorRegister')}
-                activeOpacity={0.8}
-              >
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
-                  <View style={styles.miniBloodBadge}>
-                    <AnimatedIcon family="feather" name="droplet" size={32} color={C.text} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.registerPromptTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
-                      {t.blood2.registerAsDonorBtn}
-                    </Text>
-                    <Text style={[styles.registerPromptSub, { color: C.textMuted, fontFamily: FontFamily.jakartaRegular }]}>
-                      Join the BUBT campus blood donor network
-                    </Text>
-                  </View>
-                </View>
-                <Feather name="chevron-right" size={17} color={C.textMuted} />
-              </TouchableOpacity>
-            )}
-
-            {/* Compact 8-Group Grid */}
-            <View style={[styles.compactGridCard, { backgroundColor: C.surface, borderColor: C.border }]}>
-              <View style={styles.compactGridHeader}>
-                <Text style={[styles.compactGridTitle, { color: C.textMuted, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
-                  {t.blood2.availableDonors}
-                </Text>
-                {groupFilter !== 'All' && (
-                  <TouchableOpacity
-                    onPress={() => setGroupFilter('All')}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 }}
-                  >
-                    <Text style={{ fontSize: 11, color: SectorColors.blood, fontFamily: FontFamily.jakartaBold, flexShrink: 1 }} numberOfLines={1}>
-                      {t.blood2.showingGroupFilter(groupFilter)}
-                    </Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-
-              <View style={styles.compactGridBody}>
-                {bloodTypes.map(g => {
-                  const on = groupFilter === g;
-                  const count = donorGroups[g] ?? 0;
-                  return (
-                    <View key={g} style={styles.compactCellWrapper}>
-                      <TouchableOpacity
-                        style={[
-                          styles.compactCell,
-                          on
-                            ? { backgroundColor: isDark ? 'rgba(199, 52, 74, 0.18)' : 'rgba(199, 52, 74, 0.10)', borderColor: SectorColors.blood, borderWidth: 1.5 }
-                            : { backgroundColor: C.surface2, borderColor: C.border, borderWidth: 1 },
-                        ]}
-                        onPress={() => handleDonorGroupPress(g)}
-                        activeOpacity={0.7}
-                      >
-                        <Text
-                          style={[
-                            styles.compactCellGroup,
-                            {
-                              color: on ? SectorColors.blood : C.text,
-                              fontFamily: FontFamily.jakartaBold,
-                            },
-                          ]}
-                        >
-                          {g}
-                        </Text>
-                        <Text
-                          style={[
-                            styles.compactCellCount,
-                            {
-                              color: on ? SectorColors.blood : count > 0 ? C.text2 : C.textMuted,
-                              fontFamily: FontFamily.jakartaBold,
-                            },
-                          ]}
-                        >
-                          {count}
-                        </Text>
-                      </TouchableOpacity>
-                    </View>
-                  );
-                })}
-              </View>
-            </View>
-
-            {/* Donor list */}
-            {!ready ? (
-              <SkeletonList rows={4} />
-            ) : filteredDonors.length === 0 ? (
-              <View style={[styles.emptyWrap, { backgroundColor: C.surface, borderColor: C.border }]}>
-                <AnimatedIcon family="feather" name="droplet" size={36} color={C.textMuted} />
-                <Text style={[styles.emptyTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]}>
-                  {t.common.noResults}
-                </Text>
-                {(groupFilter !== 'All' || areaFilter !== 'All' || searchQuery.length > 0) && (
-                  <TouchableOpacity
-                    style={[styles.resetFilterBtn, { backgroundColor: C.surface2 }]}
-                    onPress={() => {
-                      setGroupFilter('All');
-                      setAreaFilter('All');
-                      setSearchQuery('');
-                    }}
-                    activeOpacity={0.75}
-                  >
-                    <Feather name="rotate-ccw" size={12} color={C.text} />
-                    <Text style={[styles.resetFilterTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
-                      {t.blood2.clearAreaFilter ?? 'Clear filters'}
-                    </Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-            ) : (
-              <View style={styles.list}>
-                {filteredDonors.slice(0, filteredDonorsCount).map((d, idx) => (
-                  <DonorCardItem key={idx}
-                    d={d}
-                    isMe={d.user_id === user?.id}
-                    isDark={isDark}
-                    C={C}
-                    t={t}
-                    busy={busyId === d.user_id}
-                    onMarkDonated={markDonatedToday}
-                    onRevealContact={revealContact}
-                  />
-                ))}
-              </View>
-            )}
-          </View>
-          )}
-          </>
-        )}
-        <View style={{ height: 12 }} />
-      </ScrollView>
+      />
       <ContactSheet
         visible={!!contactTarget}
         onClose={() => setContactTarget(null)}
@@ -1317,8 +1395,8 @@ export function BloodScreen({ route, navigation }: any) {
 }
 
 const styles = StyleSheet.create({
-  hidden: { display: 'none' } as ViewStyle,
   safe: { flex: 1 } as ViewStyle,
+  cardGap: { marginBottom: 11 } as ViewStyle,
   heroActBtn: {
     height: 58,
     borderRadius: 16,
@@ -1418,7 +1496,6 @@ const styles = StyleSheet.create({
   eligPill: { alignSelf: 'flex-start', paddingHorizontal: 7, paddingVertical: 2.5, borderRadius: 999, marginTop: 4, flexShrink: 0 } as ViewStyle,
   eligTxt: { fontSize: 10 } as any,
   scroll: { paddingTop: 4, paddingBottom: 20 } as ViewStyle,
-  list: { gap: 11 } as ViewStyle,
   groupBadge: { alignItems: 'center', justifyContent: 'center', flexShrink: 0 } as ViewStyle,
   reqCard: {
     padding: 14,

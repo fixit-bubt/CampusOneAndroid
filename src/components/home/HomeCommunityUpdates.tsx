@@ -172,24 +172,6 @@ export function HomeCommunityUpdates({ refreshTrigger }: HomeCommunityUpdatesPro
     const cachedReads = await getCache<string[]>(CacheKeys.ANNOUNCEMENT_READS(uid));
     if (cachedReads) setReadIds(new Set(cachedReads));
 
-    if (user?.id) {
-      supabase
-        .from('announcement_reads')
-        .select('announcement_id')
-        .eq('user_id', user.id)
-        .limit(500)
-        .then(({ data }) => {
-          if (data) {
-            const dbIds = data.map((r: any) => r.announcement_id);
-            setReadIds((prev) => {
-              const combined = new Set([...prev, ...dbIds]);
-              setCache(CacheKeys.ANNOUNCEMENT_READS(user.id), Array.from(combined));
-              return combined;
-            });
-          }
-        });
-    }
-
     try {
       const fourMonthsAgo = new Date(Date.now() - 120 * 24 * 60 * 60 * 1000).toISOString();
       const [annRes, evRes, clubPostsRes] = await withTimeout(
@@ -200,14 +182,14 @@ export function HomeCommunityUpdates({ refreshTrigger }: HomeCommunityUpdatesPro
             .is('deleted_at', null)
             .gte('created_at', fourMonthsAgo)
             .order('created_at', { ascending: false })
-            .limit(500),
+            .limit(30),
           supabase
             .from('events')
             .select('id, title, venue, time, date, category, banner_url, description')
             .is('deleted_at', null)
             .gte('date', fourMonthsAgo.slice(0, 10))
             .order('date', { ascending: false })
-            .limit(30),
+            .limit(20),
           supabase
             .from('club_posts')
             .select('id, title, body, created_at, image_url, club_id, clubs(id, name, cover_url)')
@@ -216,6 +198,25 @@ export function HomeCommunityUpdates({ refreshTrigger }: HomeCommunityUpdatesPro
         ]),
         5000
       );
+
+      if (user?.id && annRes.data && annRes.data.length > 0) {
+        const annIds = annRes.data.map((a: any) => a.id);
+        supabase
+          .from('announcement_reads')
+          .select('announcement_id')
+          .eq('user_id', user.id)
+          .in('announcement_id', annIds)
+          .then(({ data }) => {
+            if (data) {
+              const dbIds = data.map((r: any) => r.announcement_id);
+              setReadIds((prev) => {
+                const combined = new Set([...prev, ...dbIds]);
+                setCache(CacheKeys.ANNOUNCEMENT_READS(user.id), Array.from(combined));
+                return combined;
+              });
+            }
+          });
+      }
 
       const list: CommunityItem[] = [];
 
@@ -458,9 +459,9 @@ export function HomeCommunityUpdates({ refreshTrigger }: HomeCommunityUpdatesPro
         </View>
       ) : (
         <View style={styles.listCol}>
-          {filtered.slice(0, 6).map((item, idx) => (
+          {filtered.slice(0, 6).map((item) => (
             <TouchableOpacity
-              key={idx}
+              key={item.id}
               activeOpacity={0.75}
               onPress={() => {
                 if (item.category === 'Notice' && item.rawId) {

@@ -1,6 +1,5 @@
-import { indexKey, listGap } from '../../components/ui/listHelpers';
-import { useAfterInteractions } from '../../hooks/useAfterInteractions';
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { listGap } from '../../components/ui/listHelpers';
+import React, { useState, useEffect, useCallback, useMemo, useRef, memo } from 'react';
 import {
   View,
   Text,
@@ -12,6 +11,7 @@ import {
   Image,
   Modal,
   Pressable,
+  ActivityIndicator,
   type ViewStyle, FlatList } from 'react-native';
 
 import { SafeAreaView } from '../../components/layout/SafeAreaView';
@@ -27,7 +27,7 @@ import { AnimatedIcon } from '../../components/ui/AnimatedIcon';
 import { SegmentedTabs, type TabItem } from '../../components/ui/SegmentedTabs';
 import { FontFamily, Layout, SectorColors, Accent } from '../../theme';
 import { supabase } from '../../lib/supabase';
-import { getCache, setCache, CacheKeys, withTimeout } from '../../services/cacheService';
+import { getCache, getCacheSync, setCache, CacheKeys, withTimeout } from '../../services/cacheService';
 import { localToday } from '../../utils/format';
 import { resolveBannerSource } from '../../components/home/HomeHeroBanner';
 import {
@@ -103,7 +103,9 @@ function StatusBadge({ status, countdown, C }: { status: EventLiveStatus; countd
   );
 }
 
-function EventCard({
+const EVENTS_PAGE_SIZE = 25;
+
+const EventCard = memo(function EventCard({
   e,
   C,
   isSaved,
@@ -113,8 +115,8 @@ function EventCard({
   e: Event;
   C: any;
   isSaved: boolean;
-  onToggleSave: () => void;
-  onPress: () => void;
+  onToggleSave: (eventId: string) => void;
+  onPress: (eventId: string) => void;
 }) {
   const fg = CAT_COLOR[e.category] ?? Accent.slate;
   const bg = `${fg}1a`;
@@ -126,11 +128,10 @@ function EventCard({
 
   return (
     <TouchableOpacity
-      onPress={onPress}
+      onPress={() => onPress(e.id)}
       style={[styles.card, { backgroundColor: C.surface, borderColor: C.border }]}
       activeOpacity={0.82}
     >
-      {/* Banner Cover or Category Header */}
       {bannerSource && !imgError ? (
         <View style={styles.bannerWrap}>
           <Image resizeMethod="resize"
@@ -147,7 +148,7 @@ function EventCard({
               </Text>
             </View>
             <TouchableOpacity
-              onPress={onToggleSave}
+              onPress={() => onToggleSave(e.id)}
               hitSlop={10}
               activeOpacity={0.7}
               style={[styles.bookmarkBtn, { backgroundColor: 'rgba(0,0,0,0.65)' }]}
@@ -167,12 +168,12 @@ function EventCard({
             </Text>
           </View>
           <TouchableOpacity
-            onPress={onToggleSave}
+            onPress={() => onToggleSave(e.id)}
             hitSlop={10}
             activeOpacity={0.7}
             style={[styles.bookmarkBtn, { backgroundColor: C.surface2 }]}
           >
-            <Feather name={isSaved ? 'bookmark' : 'bookmark'} size={15} color={isSaved ? C.warn : C.textMuted} />
+            <Feather name="bookmark" size={15} color={isSaved ? C.warn : C.textMuted} />
           </TouchableOpacity>
         </View>
       )}
@@ -220,17 +221,17 @@ function EventCard({
       </View>
     </TouchableOpacity>
   );
-}
+});
 
 export function EventsBrowseScreen({ navigation }: any) {
-  const ready = useAfterInteractions();
   const { C, isDark } = useTheme();
   const { user, profile } = useAuth();
   const toast = useToast();
 
+  const initialEvents = useMemo(() => getCacheSync<Event[]>(CacheKeys.EVENTS), []);
   const [isEventOrganizer, setIsEventOrganizer] = useState(false);
   const canPost = profile?.role === 'admin' || isEventOrganizer;
-  const [events, setEvents] = useState<Event[]>([]);
+  const [events, setEvents] = useState<Event[]>(() => initialEvents ?? []);
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
   const [categoryModalVisible, setCategoryModalVisible] = useState(false);
 
@@ -257,30 +258,49 @@ export function EventsBrowseScreen({ navigation }: any) {
   const [category, setCategory] = useState('All');
   const [search, setSearch] = useState('');
   const [refreshing, setRefreshing] = useState(false);
-  const [loadState, setLoadState] = useState<'loading' | 'error' | 'ready'>('loading');
+  const [loadState, setLoadState] = useState<'loading' | 'error' | 'ready'>(() => (initialEvents ? 'ready' : 'loading'));
   const [isOffline, setIsOffline] = useState(false);
+  const [upcomingHasMore, setUpcomingHasMore] = useState(false);
+  const [pastHasMore, setPastHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const upcomingOffsetRef = useRef(0);
+  const pastOffsetRef = useRef(0);
+  const loadingMoreRef = useRef(false);
+  const isOfflineRef = useRef(isOffline);
+  isOfflineRef.current = isOffline;
+  const savedIdsRef = useRef(savedIds);
+  savedIdsRef.current = savedIds;
 
   const load = useCallback(async () => {
-    // 1. Instant cache load
     const cached = await getCache<Event[]>(CacheKeys.EVENTS);
     if (cached && cached.length > 0) {
       setEvents(cached);
       setLoadState('ready');
     }
 
-    // 2. Fresh fetch with 5s timeout
     try {
-      const { data, error } = await withTimeout(
-        supabase
-          .from('events')
-          .select('*')
-          .is('deleted_at', null)
-          .order('date', { ascending: true })
-          .limit(100),
+      const today = localToday();
+      const [upRes, pastRes] = await withTimeout(
+        Promise.all([
+          supabase
+            .from('events')
+            .select('*')
+            .is('deleted_at', null)
+            .gte('date', today)
+            .order('date', { ascending: true })
+            .range(0, EVENTS_PAGE_SIZE),
+          supabase
+            .from('events')
+            .select('*')
+            .is('deleted_at', null)
+            .lt('date', today)
+            .order('date', { ascending: false })
+            .range(0, EVENTS_PAGE_SIZE),
+        ]),
         5000
       );
 
-      if (error) {
+      if (upRes.error && pastRes.error) {
         if (cached && cached.length > 0) {
           setIsOffline(true);
           setLoadState('ready');
@@ -290,10 +310,21 @@ export function EventsBrowseScreen({ navigation }: any) {
         return;
       }
 
-      const fetchedEvents = (data || []) as Event[];
+      const rawUp = (upRes.data ?? []) as Event[];
+      const rawPast = (pastRes.data ?? []) as Event[];
+      const upMore = rawUp.length > EVENTS_PAGE_SIZE;
+      const pastMore = rawPast.length > EVENTS_PAGE_SIZE;
+      const upPage = upMore ? rawUp.slice(0, EVENTS_PAGE_SIZE) : rawUp;
+      const pastPage = pastMore ? rawPast.slice(0, EVENTS_PAGE_SIZE) : rawPast;
+
+      const combined = [...upPage, ...pastPage];
       setIsOffline(false);
-      setEvents(fetchedEvents);
-      setCache(CacheKeys.EVENTS, fetchedEvents);
+      setEvents(combined);
+      setUpcomingHasMore(upMore);
+      setPastHasMore(pastMore);
+      upcomingOffsetRef.current = upPage.length;
+      pastOffsetRef.current = pastPage.length;
+      setCache(CacheKeys.EVENTS, combined);
       setLoadState('ready');
     } catch {
       if (cached && cached.length > 0) {
@@ -307,7 +338,46 @@ export function EventsBrowseScreen({ navigation }: any) {
 
   useFocusRefresh(load);
 
-  async function onRefresh() {
+  const loadMore = useCallback(async () => {
+    if (loadingMoreRef.current || isOfflineRef.current || tab === 'saved') return;
+    const isPast = tab === 'past';
+    if (isPast ? !pastHasMore : !upcomingHasMore) return;
+
+    loadingMoreRef.current = true;
+    setLoadingMore(true);
+    try {
+      const today = localToday();
+      const from = isPast ? pastOffsetRef.current : upcomingOffsetRef.current;
+      const base = supabase.from('events').select('*').is('deleted_at', null);
+      const q = isPast
+        ? base.lt('date', today).order('date', { ascending: false })
+        : base.gte('date', today).order('date', { ascending: true });
+      const { data, error } = await withTimeout(q.range(from, from + EVENTS_PAGE_SIZE), 5000);
+      if (error || !data) return;
+      const raw = data as Event[];
+      const more = raw.length > EVENTS_PAGE_SIZE;
+      const page = more ? raw.slice(0, EVENTS_PAGE_SIZE) : raw;
+      if (isPast) {
+        pastOffsetRef.current += page.length;
+        setPastHasMore(more);
+      } else {
+        upcomingOffsetRef.current += page.length;
+        setUpcomingHasMore(more);
+      }
+      setEvents(prev => {
+        const seen = new Set(prev.map(x => x.id));
+        const extra = page.filter(x => !seen.has(x.id));
+        return extra.length > 0 ? [...prev, ...extra] : prev;
+      });
+    } catch {
+      // ignore transient pagination errors
+    } finally {
+      loadingMoreRef.current = false;
+      setLoadingMore(false);
+    }
+  }, [tab, pastHasMore, upcomingHasMore]);
+
+  const onRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
       await triggerBubtEventsSync();
@@ -318,12 +388,15 @@ export function EventsBrowseScreen({ navigation }: any) {
       setSavedIds(bSet);
     }
     setRefreshing(false);
-  }
+  }, [load, user?.id]);
 
-  async function handleToggleBookmark(eventId: string) {
+  const handleOpenEvent = useCallback((eventId: string) => {
+    navigation.navigate('EventDetail', { eventId });
+  }, [navigation]);
+
+  const handleToggleBookmark = useCallback(async (eventId: string) => {
     if (!user?.id) return;
-    const wasSaved = savedIds.has(eventId);
-    // Optimistic UI update
+    const wasSaved = savedIdsRef.current.has(eventId);
     setSavedIds(prev => {
       const next = new Set(prev);
       if (wasSaved) next.delete(eventId);
@@ -339,7 +412,6 @@ export function EventsBrowseScreen({ navigation }: any) {
         message: wasSaved ? 'Removed from your saved events.' : 'Added to your saved events.',
       });
     } catch {
-      // Rollback on error
       setSavedIds(prev => {
         const next = new Set(prev);
         if (wasSaved) next.add(eventId);
@@ -347,11 +419,10 @@ export function EventsBrowseScreen({ navigation }: any) {
         return next;
       });
     }
-  }
+  }, [user?.id, toast]);
 
   const todayStr = localToday();
 
-  // Categorize events by live status (memoized to eliminate unneeded passes on renders)
   const { upcomingList, pastList, savedList, displayList } = useMemo(() => {
     const filteredByCat = category === 'All' ? events : events.filter(e => e.category === category);
     const q = search.trim().toLowerCase();
@@ -364,8 +435,8 @@ export function EventsBrowseScreen({ navigation }: any) {
         ))
       : filteredByCat;
 
-    const upcoming = searched.filter(e => e.date >= todayStr);
-    const past = searched.filter(e => e.date < todayStr).slice().reverse();
+    const upcoming = searched.filter(e => e.date >= todayStr).sort((a, b) => a.date.localeCompare(b.date));
+    const past = searched.filter(e => e.date < todayStr).sort((a, b) => b.date.localeCompare(a.date));
     const saved = searched.filter(e => savedIds.has(e.id));
     const display = tab === 'past' ? past : tab === 'saved' ? saved : upcoming;
     return { upcomingList: upcoming, pastList: past, savedList: saved, displayList: display };
@@ -376,10 +447,12 @@ export function EventsBrowseScreen({ navigation }: any) {
       e={item}
       C={C}
       isSaved={savedIds.has(item.id)}
-      onToggleSave={() => handleToggleBookmark(item.id)}
-      onPress={() => navigation.navigate('EventDetail', { eventId: item.id })}
+      onToggleSave={handleToggleBookmark}
+      onPress={handleOpenEvent}
     />
-  ), [C, savedIds, handleToggleBookmark, navigation]);
+  ), [C, savedIds, handleToggleBookmark, handleOpenEvent]);
+
+  const keyExtractor = useCallback((item: Event) => item.id, []);
 
   const EVENT_TABS: TabItem<EventTab>[] = useMemo(() => [
     { id: 'upcoming', label: 'Upcoming', count: upcomingList.length > 0 ? upcomingList.length : undefined, color: C.brand },
@@ -400,6 +473,144 @@ export function EventsBrowseScreen({ navigation }: any) {
   const activeCatObj = EVENT_CATEGORIES.find(c => c.id === category) ?? EVENT_CATEGORIES[0];
   const isCatActive = category !== 'All';
   const activeCatColor = activeCatObj.color ?? C.brand;
+
+  const listHeader = useMemo(() => (
+    <View>
+      <OfflineBanner visible={isOffline} onRetry={load} />
+
+      <View style={{ paddingTop: 4, paddingBottom: 6 }}>
+        <View style={[styles.searchBar, { backgroundColor: C.surface, borderColor: C.border }]}>
+          <Feather name="search" size={24} color={C.textMuted} style={{ marginRight: 8 }} />
+          <TextInput
+            style={[styles.searchInput, { color: C.text, fontFamily: FontFamily.jakartaMedium }]}
+            placeholder="Search events..."
+            placeholderTextColor={C.textMuted}
+            value={search}
+            onChangeText={setSearch}
+            returnKeyType="search"
+          />
+          {search.length > 0 && (
+            <TouchableOpacity onPress={() => setSearch('')} hitSlop={10}>
+              <Feather name="x-circle" size={16} color={C.textMuted} />
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
+
+      <View style={{ paddingBottom: 8 }}>
+        <SegmentedTabs<EventTab>
+          tabs={EVENT_TABS}
+          activeTab={tab}
+          onTabChange={setTab}
+        />
+      </View>
+
+      <View style={[styles.catBarRow, { marginBottom: 12 }]}>
+        <TouchableOpacity
+          style={[
+            styles.catDropdownBtn,
+            isCatActive
+              ? {
+                  backgroundColor: isDark ? `${activeCatColor}16` : `${activeCatColor}0e`,
+                  borderColor: isDark ? `${activeCatColor}85` : `${activeCatColor}65`,
+                  borderWidth: 1.5,
+                }
+              : {
+                  backgroundColor: C.surface,
+                  borderColor: C.border,
+                  borderWidth: 1,
+                },
+          ]}
+          onPress={() => setCategoryModalVisible(true)}
+          activeOpacity={0.75}
+        >
+          <View style={styles.catIconBox}>
+            <AnimatedIcon
+              family="feather"
+              name={activeCatObj.icon}
+              size={32}
+              color={C.text}
+            />
+          </View>
+
+          <View style={styles.catTextWrap}>
+            <Text
+              style={[
+                styles.catTitleTxt,
+                {
+                  color: isCatActive ? activeCatColor : C.text,
+                  fontFamily: FontFamily.jakartaBold,
+                },
+              ]}
+              numberOfLines={1}
+            >
+              {activeCatObj.label}
+            </Text>
+            <Text
+              style={[
+                styles.catSubTxt,
+                {
+                  color: C.text3,
+                  fontFamily: FontFamily.jakartaMedium,
+                },
+              ]}
+              numberOfLines={1}
+            >
+              {activeCatObj.desc ?? 'Filter campus events'}
+            </Text>
+          </View>
+
+          <View style={[styles.catDivider, { backgroundColor: C.border }]} />
+
+          <View style={styles.catStatCol}>
+            <Text
+              numberOfLines={1}
+              style={[
+                styles.catStatVal,
+                {
+                  color: isCatActive ? activeCatColor : C.text,
+                  fontFamily: FontFamily.jakartaExtraBold,
+                },
+              ]}
+            >
+              {catCounts[category] ?? 0}
+            </Text>
+            <Text
+              numberOfLines={1}
+              style={[
+                styles.catStatSub,
+                {
+                  color: C.text3,
+                  fontFamily: FontFamily.jakartaBold,
+                },
+              ]}
+            >
+              EVENTS
+            </Text>
+          </View>
+
+          <View style={styles.catDropdownRight}>
+            {isCatActive && (
+              <TouchableOpacity
+                onPress={() => setCategory('All')}
+                hitSlop={8}
+                style={{ padding: 4, marginRight: 2 }}
+              >
+                <Feather name="x" size={15} color={activeCatColor} />
+              </TouchableOpacity>
+            )}
+            <View style={styles.chevBox}>
+              <Icon
+                name="chevD"
+                size={18}
+                color={isCatActive ? activeCatColor : C.textMuted}
+              />
+            </View>
+          </View>
+        </TouchableOpacity>
+      </View>
+    </View>
+  ), [isOffline, load, C, isDark, search, EVENT_TABS, tab, isCatActive, activeCatColor, activeCatObj, catCounts, category]);
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: C.bg }]}>
@@ -422,163 +633,25 @@ export function EventsBrowseScreen({ navigation }: any) {
         }
       />
 
-      {/* Main Events Feed & Agenda with Natural Native Scrolling */}
       <FlatList
-        data={ready ? displayList : []}
-        keyExtractor={indexKey}
+        data={loadState === 'loading' && events.length === 0 ? [] : displayList}
+        keyExtractor={keyExtractor}
         renderItem={renderEvent}
         ItemSeparatorComponent={listGap(10)}
         contentContainerStyle={[styles.scroll, { paddingHorizontal: Layout.screenPadding }]}
         showsVerticalScrollIndicator={false}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
+        onEndReached={loadMore}
+        onEndReachedThreshold={0.4}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.brand} />}
         initialNumToRender={6}
         maxToRenderPerBatch={6}
         windowSize={5}
-        ListHeaderComponent={
-          <View>
-        <OfflineBanner visible={isOffline} onRetry={load} />
-
-        {/* Instant Search Bar */}
-        <View style={{ paddingTop: 4, paddingBottom: 6 }}>
-          <View style={[styles.searchBar, { backgroundColor: C.surface, borderColor: C.border }]}>
-            <Feather name="search" size={24} color={C.textMuted} style={{ marginRight: 8 }} />
-            <TextInput
-              style={[styles.searchInput, { color: C.text, fontFamily: FontFamily.jakartaMedium }]}
-              placeholder="Search events..."
-              placeholderTextColor={C.textMuted}
-              value={search}
-              onChangeText={setSearch}
-              returnKeyType="search"
-            />
-            {search.length > 0 && (
-              <TouchableOpacity onPress={() => setSearch('')} hitSlop={10}>
-                <Feather name="x-circle" size={16} color={C.textMuted} />
-              </TouchableOpacity>
-            )}
-          </View>
-        </View>
-
-        {/* Universal Segmented Navigation Standard */}
-        <View style={{ paddingBottom: 8 }}>
-          <SegmentedTabs<EventTab>
-            tabs={EVENT_TABS}
-            activeTab={tab}
-            onTabChange={setTab}
-          />
-        </View>
-
-        {/* Category Bar (72dp Standard matching Explore Community Bar) */}
-        <View style={[styles.catBarRow, { marginBottom: 12 }]}>
-          <TouchableOpacity
-            style={[
-              styles.catDropdownBtn,
-              isCatActive
-                ? {
-                    backgroundColor: isDark ? `${activeCatColor}16` : `${activeCatColor}0e`,
-                    borderColor: isDark ? `${activeCatColor}85` : `${activeCatColor}65`,
-                    borderWidth: 1.5,
-                  }
-                : {
-                    backgroundColor: C.surface,
-                    borderColor: C.border,
-                    borderWidth: 1,
-                  },
-            ]}
-            onPress={() => setCategoryModalVisible(true)}
-            activeOpacity={0.75}
-          >
-            <View style={styles.catIconBox}>
-              <AnimatedIcon
-                family="feather"
-                name={activeCatObj.icon}
-                size={32}
-                color={C.text}
-              />
-            </View>
-
-            <View style={styles.catTextWrap}>
-              <Text
-                style={[
-                  styles.catTitleTxt,
-                  {
-                    color: isCatActive ? activeCatColor : C.text,
-                    fontFamily: FontFamily.jakartaBold,
-                  },
-                ]}
-                numberOfLines={1}
-              >
-                {activeCatObj.label}
-              </Text>
-              <Text
-                style={[
-                  styles.catSubTxt,
-                  {
-                    color: C.text3,
-                    fontFamily: FontFamily.jakartaMedium,
-                  },
-                ]}
-                numberOfLines={1}
-              >
-                {activeCatObj.desc ?? 'Filter campus events'}
-              </Text>
-            </View>
-
-            <View style={[styles.catDivider, { backgroundColor: C.border }]} />
-
-            <View style={styles.catStatCol}>
-              <Text
-                numberOfLines={1}
-                style={[
-                  styles.catStatVal,
-                  {
-                    color: isCatActive ? activeCatColor : C.text,
-                    fontFamily: FontFamily.jakartaExtraBold,
-                  },
-                ]}
-              >
-                {catCounts[category] ?? 0}
-              </Text>
-              <Text
-                numberOfLines={1}
-                style={[
-                  styles.catStatSub,
-                  {
-                    color: C.text3,
-                    fontFamily: FontFamily.jakartaBold,
-                  },
-                ]}
-              >
-                EVENTS
-              </Text>
-            </View>
-
-            <View style={styles.catDropdownRight}>
-              {isCatActive && (
-                <TouchableOpacity
-                  onPress={() => setCategory('All')}
-                  hitSlop={8}
-                  style={{ padding: 4, marginRight: 2 }}
-                >
-                  <Feather name="x" size={15} color={activeCatColor} />
-                </TouchableOpacity>
-              )}
-              <View style={styles.chevBox}>
-                <Icon
-                  name="chevD"
-                  size={18}
-                  color={isCatActive ? activeCatColor : C.textMuted}
-                />
-              </View>
-            </View>
-          </TouchableOpacity>
-        </View>
-
-          </View>
-        }
+        removeClippedSubviews
+        ListHeaderComponent={listHeader}
         ListEmptyComponent={
-          !ready || (loadState === 'loading' && events.length === 0) ? (
+          loadState === 'loading' && events.length === 0 ? (
             <SkeletonList rows={5} />
           ) : loadState === 'error' && events.length === 0 ? (
             <LoadError onRetry={load} />
@@ -600,7 +673,15 @@ export function EventsBrowseScreen({ navigation }: any) {
           </View>
           )
         }
-        ListFooterComponent={<View style={{ height: 24 }} />}
+        ListFooterComponent={
+          loadingMore ? (
+            <View style={{ paddingVertical: 16, alignItems: 'center' }}>
+              <ActivityIndicator size="small" color={C.brand} />
+            </View>
+          ) : (
+            <View style={{ height: 24 }} />
+          )
+        }
       />
 
       {/* Category Selection Bottom Sheet Modal (72dp Standard) */}

@@ -64,11 +64,14 @@ export function daysRemainingLabel(
   return labels?.closed ? labels.closed(formatted) : `Closes ${formatted}`;
 }
 
+export const JOBS_PAGE_SIZE = 25;
+
 /**
- * Fetch all active jobs with offline-first cache fallback.
+ * Fetch Page 1 of active jobs with offline-first cache fallback.
  */
 export async function getJobsWithCache(userId?: string): Promise<{
   jobs: Job[];
+  hasMore: boolean;
   savedIds: Set<string>;
   isOffline: boolean;
   error?: string;
@@ -87,7 +90,7 @@ export async function getJobsWithCache(userId?: string): Promise<{
           .select('*')
           .is('deleted_at', null)
           .order('created_at', { ascending: false })
-          .limit(100),
+          .range(0, JOBS_PAGE_SIZE),
         userId
           ? supabase.from('job_bookmarks').select('job_id').eq('user_id', userId).limit(200)
           : Promise.resolve({ data: [] as any[], error: null }),
@@ -99,22 +102,25 @@ export async function getJobsWithCache(userId?: string): Promise<{
       if (cachedJobs && cachedJobs.length > 0) {
         return {
           jobs: cachedJobs,
+          hasMore: false,
           savedIds: new Set(cachedSaved ?? []),
           isOffline: true,
         };
       }
       return {
         jobs: [],
+        hasMore: false,
         savedIds: new Set(),
         isOffline: false,
         error: jobsRes.error.message,
       };
     }
 
-    const liveJobs = (jobsRes.data ?? []) as Job[];
+    const raw = (jobsRes.data ?? []) as Job[];
+    const hasMore = raw.length > JOBS_PAGE_SIZE;
+    const liveJobs = hasMore ? raw.slice(0, JOBS_PAGE_SIZE) : raw;
     const liveSavedIds = new Set<string>((savedRes.data ?? []).map((s: any) => s.job_id));
 
-    // Update memory & disk cache
     setCache(CacheKeys.JOBS, liveJobs);
     if (userId) {
       setCache(CacheKeys.JOB_BOOKMARKS(userId), Array.from(liveSavedIds));
@@ -122,6 +128,7 @@ export async function getJobsWithCache(userId?: string): Promise<{
 
     return {
       jobs: liveJobs,
+      hasMore,
       savedIds: liveSavedIds,
       isOffline: false,
     };
@@ -129,16 +136,41 @@ export async function getJobsWithCache(userId?: string): Promise<{
     if (cachedJobs && cachedJobs.length > 0) {
       return {
         jobs: cachedJobs,
+        hasMore: false,
         savedIds: new Set(cachedSaved ?? []),
         isOffline: true,
       };
     }
     return {
       jobs: [],
+      hasMore: false,
       savedIds: new Set(),
       isOffline: true,
       error: e?.message ?? 'Network error',
     };
+  }
+}
+
+export async function getJobsPage(
+  offset: number,
+  limit = JOBS_PAGE_SIZE,
+): Promise<{ jobs: Job[]; hasMore: boolean; error?: string }> {
+  try {
+    const { data, error } = await withTimeout(
+      supabase
+        .from('jobs')
+        .select('*')
+        .is('deleted_at', null)
+        .order('created_at', { ascending: false })
+        .range(offset, offset + limit),
+      5000,
+    );
+    if (error) return { jobs: [], hasMore: false, error: error.message };
+    const raw = (data ?? []) as Job[];
+    const hasMore = raw.length > limit;
+    return { jobs: hasMore ? raw.slice(0, limit) : raw, hasMore };
+  } catch (e: any) {
+    return { jobs: [], hasMore: false, error: e?.message ?? 'Network error' };
   }
 }
 

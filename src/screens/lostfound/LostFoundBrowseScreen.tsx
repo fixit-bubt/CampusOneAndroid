@@ -1,9 +1,7 @@
-import { useProgressiveCount } from '../../hooks/useProgressiveCount';
-import { useAfterInteractions } from '../../hooks/useAfterInteractions';
-import { useState, useCallback, useRef, useMemo } from 'react';
+import { useState, useCallback, useRef, useMemo, memo } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Image,
-  RefreshControl, Keyboard, Modal, type ViewStyle, type TextStyle,
+  View, Text, TextInput, TouchableOpacity, FlatList, ScrollView, StyleSheet, Image,
+  RefreshControl, Keyboard, Modal, ActivityIndicator, type ViewStyle, type TextStyle,
 } from 'react-native';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,11 +16,13 @@ import { SegmentedTabs, type TabItem } from '../../components/ui/SegmentedTabs';
 import { FontFamily, Layout, SectorColors } from '../../theme';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../store/authStore';
-import { getCache, setCache, CacheKeys, withTimeout } from '../../services/cacheService';
+import { getCache, getCacheSync, setCache, CacheKeys, withTimeout } from '../../services/cacheService';
 import { formatRelativeTime } from '../../utils/format';
 import type { LostFoundItem } from '../../types/database';
 import { useT } from '../../i18n';
 import { useFocusRefresh } from '../../hooks/useFocusRefresh';
+
+const LF_PAGE_SIZE = 25;
 
 type TabFilter = 'all' | 'Lost' | 'Found' | 'mine';
 type StatusFilter = 'Open' | 'Resolved' | 'All';
@@ -46,7 +46,7 @@ const CATEGORIES: { id: CategoryFilter; icon: string }[] = [
   { id: 'Other', icon: 'inbox' },
 ];
 
-function LFCard({
+const LFCard = memo(function LFCard({
   item,
   C,
   isDark,
@@ -57,14 +57,14 @@ function LFCard({
   C: any;
   isDark: boolean;
   resolvedLabel?: string;
-  onPress: () => void;
+  onPress: (id: string) => void;
 }) {
   const isLost = item.type === 'Lost';
   const isResolved = item.status === 'Resolved';
 
   return (
     <TouchableOpacity
-      onPress={onPress}
+      onPress={() => onPress(item.id)}
       style={[styles.card, { backgroundColor: C.surface, borderColor: C.border }]}
       activeOpacity={0.75}
     >
@@ -114,10 +114,9 @@ function LFCard({
       <Icon name="chevR" size={18} color={C.textMuted} />
     </TouchableOpacity>
   );
-}
+});
 
 export function LostFoundBrowseScreen({ navigation }: any) {
-  const ready = useAfterInteractions();
   const { C, isDark } = useTheme();
   const { user, profile } = useAuth();
   const insets = useSafeAreaInsets();
@@ -125,34 +124,38 @@ export function LostFoundBrowseScreen({ navigation }: any) {
   const isAdmin = profile?.role === 'admin';
   const t = useT();
 
-  const [items, setItems] = useState<LostFoundItem[]>([]);
+  const initialItems = useMemo(() => getCacheSync<LostFoundItem[]>(CacheKeys.LOST_FOUND), []);
+  const [items, setItems] = useState<LostFoundItem[]>(() => initialItems ?? []);
   const [filter, setFilter] = useState<TabFilter>('Lost');
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('All');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('Open');
   const [searchQuery, setSearchQuery] = useState('');
   const [filterModalVisible, setFilterModalVisible] = useState(false);
 
-  // Draft filters inside the modal
   const [draftCategory, setDraftCategory] = useState<CategoryFilter>('All');
   const [draftStatus, setDraftStatus] = useState<StatusFilter>('Open');
 
   const [refreshing, setRefreshing] = useState(false);
-  const [loadState, setLoadState] = useState<'loading' | 'error' | 'ready'>('loading');
+  const [loadState, setLoadState] = useState<'loading' | 'error' | 'ready'>(() => (initialItems ? 'ready' : 'loading'));
   const [isOffline, setIsOffline] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const offsetRef = useRef(0);
+  const loadingMoreRef = useRef(false);
+  const isOfflineRef = useRef(isOffline);
+  isOfflineRef.current = isOffline;
 
   const searchInputRef = useRef<TextInput>(null);
 
   const load = useCallback(async () => {
     if (profile && !isStudent && !isAdmin) return;
 
-    // 1. Optimistic cache load
     const cached = await getCache<LostFoundItem[]>(CacheKeys.LOST_FOUND);
     if (cached && cached.length > 0) {
       setItems(cached);
       setLoadState('ready');
     }
 
-    // 2. Network sync with 5s timeout
     try {
       const { data, error } = await withTimeout(
         supabase
@@ -160,7 +163,7 @@ export function LostFoundBrowseScreen({ navigation }: any) {
           .select('*')
           .is('deleted_at', null)
           .order('created_at', { ascending: false })
-          .limit(60),
+          .range(0, LF_PAGE_SIZE),
         5000
       );
       if (error) {
@@ -170,8 +173,12 @@ export function LostFoundBrowseScreen({ navigation }: any) {
       }
       setIsOffline(false);
       if (data) {
-        setItems(data as LostFoundItem[]);
-        setCache(CacheKeys.LOST_FOUND, data);
+        const more = data.length > LF_PAGE_SIZE;
+        const page = (more ? data.slice(0, LF_PAGE_SIZE) : data) as LostFoundItem[];
+        setItems(page);
+        setHasMore(more);
+        offsetRef.current = page.length;
+        setCache(CacheKeys.LOST_FOUND, page);
       }
       setLoadState('ready');
     } catch {
@@ -182,11 +189,44 @@ export function LostFoundBrowseScreen({ navigation }: any) {
 
   useFocusRefresh(load);
 
-  async function onRefresh() {
+  const loadMore = useCallback(async () => {
+    if (loadingMoreRef.current || !hasMore || isOfflineRef.current) return;
+    loadingMoreRef.current = true;
+    setLoadingMore(true);
+    try {
+      const from = offsetRef.current;
+      const { data, error } = await withTimeout(
+        supabase
+          .from('lost_found_items')
+          .select('*')
+          .is('deleted_at', null)
+          .order('created_at', { ascending: false })
+          .range(from, from + LF_PAGE_SIZE),
+        5000
+      );
+      if (error || !data) return;
+      const more = data.length > LF_PAGE_SIZE;
+      const page = (more ? data.slice(0, LF_PAGE_SIZE) : data) as LostFoundItem[];
+      offsetRef.current += page.length;
+      setHasMore(more);
+      setItems(prev => {
+        const seen = new Set(prev.map(x => x.id));
+        const extra = page.filter(x => !seen.has(x.id));
+        return extra.length > 0 ? [...prev, ...extra] : prev;
+      });
+    } catch {
+      // ignore transient pagination errors
+    } finally {
+      loadingMoreRef.current = false;
+      setLoadingMore(false);
+    }
+  }, [hasMore]);
+
+  const onRefresh = useCallback(async () => {
     setRefreshing(true);
     await load();
     setRefreshing(false);
-  }
+  }, [load]);
 
   const q = searchQuery.trim().toLowerCase();
 
@@ -265,7 +305,6 @@ export function LostFoundBrowseScreen({ navigation }: any) {
       })
       .filter(matchesSearch);
   }, [items, filter, statusFilter, categoryFilter, matchesSearch, user?.id]);
-  const filteredListCount = useProgressiveCount(filteredList.length);
 
   // Count active non-default filters
   const appliedFiltersCount = useMemo(() => {
@@ -332,164 +371,192 @@ export function LostFoundBrowseScreen({ navigation }: any) {
     },
   ];
 
+  const handleOpenItem = useCallback((itemId: string) => {
+    navigation.navigate('LostFoundDetail', { itemId });
+  }, [navigation]);
+
+  const showFeed = (isStudent || isAdmin) && !(loadState === 'loading' && items.length === 0) && !(loadState === 'error' && items.length === 0);
+
+  const renderItem = useCallback(({ item }: { item: LostFoundItem }) => (
+    <View style={styles.cardGap}>
+      <LFCard
+        item={item}
+        C={C}
+        isDark={isDark}
+        resolvedLabel={t.lf.statusResolved}
+        onPress={handleOpenItem}
+      />
+    </View>
+  ), [C, isDark, t.lf.statusResolved, handleOpenItem]);
+
+  const keyExtractor = useCallback((item: LostFoundItem) => item.id, []);
+
+  const listHeader = useMemo(() => (
+    <View>
+      <OfflineBanner
+        visible={isOffline}
+        message="Showing cached lost & found items. Connect to the internet to post items or submit claims."
+      />
+
+      {isStudent && (
+        <View style={{ paddingTop: 6, paddingBottom: 8 }}>
+          <TouchableOpacity
+            style={[styles.actBtn, { backgroundColor: SectorColors.lostfound }]}
+            onPress={() => navigation.navigate('LostFoundPost')}
+            activeOpacity={0.85}
+          >
+            <Feather name="plus-circle" size={18} color="#fff" />
+            <Text style={[styles.actBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
+              {t.lf.reportHeroBtn}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      <View style={{ marginBottom: 10 }}>
+        <SegmentedTabs<TabFilter>
+          tabs={TABS}
+          activeTab={filter}
+          onTabChange={setFilter}
+        />
+      </View>
+
+      <View style={styles.searchFilterRow}>
+        <View style={[styles.searchBar, { backgroundColor: C.surface, borderColor: C.border }]}>
+          <TouchableOpacity
+            onPress={() => searchInputRef.current?.focus()}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 8 }}
+          >
+            <Feather name="search" size={24} color={C.textMuted} />
+          </TouchableOpacity>
+          <TextInput
+            ref={searchInputRef}
+            style={[styles.searchInput, { color: C.text, fontFamily: FontFamily.jakartaMedium }]}
+            placeholder={t.lf.searchPlaceholder}
+            placeholderTextColor={C.textMuted}
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            returnKeyType="search"
+            onSubmitEditing={() => Keyboard.dismiss()}
+          />
+          {searchQuery.length > 0 && (
+            <TouchableOpacity
+              onPress={() => setSearchQuery('')}
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            >
+              <Feather name="x" size={14} color={C.textMuted} />
+            </TouchableOpacity>
+          )}
+        </View>
+
+        <TouchableOpacity
+          style={[
+            styles.filterBtn,
+            appliedFiltersCount > 0
+              ? { backgroundColor: `${SectorColors.lostfound}18`, borderColor: SectorColors.lostfound }
+              : { backgroundColor: C.surface, borderColor: C.border },
+          ]}
+          onPress={openFilterModal}
+          activeOpacity={0.75}
+        >
+          <Feather
+            name="sliders"
+            size={16}
+            color={appliedFiltersCount > 0 ? SectorColors.lostfound : C.text2}
+          />
+          <Text
+            style={[
+              styles.filterBtnTxt,
+              {
+                color: appliedFiltersCount > 0 ? SectorColors.lostfound : C.text,
+                fontFamily: FontFamily.jakartaBold,
+              },
+            ]}
+            numberOfLines={1}
+          >
+            {categoryFilter !== 'All' ? categoryFilter : t.lf.filterBtn}
+          </Text>
+          {appliedFiltersCount > 0 ? (
+            <View style={[styles.filterCountBadge, { backgroundColor: SectorColors.lostfound }]}>
+              <Text style={styles.filterCountBadgeTxt}>{appliedFiltersCount}</Text>
+            </View>
+          ) : (
+            <Feather name="chevron-down" size={13} color={C.textMuted} />
+          )}
+        </TouchableOpacity>
+      </View>
+    </View>
+  ), [isOffline, isStudent, navigation, t, TABS, filter, C, searchQuery, appliedFiltersCount, categoryFilter]);
+
+  const listEmpty = useMemo(() => {
+    if (!isStudent && !isAdmin) {
+      return (
+        <View style={styles.empty}>
+          <Icon name="found" size={28} color={C.textMuted} />
+          <Text style={[styles.emptyTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+            Lost & Found is for students.
+          </Text>
+        </View>
+      );
+    }
+    if (loadState === 'loading' && items.length === 0) return <SkeletonList />;
+    if (loadState === 'error' && items.length === 0) return <LoadError onRetry={load} />;
+    return (
+      <View style={styles.empty}>
+        <Feather name={isFiltered ? 'search' : 'inbox'} size={32} color={C.textMuted} />
+        <Text style={[styles.emptyTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+          {isFiltered ? t.lf.noMatchesTitle : t.lf.noItems}
+        </Text>
+        <Text style={[styles.emptySub, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]}>
+          {isFiltered ? t.lf.noMatchesSub : t.lf.noItemsSub}
+        </Text>
+        {isFiltered ? (
+          <TouchableOpacity
+            style={[styles.resetBtn, { backgroundColor: C.surface2, borderColor: C.border }]}
+            onPress={clearAllFilters}
+            activeOpacity={0.75}
+          >
+            <Feather name="rotate-ccw" size={13} color={C.text} />
+            <Text style={[styles.resetBtnTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+              {t.lf.resetFilters}
+            </Text>
+          </TouchableOpacity>
+        ) : null}
+      </View>
+    );
+  }, [isStudent, isAdmin, loadState, items.length, load, isFiltered, C, t]);
+
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: C.bg }]}>
       <SubBar title={t.lf.title} onBack={() => navigation.goBack()} />
 
-      {/* Main Feed of Cards with Natural Native Scrolling */}
-      <ScrollView
+      <FlatList
+        data={showFeed ? filteredList : []}
+        keyExtractor={keyExtractor}
+        renderItem={renderItem}
+        ListHeaderComponent={listHeader}
+        ListEmptyComponent={listEmpty}
+        ListFooterComponent={
+          loadingMore ? (
+            <View style={{ paddingVertical: 16, alignItems: 'center' }}>
+              <ActivityIndicator size="small" color={SectorColors.lostfound} />
+            </View>
+          ) : (
+            <View style={{ height: 24 }} />
+          )
+        }
+        onEndReached={loadMore}
+        onEndReachedThreshold={0.4}
+        initialNumToRender={6}
+        maxToRenderPerBatch={6}
+        windowSize={5}
+        removeClippedSubviews
         contentContainerStyle={[styles.scroll, { paddingHorizontal: Layout.screenPadding }]}
         showsVerticalScrollIndicator={false}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={SectorColors.lostfound} />}
-      >
-        <OfflineBanner
-          visible={isOffline}
-          message="Showing cached lost & found items. Connect to the internet to post items or submit claims."
-        />
-
-        {/* Prominent Hero Action Bar (Parity with Blood Donation) */}
-        {isStudent && (
-          <View style={{ paddingTop: 6, paddingBottom: 8 }}>
-            <TouchableOpacity
-              style={[styles.actBtn, { backgroundColor: SectorColors.lostfound }]}
-              onPress={() => navigation.navigate('LostFoundPost')}
-              activeOpacity={0.85}
-            >
-              <Feather name="plus-circle" size={18} color="#fff" />
-              <Text style={[styles.actBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
-                {t.lf.reportHeroBtn}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {/* Unified Segmented Track Switcher with Native Spring Animation & Colors */}
-        <View style={{ marginBottom: 10 }}>
-          <SegmentedTabs<TabFilter>
-            tabs={TABS}
-            activeTab={filter}
-            onTabChange={setFilter}
-          />
-        </View>
-
-        {/* Unified Single Row: Search Input + Filter Trigger (Zero Clutter) */}
-        <View style={styles.searchFilterRow}>
-          <View style={[styles.searchBar, { backgroundColor: C.surface, borderColor: C.border }]}>
-            <TouchableOpacity
-              onPress={() => searchInputRef.current?.focus()}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 8 }}
-            >
-              <Feather name="search" size={24} color={C.textMuted} />
-            </TouchableOpacity>
-            <TextInput
-              ref={searchInputRef}
-              style={[styles.searchInput, { color: C.text, fontFamily: FontFamily.jakartaMedium }]}
-              placeholder={t.lf.searchPlaceholder}
-              placeholderTextColor={C.textMuted}
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              returnKeyType="search"
-              onSubmitEditing={() => Keyboard.dismiss()}
-            />
-            {searchQuery.length > 0 && (
-              <TouchableOpacity
-                onPress={() => setSearchQuery('')}
-                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-              >
-                <Feather name="x" size={14} color={C.textMuted} />
-              </TouchableOpacity>
-            )}
-          </View>
-
-          {/* Filters Trigger Button (Prominent 44dp, never squashed) */}
-          <TouchableOpacity
-            style={[
-              styles.filterBtn,
-              appliedFiltersCount > 0
-                ? { backgroundColor: `${SectorColors.lostfound}18`, borderColor: SectorColors.lostfound }
-                : { backgroundColor: C.surface, borderColor: C.border },
-            ]}
-            onPress={openFilterModal}
-            activeOpacity={0.75}
-          >
-            <Feather
-              name="sliders"
-              size={16}
-              color={appliedFiltersCount > 0 ? SectorColors.lostfound : C.text2}
-            />
-            <Text
-              style={[
-                styles.filterBtnTxt,
-                {
-                  color: appliedFiltersCount > 0 ? SectorColors.lostfound : C.text,
-                  fontFamily: FontFamily.jakartaBold,
-                },
-              ]}
-              numberOfLines={1}
-            >
-              {categoryFilter !== 'All' ? categoryFilter : t.lf.filterBtn}
-            </Text>
-            {appliedFiltersCount > 0 ? (
-              <View style={[styles.filterCountBadge, { backgroundColor: SectorColors.lostfound }]}>
-                <Text style={styles.filterCountBadgeTxt}>{appliedFiltersCount}</Text>
-              </View>
-            ) : (
-              <Feather name="chevron-down" size={13} color={C.textMuted} />
-            )}
-          </TouchableOpacity>
-        </View>
-        {!isStudent && !isAdmin ? (
-          <View style={styles.empty}>
-            <Icon name="found" size={28} color={C.textMuted} />
-            <Text style={[styles.emptyTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
-              Lost & Found is for students.
-            </Text>
-          </View>
-        ) : loadState === 'loading' && items.length === 0 ? (
-          <SkeletonList />
-        ) : loadState === 'error' && items.length === 0 ? (
-          <LoadError onRetry={load} />
-        ) : filteredList.length === 0 ? (
-          <View style={styles.empty}>
-            <Feather name={isFiltered ? 'search' : 'inbox'} size={32} color={C.textMuted} />
-            <Text style={[styles.emptyTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
-              {isFiltered ? t.lf.noMatchesTitle : t.lf.noItems}
-            </Text>
-            <Text style={[styles.emptySub, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]}>
-              {isFiltered ? t.lf.noMatchesSub : t.lf.noItemsSub}
-            </Text>
-            {isFiltered ? (
-              <TouchableOpacity
-                style={[styles.resetBtn, { backgroundColor: C.surface2, borderColor: C.border }]}
-                onPress={clearAllFilters}
-                activeOpacity={0.75}
-              >
-                <Feather name="rotate-ccw" size={13} color={C.text} />
-                <Text style={[styles.resetBtnTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
-                  {t.lf.resetFilters}
-                </Text>
-              </TouchableOpacity>
-            ) : null}
-          </View>
-        ) : !ready ? (
-            <SkeletonList rows={5} />
-          ) : (
-          <View style={styles.list}>
-            {filteredList.slice(0, filteredListCount).map((item, idx) => (
-              <LFCard key={idx}
-                item={item}
-                C={C}
-                isDark={isDark}
-                resolvedLabel={t.lf.statusResolved}
-                onPress={() => navigation.navigate('LostFoundDetail', { itemId: item.id })}
-              />
-            ))}
-          </View>
-        )}
-        <View style={{ height: 24 }} />
-      </ScrollView>
+      />
 
       {/* Filter Bottom Sheet Modal */}
       <Modal
@@ -826,7 +893,7 @@ const styles = StyleSheet.create({
 
   scroll: { paddingTop: 2, paddingBottom: 24 } as ViewStyle,
 
-  list: { gap: 10 } as ViewStyle,
+  cardGap: { marginBottom: 10 } as ViewStyle,
 
   card: {
     flexDirection: 'row',

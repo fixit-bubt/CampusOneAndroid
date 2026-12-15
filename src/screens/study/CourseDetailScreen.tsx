@@ -2,10 +2,9 @@
 // study_books. Questions carry an exam tag and a CR-verifiable badge; books can
 // be external links or files. Files open in an in-app browser tab; members can
 // bookmark, search, filter by exam, and sort. CRs verify/delete entries.
-import { useProgressiveCount } from '../../hooks/useProgressiveCount';
 import { useState, useCallback, useRef, useMemo } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet,
+  View, Text, TextInput, TouchableOpacity, FlatList, ScrollView, StyleSheet,
   ActivityIndicator, Alert, BackHandler, type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -113,7 +112,7 @@ export function CourseDetailScreen({ route, navigation }: any) {
   const [activePdfSubtitle, setActivePdfSubtitle] = useState('');
 
   // Controls
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<FlatList<Entry>>(null);
   const [showSearch, setShowSearch] = useState(false);
   const [query, setQuery] = useState('');
   const [sort] = useState<Sort>('new');
@@ -126,7 +125,7 @@ export function CourseDetailScreen({ route, navigation }: any) {
     setShowSearch(s => {
       const next = !s;
       if (next) {
-        setTimeout(() => scrollRef.current?.scrollTo({ y: 0, animated: true }), 100);
+        setTimeout(() => scrollRef.current?.scrollToOffset({ offset: 0, animated: true }), 100);
       }
       return next;
     });
@@ -456,7 +455,6 @@ export function CourseDetailScreen({ route, navigation }: any) {
         : (b.created_at > a.created_at ? 1 : b.created_at < a.created_at ? -1 : 0)
     );
   }, [lists, tab, query, examFilter, batchFilter, sort]);
-  const tabFilesCount = useProgressiveCount(tabFiles.length);
 
   if (!course) {
     return (
@@ -508,278 +506,277 @@ export function CourseDetailScreen({ route, navigation }: any) {
         }
       />
 
-      <ScrollView
+      <FlatList
         ref={scrollRef}
+        data={tabFiles}
+        keyExtractor={(f) => f.id}
+        initialNumToRender={8}
+        maxToRenderPerBatch={8}
+        windowSize={5}
         contentContainerStyle={[styles.scroll, { paddingHorizontal: Layout.screenPadding }]}
         showsVerticalScrollIndicator={false}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
-      >
-        <OfflineBanner
-          visible={isOffline}
-          message="Showing cached course materials. Connect to the internet to download new files or bookmark."
-        />
-        <Text style={[styles.title, { color: C.text, fontFamily: FontFamily.jakartaExtraBold }]}>{course.name}</Text>
-        {batchOptions.length > 1 ? (
-          <View style={[styles.readOnlyBadge, { backgroundColor: isDark ? 'rgba(45, 212, 191, 0.12)' : '#f0fdfa', borderColor: isDark ? 'rgba(45, 212, 191, 0.3)' : '#99f6e4' }]}>
-            <Feather name="layers" size={13} color={STUDY_COLOR} />
-            <Text style={[styles.readOnlyTxt, { color: STUDY_COLOR, fontFamily: FontFamily.jakartaBold }]}>
-              Compounding Knowledge Base · {batchOptions.length - 1} Batches Contributed
-            </Text>
-          </View>
-        ) : !canUpload ? (
-          <View style={[styles.readOnlyBadge, { backgroundColor: C.surface2, borderColor: C.border }]}>
-            <Feather name="book-open" size={13} color={C.textMuted} />
-            <Text style={[styles.readOnlyTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaBold }]}>
-              Open Department Library
-            </Text>
-          </View>
-        ) : null}
+        ListHeaderComponent={
+          <View style={{ marginBottom: 12 }}>
+            <OfflineBanner
+              visible={isOffline}
+              message="Showing cached course materials. Connect to the internet to download new files or bookmark."
+            />
+            <Text style={[styles.title, { color: C.text, fontFamily: FontFamily.jakartaExtraBold }]}>{course.name}</Text>
+            {batchOptions.length > 1 ? (
+              <View style={[styles.readOnlyBadge, { backgroundColor: isDark ? 'rgba(45, 212, 191, 0.12)' : '#f0fdfa', borderColor: isDark ? 'rgba(45, 212, 191, 0.3)' : '#99f6e4' }]}>
+                <Feather name="layers" size={13} color={STUDY_COLOR} />
+                <Text style={[styles.readOnlyTxt, { color: STUDY_COLOR, fontFamily: FontFamily.jakartaBold }]}>
+                  Compounding Knowledge Base · {batchOptions.length - 1} Batches Contributed
+                </Text>
+              </View>
+            ) : !canUpload ? (
+              <View style={[styles.readOnlyBadge, { backgroundColor: C.surface2, borderColor: C.border }]}>
+                <Feather name="book-open" size={13} color={C.textMuted} />
+                <Text style={[styles.readOnlyTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaBold }]}>
+                  Open Department Library
+                </Text>
+              </View>
+            ) : null}
 
-        {/* Marketplace cross-link - textbooks/notes on sale for this course */}
-        {forSale.length > 0 && (
-          <View style={styles.forSaleWrap}>
-            <Text style={[styles.forSaleTitle, { color: C.textMuted, fontFamily: FontFamily.jakartaExtraBold }]}>
-              {t.study2.forSaleTitle}
-            </Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>
-              {forSale.map(l => (
-                <TouchableOpacity
-                  key={l.id}
-                  style={[styles.forSaleCard, { backgroundColor: C.surface, borderColor: C.border }]}
-                  onPress={() => navigation.navigate('MarketDetail', { listingId: l.id })}
-                  activeOpacity={0.75}
-                >
-                  <Feather name="shopping-bag" size={14} color={SectorColors.market} />
-                  <Text style={[styles.forSaleName, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
-                    {l.title}
-                  </Text>
-                  {l.price != null && (
-                    <Text style={[styles.forSalePrice, { color: SectorColors.market, fontFamily: FontFamily.jakartaExtraBold }]}>
-                      ৳{l.price}
-                    </Text>
-                  )}
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          </View>
-        )}
+            {forSale.length > 0 && (
+              <View style={styles.forSaleWrap}>
+                <Text style={[styles.forSaleTitle, { color: C.textMuted, fontFamily: FontFamily.jakartaExtraBold }]}>
+                  {t.study2.forSaleTitle}
+                </Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 9 }}>
+                  {forSale.map(l => (
+                    <TouchableOpacity
+                      key={l.id}
+                      style={[styles.forSaleCard, { backgroundColor: C.surface, borderColor: C.border }]}
+                      onPress={() => navigation.navigate('MarketDetail', { listingId: l.id })}
+                      activeOpacity={0.75}
+                    >
+                      <Feather name="shopping-bag" size={14} color={SectorColors.market} />
+                      <Text style={[styles.forSaleName, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
+                        {l.title}
+                      </Text>
+                      {l.price != null && (
+                        <Text style={[styles.forSalePrice, { color: SectorColors.market, fontFamily: FontFamily.jakartaExtraBold }]}>
+                          ৳{l.price}
+                        </Text>
+                      )}
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              </View>
+            )}
 
-        {showSearch && (
-          <TextInput
-            style={[styles.search, { backgroundColor: C.surface, borderColor: C.border, color: C.text, fontFamily: FontFamily.jakartaMedium }]}
-            value={query}
-            onChangeText={setQuery}
-            placeholder={t.study2.searchFiles}
-            placeholderTextColor={C.textMuted}
-            autoFocus
-          />
-        )}
-
-        {/* Category Dropdown (58 height bar) */}
-        <View style={styles.dropdownWrap}>
-          <TouchableOpacity
-            style={[
-              styles.dropdownTrigger58,
-              {
-                backgroundColor: C.surface,
-                borderColor: dropdownOpen ? C.brand : C.border,
-              },
-            ]}
-            onPress={() => setDropdownOpen(v => !v)}
-            activeOpacity={0.75}
-          >
-            <View style={styles.triggerLeft}>
-              <Feather
-                name={CATEGORIES.find(c => c.id === tab)?.icon ?? 'file-text'}
-                size={28}
-                color={C.text}
-                style={{ marginRight: 10 }}
+            {showSearch && (
+              <TextInput
+                style={[styles.search, { backgroundColor: C.surface, borderColor: C.border, color: C.text, fontFamily: FontFamily.jakartaMedium }]}
+                value={query}
+                onChangeText={setQuery}
+                placeholder={t.study2.searchFiles}
+                placeholderTextColor={C.textMuted}
+                autoFocus
               />
-              <Text style={[styles.triggerLabel, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
-                {TAB_LABELS[tab]}
-              </Text>
-              {counts[tab] > 0 && (
-                <View style={[styles.countBadge, { backgroundColor: C.surface2 }]}>
-                  <Text style={[styles.countTxt, { color: C.text2, fontFamily: FontFamily.jakartaBold }]}>
-                    {counts[tab]}
+            )}
+
+            <View style={styles.dropdownWrap}>
+              <TouchableOpacity
+                style={[
+                  styles.dropdownTrigger58,
+                  {
+                    backgroundColor: C.surface,
+                    borderColor: dropdownOpen ? C.brand : C.border,
+                  },
+                ]}
+                onPress={() => setDropdownOpen(v => !v)}
+                activeOpacity={0.75}
+              >
+                <View style={styles.triggerLeft}>
+                  <Feather
+                    name={CATEGORIES.find(c => c.id === tab)?.icon ?? 'file-text'}
+                    size={28}
+                    color={C.text}
+                    style={{ marginRight: 10 }}
+                  />
+                  <Text style={[styles.triggerLabel, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                    {TAB_LABELS[tab]}
                   </Text>
+                  {counts[tab] > 0 && (
+                    <View style={[styles.countBadge, { backgroundColor: C.surface2 }]}>
+                      <Text style={[styles.countTxt, { color: C.text2, fontFamily: FontFamily.jakartaBold }]}>
+                        {counts[tab]}
+                      </Text>
+                    </View>
+                  )}
+                </View>
+                <Feather name={dropdownOpen ? 'chevron-up' : 'chevron-down'} size={20} color={C.text2} />
+              </TouchableOpacity>
+
+              {dropdownOpen && (
+                <View style={[styles.dropdownMenu, { backgroundColor: C.surface, borderColor: C.border }]}>
+                  {CATEGORIES.map((cat, idx) => {
+                    const isSelected = tab === cat.id;
+                    return (
+                      <TouchableOpacity
+                        key={cat.id}
+                        style={[
+                          styles.dropdownItem58,
+                          isSelected && { backgroundColor: C.surface2 },
+                          idx < CATEGORIES.length - 1 && { borderBottomWidth: 1, borderBottomColor: C.border },
+                        ]}
+                        onPress={() => {
+                          setTab(cat.id);
+                          setExamFilter('All');
+                          setDropdownOpen(false);
+                        }}
+                        activeOpacity={0.75}
+                      >
+                        <View style={styles.itemLeft}>
+                          <Feather
+                            name={cat.icon}
+                            size={28}
+                            color={C.text}
+                            style={{ marginRight: 12 }}
+                          />
+                          <Text
+                            style={[
+                              styles.itemLabel,
+                              {
+                                color: isSelected ? C.text : C.text2,
+                                fontFamily: isSelected ? FontFamily.jakartaBold : FontFamily.jakartaMedium,
+                              },
+                            ]}
+                          >
+                            {cat.label}
+                          </Text>
+                          {counts[cat.id] > 0 && (
+                            <View style={[styles.countBadge, { backgroundColor: isSelected ? C.surface3 : C.surface2 }]}>
+                              <Text style={[styles.countTxt, { color: C.text2, fontFamily: FontFamily.jakartaBold }]}>
+                                {counts[cat.id]}
+                              </Text>
+                            </View>
+                          )}
+                        </View>
+                        {isSelected && <Feather name="check" size={18} color={C.brand} />}
+                      </TouchableOpacity>
+                    );
+                  })}
                 </View>
               )}
             </View>
-            <Feather name={dropdownOpen ? 'chevron-up' : 'chevron-down'} size={20} color={C.text2} />
-          </TouchableOpacity>
 
-          {dropdownOpen && (
-            <View style={[styles.dropdownMenu, { backgroundColor: C.surface, borderColor: C.border }]}>
-              {CATEGORIES.map((cat, idx) => {
-                const isSelected = tab === cat.id;
-                return (
-                  <TouchableOpacity
-                    key={cat.id}
-                    style={[
-                      styles.dropdownItem58,
-                      isSelected && { backgroundColor: C.surface2 },
-                      idx < CATEGORIES.length - 1 && { borderBottomWidth: 1, borderBottomColor: C.border },
-                    ]}
-                    onPress={() => {
-                      setTab(cat.id);
-                      setExamFilter('All');
-                      setDropdownOpen(false);
-                    }}
-                    activeOpacity={0.75}
-                  >
-                    <View style={styles.itemLeft}>
-                      <Feather
-                        name={cat.icon}
-                        size={28}
-                        color={C.text}
-                        style={{ marginRight: 12 }}
-                      />
-                      <Text
-                        style={[
-                          styles.itemLabel,
-                          {
-                            color: isSelected ? C.text : C.text2,
-                            fontFamily: isSelected ? FontFamily.jakartaBold : FontFamily.jakartaMedium,
-                          },
-                        ]}
-                      >
-                        {cat.label}
-                      </Text>
-                      {counts[cat.id] > 0 && (
-                        <View style={[styles.countBadge, { backgroundColor: isSelected ? C.surface3 : C.surface2 }]}>
-                          <Text style={[styles.countTxt, { color: C.text2, fontFamily: FontFamily.jakartaBold }]}>
-                            {counts[cat.id]}
-                          </Text>
-                        </View>
-                      )}
+            {batchOptions.length > 1 && (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginTop: 10 }} contentContainerStyle={{ gap: 7 }}>
+                {batchOptions.map(b => {
+                  const on = batchFilter === b;
+                  return (
+                    <TouchableOpacity
+                      key={b}
+                      style={[styles.examChip, on ? { backgroundColor: C.surface2, borderColor: STUDY_COLOR } : { backgroundColor: C.surface, borderColor: C.border }]}
+                      onPress={() => setBatchFilter(b)}
+                      activeOpacity={0.75}
+                    >
+                      <Text style={[styles.examTxt, { color: on ? C.text : C.textMuted, fontFamily: FontFamily.jakartaBold }]}>{b}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            )}
+
+            {tab === 'questions' && examOptions.length > 1 && (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginTop: 10 }} contentContainerStyle={{ gap: 7 }}>
+                {examOptions.map(e => {
+                  const on = examFilter === e;
+                  return (
+                    <TouchableOpacity
+                      key={e}
+                      style={[styles.examChip, on ? { backgroundColor: C.surface2, borderColor: C.text2 } : { backgroundColor: C.surface, borderColor: C.border }]}
+                      onPress={() => setExamFilter(e)}
+                      activeOpacity={0.75}
+                    >
+                      <Text style={[styles.examTxt, { color: on ? C.text : C.textMuted, fontFamily: FontFamily.jakartaBold }]}>{e === 'All' ? t.study2.allExams : e}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            )}
+          </View>
+        }
+        ListEmptyComponent={
+          <View style={[styles.emptyCard, { backgroundColor: C.surface, borderColor: C.border }]}>
+            <Feather name="inbox" size={32} color={C.textMuted} />
+            <Text style={[styles.emptyTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaSemiBold }]}>{emptyMsg}</Text>
+          </View>
+        }
+        renderItem={({ item: f }) => {
+          const isLink = !!f.url && !f.storage_path;
+          const sizeStr = f.size_bytes ? formatFileSize(f.size_bytes) : null;
+          const tagText = tab === 'materials' ? f.type : tab === 'questions' ? f.exam : tab === 'books' ? f.kind : 'Slide';
+          return (
+            <TouchableOpacity
+              style={[styles.fileCard72, { backgroundColor: C.surface, borderColor: C.border }]}
+              onPress={() => openEntry(f)}
+              activeOpacity={0.75}
+            >
+              <View style={styles.fileIcon44}>
+                <Feather name={fileIcon(f.file_kind, isLink)} size={32} color={C.text} />
+              </View>
+              <View style={styles.fileBody}>
+                <Text style={[styles.fileName, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
+                  {f.title}
+                </Text>
+                <View style={styles.metaRow}>
+                  {tagText ? (
+                    <View style={[styles.tagPill, { backgroundColor: C.surface2 }]}>
+                      <Text style={[styles.tagTxt, { color: C.text2, fontFamily: FontFamily.jakartaBold }]}>{tagText}</Text>
                     </View>
-                    {isSelected && <Feather name="check" size={18} color={C.brand} />}
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          )}
-        </View>
-
-        {/* Batch filter (cross-intake knowledge inheritance) */}
-        {batchOptions.length > 1 && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginTop: 10 }} contentContainerStyle={{ gap: 7 }}>
-            {batchOptions.map(b => {
-              const on = batchFilter === b;
-              return (
-                <TouchableOpacity
-                  key={b}
-                  style={[styles.examChip, on ? { backgroundColor: C.surface2, borderColor: STUDY_COLOR } : { backgroundColor: C.surface, borderColor: C.border }]}
-                  onPress={() => setBatchFilter(b)}
-                  activeOpacity={0.75}
-                >
-                  <Text style={[styles.examTxt, { color: on ? C.text : C.textMuted, fontFamily: FontFamily.jakartaBold }]}>{b}</Text>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
-        )}
-
-        {/* Exam filter (questions only) */}
-        {tab === 'questions' && examOptions.length > 1 && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginTop: 10 }} contentContainerStyle={{ gap: 7 }}>
-            {examOptions.map(e => {
-              const on = examFilter === e;
-              return (
-                <TouchableOpacity
-                  key={e}
-                  style={[styles.examChip, on ? { backgroundColor: C.surface2, borderColor: C.text2 } : { backgroundColor: C.surface, borderColor: C.border }]}
-                  onPress={() => setExamFilter(e)}
-                  activeOpacity={0.75}
-                >
-                  <Text style={[styles.examTxt, { color: on ? C.text : C.textMuted, fontFamily: FontFamily.jakartaBold }]}>{e === 'All' ? t.study2.allExams : e}</Text>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
-        )}
-
-        {/* Files list */}
-        <View style={{ marginTop: 12 }}>
-          {tabFiles.length === 0 ? (
-            <View style={[styles.emptyCard, { backgroundColor: C.surface, borderColor: C.border }]}>
-              <Feather name="inbox" size={32} color={C.textMuted} />
-              <Text style={[styles.emptyTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaSemiBold }]}>{emptyMsg}</Text>
-            </View>
-          ) : tabFiles.slice(0, tabFilesCount).map((f, idx) => {
-            const isLink = !!f.url && !f.storage_path;
-            const sizeStr = f.size_bytes ? formatFileSize(f.size_bytes) : null;
-            const tagText = tab === 'materials' ? f.type : tab === 'questions' ? f.exam : tab === 'books' ? f.kind : 'Slide';
-            return (
-              <TouchableOpacity key={idx}
-                style={[styles.fileCard72, { backgroundColor: C.surface, borderColor: C.border }]}
-                onPress={() => openEntry(f)}
-                activeOpacity={0.75}
-              >
-                <View style={styles.fileIcon44}>
-                  <Feather name={fileIcon(f.file_kind, isLink)} size={32} color={C.text} />
-                </View>
-                <View style={styles.fileBody}>
-                  <Text style={[styles.fileName, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
-                    {f.title}
+                  ) : null}
+                  {f.batch_label ? (
+                    <View style={[styles.tagPill, { backgroundColor: isDark ? 'rgba(45, 212, 191, 0.15)' : '#f0fdfa' }]}>
+                      <Feather name="layers" size={9} color={STUDY_COLOR} />
+                      <Text style={[styles.tagTxt, { color: STUDY_COLOR, fontFamily: FontFamily.jakartaBold }]}>
+                        {f.batch_label}
+                      </Text>
+                    </View>
+                  ) : null}
+                  {tab === 'questions' && f.verified ? (
+                    <View style={[styles.tagPill, { backgroundColor: C.successBg }]}>
+                      <Feather name="check" size={10} color={C.success} />
+                      <Text style={[styles.tagTxt, { color: C.success, fontFamily: FontFamily.jakartaBold }]}>{t.study2.verified}</Text>
+                    </View>
+                  ) : null}
+                  <Text style={[styles.fileSize, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
+                    {[f.uploader_name ? `By ${f.uploader_name}` : null, tab === 'books' && f.author ? f.author : null, sizeStr, formatRelativeTime(f.created_at)].filter(Boolean).join(' · ')}
                   </Text>
-                  <View style={styles.metaRow}>
-                    {tagText ? (
-                      <View style={[styles.tagPill, { backgroundColor: C.surface2 }]}>
-                        <Text style={[styles.tagTxt, { color: C.text2, fontFamily: FontFamily.jakartaBold }]}>{tagText}</Text>
-                      </View>
-                    ) : null}
-                    {f.batch_label ? (
-                      <View style={[styles.tagPill, { backgroundColor: isDark ? 'rgba(45, 212, 191, 0.15)' : '#f0fdfa' }]}>
-                        <Feather name="layers" size={9} color={STUDY_COLOR} />
-                        <Text style={[styles.tagTxt, { color: STUDY_COLOR, fontFamily: FontFamily.jakartaBold }]}>
-                          {f.batch_label}
-                        </Text>
-                      </View>
-                    ) : null}
-                    {tab === 'questions' && f.verified ? (
-                      <View style={[styles.tagPill, { backgroundColor: C.successBg }]}>
-                        <Feather name="check" size={10} color={C.success} />
-                        <Text style={[styles.tagTxt, { color: C.success, fontFamily: FontFamily.jakartaBold }]}>{t.study2.verified}</Text>
-                      </View>
-                    ) : null}
-                    <Text style={[styles.fileSize, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
-                      {[f.uploader_name ? `By ${f.uploader_name}` : null, tab === 'books' && f.author ? f.author : null, sizeStr, formatRelativeTime(f.created_at)].filter(Boolean).join(' · ')}
-                    </Text>
-                  </View>
                 </View>
+              </View>
 
-                {/* Bookmark & Actions */}
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                  <TouchableOpacity onPress={() => toggleSaved(f)} hitSlop={8} activeOpacity={0.7} style={{ padding: 6 }}>
-                    <Feather name="bookmark" size={18} color={saved.has(f.id) ? STUDY_COLOR : C.textMuted} />
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <TouchableOpacity onPress={() => toggleSaved(f)} hitSlop={8} activeOpacity={0.7} style={{ padding: 6 }}>
+                  <Feather name="bookmark" size={18} color={saved.has(f.id) ? STUDY_COLOR : C.textMuted} />
+                </TouchableOpacity>
+
+                {tab === 'questions' && isCR && (
+                  <TouchableOpacity onPress={() => toggleVerified(f)} hitSlop={8} activeOpacity={0.7} style={{ padding: 6 }}>
+                    <Feather name="check-circle" size={18} color={f.verified ? C.success : C.textMuted} />
                   </TouchableOpacity>
-
-                  {tab === 'questions' && isCR && (
-                    <TouchableOpacity onPress={() => toggleVerified(f)} hitSlop={8} activeOpacity={0.7} style={{ padding: 6 }}>
-                      <Feather name="check-circle" size={18} color={f.verified ? C.success : C.textMuted} />
-                    </TouchableOpacity>
-                  )}
-                  {(isCR || (!!user && (f.uploaded_by === user.id || f.added_by === user.id))) && (
-                    <TouchableOpacity onPress={() => deleteEntry(f)} hitSlop={8} activeOpacity={0.7} style={{ padding: 6 }}>
-                      <Feather name="trash-2" size={17} color={C.danger} />
-                    </TouchableOpacity>
-                  )}
-                  <TouchableOpacity style={styles.downloadBtn} onPress={() => openEntry(f)} activeOpacity={0.75} disabled={openingId === f.id}>
-                    {openingId === f.id
-                      ? <ActivityIndicator size="small" color={C.text2} />
-                      : <Feather name={isLink ? 'external-link' : ((f.file_kind ?? '').toLowerCase() === 'pdf' || f.title.toLowerCase().endsWith('.pdf')) ? 'eye' : 'download'} size={18} color={C.text2} />}
+                )}
+                {(isCR || (!!user && (f.uploaded_by === user.id || f.added_by === user.id))) && (
+                  <TouchableOpacity onPress={() => deleteEntry(f)} hitSlop={8} activeOpacity={0.7} style={{ padding: 6 }}>
+                    <Feather name="trash-2" size={17} color={C.danger} />
                   </TouchableOpacity>
-                </View>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-
-        <View style={{ height: 24 }} />
-      </ScrollView>
+                )}
+                <TouchableOpacity style={styles.downloadBtn} onPress={() => openEntry(f)} activeOpacity={0.75} disabled={openingId === f.id}>
+                  {openingId === f.id
+                    ? <ActivityIndicator size="small" color={C.text2} />
+                    : <Feather name={isLink ? 'external-link' : ((f.file_kind ?? '').toLowerCase() === 'pdf' || f.title.toLowerCase().endsWith('.pdf')) ? 'eye' : 'download'} size={18} color={C.text2} />}
+                </TouchableOpacity>
+              </View>
+            </TouchableOpacity>
+          );
+        }}
+        ListFooterComponent={<View style={{ height: 24 }} />}
+      />
 
       {/* Universal In-App PDF Viewer Modal */}
       <CampusPdfViewerModal

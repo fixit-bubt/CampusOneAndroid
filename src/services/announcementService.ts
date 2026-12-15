@@ -96,8 +96,11 @@ export const KNOWN_DEPARTMENTS = [
   { id: 'REG',      label: 'Office of the Registrar', shortCode: 'REG' },
 ];
 
+export const ANNOUNCEMENTS_PAGE_SIZE = 40;
+
 export async function fetchAnnouncementsFeed(userId?: string): Promise<{
   items: Announcement[];
+  hasMore: boolean;
   readIds: Set<string>;
   savedIds: Set<string>;
   error?: string;
@@ -113,12 +116,12 @@ export async function fetchAnnouncementsFeed(userId?: string): Promise<{
           .is('deleted_at', null)
           .gte('created_at', fourMonthsAgo)
           .order('created_at', { ascending: false })
-          .limit(500),
+          .range(0, ANNOUNCEMENTS_PAGE_SIZE),
         userId
-          ? supabase.from('announcement_reads').select('announcement_id').eq('user_id', userId).limit(500)
+          ? supabase.from('announcement_reads').select('announcement_id').eq('user_id', userId).limit(300)
           : Promise.resolve({ data: [] }),
         userId
-          ? supabase.from('announcement_bookmarks').select('announcement_id').eq('user_id', userId).limit(500)
+          ? supabase.from('announcement_bookmarks').select('announcement_id').eq('user_id', userId).limit(300)
           : Promise.resolve({ data: [] }),
       ]),
       5000
@@ -126,7 +129,9 @@ export async function fetchAnnouncementsFeed(userId?: string): Promise<{
 
     if (aRes.error) throw aRes.error;
 
-    let items = (aRes.data ?? []) as Announcement[];
+    const raw = (aRes.data ?? []) as Announcement[];
+    const hasMore = raw.length > ANNOUNCEMENTS_PAGE_SIZE;
+    let items = hasMore ? raw.slice(0, ANNOUNCEMENTS_PAGE_SIZE) : raw;
     const dbReadIds = (rRes.data ?? []).map((r: any) => r.announcement_id);
     const cachedReads = (await getCache<string[]>(CacheKeys.ANNOUNCEMENT_READS(userId || 'guest'))) || [];
     const mergedReadIds = Array.from(new Set([...dbReadIds, ...cachedReads]));
@@ -155,23 +160,47 @@ export async function fetchAnnouncementsFeed(userId?: string): Promise<{
       }
     }
 
-    // Cache
     setCache(CacheKeys.ANNOUNCEMENTS, items);
     setCache(CacheKeys.ANNOUNCEMENT_READS(userId || 'guest'), mergedReadIds);
     if (userId) {
       setCache(CacheKeys.ANNOUNCEMENT_BOOKMARKS(userId), Array.from(savedIds));
     }
-    // Invalidate home updates so community feed stays fresh
     removeCache(CacheKeys.HOME_UPDATES).catch(() => {});
 
-    return { items, readIds, savedIds };
+    return { items, hasMore, readIds, savedIds };
   } catch (err: any) {
     return {
       items: [],
+      hasMore: false,
       readIds: new Set(),
       savedIds: new Set(),
       error: err.message,
     };
+  }
+}
+
+export async function fetchAnnouncementsPage(
+  offset: number,
+  limit = ANNOUNCEMENTS_PAGE_SIZE,
+): Promise<{ items: Announcement[]; hasMore: boolean; error?: string }> {
+  try {
+    const fourMonthsAgo = new Date(Date.now() - 120 * 24 * 60 * 60 * 1000).toISOString();
+    const { data, error } = await withTimeout(
+      supabase
+        .from('announcements')
+        .select('*')
+        .is('deleted_at', null)
+        .gte('created_at', fourMonthsAgo)
+        .order('created_at', { ascending: false })
+        .range(offset, offset + limit),
+      5000,
+    );
+    if (error) return { items: [], hasMore: false, error: error.message };
+    const raw = (data ?? []) as Announcement[];
+    const hasMore = raw.length > limit;
+    return { items: hasMore ? raw.slice(0, limit) : raw, hasMore };
+  } catch (err: any) {
+    return { items: [], hasMore: false, error: err?.message ?? 'Network error' };
   }
 }
 

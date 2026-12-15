@@ -8,10 +8,19 @@ import type { ServiceResult } from './authService';
 import type { BloodRequest, Donor } from '../types/database';
 
 export type DonorWithName = Donor & { profiles: { full_name: string; avatar_url: string | null } | null };
+export type BloodRequestWithPledges = BloodRequest & { pledge_count?: number };
+
+export const BLOOD_PAGE_SIZE = 25;
 
 export interface BloodFeed {
-  requests: (BloodRequest & { pledge_count?: number })[];
+  requests: BloodRequestWithPledges[];
   donors: DonorWithName[];
+  requestsHasMore: boolean;
+  donorsHasMore: boolean;
+  requestTotal: number;
+  donorTotal: number;
+  requestGroupCounts: Record<string, number>;
+  donorGroupCounts: Record<string, number>;
   respondedIds: Set<string>;
   myDonor: Donor | null;
   myDonationCount: number;
@@ -22,59 +31,148 @@ export interface MyDonorData {
   phone: string | null;
 }
 
+function staleCutoffIso(): string {
+  return new Date(Date.now() - 21 * 86400000).toISOString();
+}
+
+function countByGroup(rows: Array<{ blood_group?: string | null }> | null | undefined): Record<string, number> {
+  const map: Record<string, number> = {};
+  for (const row of rows ?? []) {
+    if (row.blood_group) map[row.blood_group] = (map[row.blood_group] ?? 0) + 1;
+  }
+  return map;
+}
+
+async function attachPledgeCounts(rows: BloodRequest[]): Promise<BloodRequestWithPledges[]> {
+  if (rows.length === 0) return [];
+  const ids = rows.map(r => r.id);
+  const { data } = await supabase.from('blood_pledges').select('request_id').in('request_id', ids);
+  const counts: Record<string, number> = {};
+  for (const p of (data ?? []) as Array<{ request_id: string }>) {
+    counts[p.request_id] = (counts[p.request_id] ?? 0) + 1;
+  }
+  return rows.map(r => ({ ...r, pledge_count: counts[r.id] ?? 0 }));
+}
+
+async function attachDonorProfiles(rows: Donor[]): Promise<DonorWithName[]> {
+  if (rows.length === 0) return [];
+  const people = await fetchPeople(rows.map(d => d.user_id));
+  return rows.map(d => ({
+    ...d,
+    profiles: people[d.user_id]
+      ? { full_name: people[d.user_id].full_name, avatar_url: people[d.user_id].avatar_url }
+      : null,
+  }));
+}
+
 // Feed hides fulfilled requests and ages out anything older than 21 days
-// (nothing auto-expires them server-side).
+// (nothing auto-expires them server-side). Fetches Page 1 of each tab plus
+// exact totals and 8-group counts so tabs switch instantly without loading full tables.
 export async function getBloodFeed(userId: string | undefined): Promise<ServiceResult<BloodFeed>> {
   try {
-    const staleCutoff = new Date(Date.now() - 21 * 86400000).toISOString();
-    const [rRes, dRes, pRes, mRes, countRes, allPledgesRes] = await withTimeout(
+    const staleCutoff = staleCutoffIso();
+    const [rRes, dRes, pRes, mRes, countRes, rGroupsRes, dGroupsRes] = await withTimeout(
       Promise.all([
         supabase.from('blood_requests').select('*')
           .is('fulfilled_at', null)
           .gte('created_at', staleCutoff)
-          .order('created_at', { ascending: false }).limit(40),
-        supabase.from('donors').select('*').order('created_at', { ascending: false }).limit(100),
+          .order('created_at', { ascending: false })
+          .range(0, BLOOD_PAGE_SIZE),
+        supabase.from('donors').select('*')
+          .order('created_at', { ascending: false })
+          .range(0, BLOOD_PAGE_SIZE),
         userId
-          ? supabase.from('blood_pledges').select('request_id').eq('donor_id', userId)
+          ? supabase.from('blood_pledges').select('request_id').eq('donor_id', userId).limit(200)
           : Promise.resolve({ data: [], error: null }),
-        userId ? supabase.from('donors').select('*').eq('user_id', userId).maybeSingle() : Promise.resolve({ data: null, error: null }),
         userId
-          ? supabase.from('blood_pledges').select('*', { count: 'exact', head: true }).eq('donor_id', userId).not('fulfilled_at', 'is', null)
+          ? supabase.from('donors').select('*').eq('user_id', userId).maybeSingle()
+          : Promise.resolve({ data: null, error: null }),
+        userId
+          ? supabase.from('blood_pledges').select('id', { count: 'exact', head: true }).eq('donor_id', userId).not('fulfilled_at', 'is', null)
           : Promise.resolve({ count: 0, error: null }),
-        supabase.from('blood_pledges').select('request_id').gte('created_at', staleCutoff),
+        supabase.from('blood_requests').select('blood_group', { count: 'exact' })
+          .is('fulfilled_at', null)
+          .gte('created_at', staleCutoff)
+          .limit(500),
+        supabase.from('donors').select('blood_group', { count: 'exact' }).limit(1000),
       ]),
       5000
     );
     if (rRes.error || dRes.error) return { ok: false, error: (rRes.error ?? dRes.error)!.message };
 
-  // Calculate pledge counts per request for parity with web
-  const pledgeCounts: Record<string, number> = {};
-  ((allPledgesRes?.data ?? []) as any[]).forEach(p => {
-    pledgeCounts[p.request_id] = (pledgeCounts[p.request_id] ?? 0) + 1;
-  });
+    const rawRequests = (rRes.data ?? []) as BloodRequest[];
+    const requestsHasMore = rawRequests.length > BLOOD_PAGE_SIZE;
+    const pageRequests = requestsHasMore ? rawRequests.slice(0, BLOOD_PAGE_SIZE) : rawRequests;
 
-  const requests = ((rRes.data ?? []) as BloodRequest[]).map(r => ({
-    ...r,
-    pledge_count: pledgeCounts[r.id] ?? 0,
-  }));
+    const rawDonors = (dRes.data ?? []) as Donor[];
+    const donorsHasMore = rawDonors.length > BLOOD_PAGE_SIZE;
+    const pageDonors = donorsHasMore ? rawDonors.slice(0, BLOOD_PAGE_SIZE) : rawDonors;
 
-  // Donor names and avatar photos come from the roster RPC: profiles RLS exposes only the
-  // caller's own row, so embedding it leaves every other donor nameless.
-  const people = await fetchPeople((dRes.data ?? []).map((d: any) => d.user_id));
-  const donors = ((dRes.data ?? []) as any[]).map(d => ({
-    ...d,
-    profiles: people[d.user_id] ? { full_name: people[d.user_id].full_name, avatar_url: people[d.user_id].avatar_url } : null,
-  }));
-  return {
-    ok: true,
-    data: {
-      requests,
-      donors: donors as DonorWithName[],
-      respondedIds: new Set((pRes.data ?? []).map((p: any) => p.request_id)),
-      myDonor: ((mRes?.data as Donor) ?? (userId ? ((dRes.data ?? []).find((d: any) => d.user_id === userId) as Donor) : null)) ?? null,
-      myDonationCount: countRes?.count ?? 0,
-    },
-  };
+    const [requests, donors] = await Promise.all([
+      attachPledgeCounts(pageRequests),
+      attachDonorProfiles(pageDonors),
+    ]);
+
+    return {
+      ok: true,
+      data: {
+        requests,
+        donors,
+        requestsHasMore,
+        donorsHasMore,
+        requestTotal: rGroupsRes.count ?? requests.length,
+        donorTotal: dGroupsRes.count ?? donors.length,
+        requestGroupCounts: countByGroup(rGroupsRes.data as any),
+        donorGroupCounts: countByGroup(dGroupsRes.data as any),
+        respondedIds: new Set((pRes.data ?? []).map((p: any) => p.request_id)),
+        myDonor: (mRes?.data as Donor | null) ?? (userId ? (pageDonors.find(d => d.user_id === userId) ?? null) : null),
+        myDonationCount: countRes?.count ?? 0,
+      },
+    };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Network timeout' };
+  }
+}
+
+export async function getBloodRequestsPage(
+  offset: number,
+  groupFilter = 'All',
+  limit = BLOOD_PAGE_SIZE,
+): Promise<ServiceResult<{ items: BloodRequestWithPledges[]; hasMore: boolean }>> {
+  try {
+    let q = supabase.from('blood_requests').select('*')
+      .is('fulfilled_at', null)
+      .gte('created_at', staleCutoffIso())
+      .order('created_at', { ascending: false });
+    if (groupFilter !== 'All') q = q.eq('blood_group', groupFilter);
+    const { data, error } = await withTimeout(q.range(offset, offset + limit), 5000);
+    if (error) return { ok: false, error: error.message };
+    const raw = (data ?? []) as BloodRequest[];
+    const hasMore = raw.length > limit;
+    const page = hasMore ? raw.slice(0, limit) : raw;
+    const items = await attachPledgeCounts(page);
+    return { ok: true, data: { items, hasMore } };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Network timeout' };
+  }
+}
+
+export async function getBloodDonorsPage(
+  offset: number,
+  groupFilter = 'All',
+  limit = BLOOD_PAGE_SIZE,
+): Promise<ServiceResult<{ items: DonorWithName[]; hasMore: boolean }>> {
+  try {
+    let q = supabase.from('donors').select('*')
+      .order('created_at', { ascending: false });
+    if (groupFilter !== 'All') q = q.eq('blood_group', groupFilter);
+    const { data, error } = await withTimeout(q.range(offset, offset + limit), 5000);
+    if (error) return { ok: false, error: error.message };
+    const raw = (data ?? []) as Donor[];
+    const hasMore = raw.length > limit;
+    const page = hasMore ? raw.slice(0, limit) : raw;
+    const items = await attachDonorProfiles(page);
+    return { ok: true, data: { items, hasMore } };
   } catch (err: any) {
     return { ok: false, error: err?.message || 'Network timeout' };
   }

@@ -208,6 +208,19 @@ function allCounted(vals: (number | null)[]): number[] | null {
   return vals.some((v) => v === null) ? null : (vals as number[]);
 }
 
+async function fetchBloodStats(staleCutoff: string) {
+  const activeReqs = () => supabase.from('blood_requests').select('id', HEAD).is('fulfilled_at', null).gte('created_at', staleCutoff);
+  const vals = await Promise.all([
+    countOf(activeReqs()),
+    countOf(activeReqs().eq('urgency', 'Urgent')),
+    countOf(supabase.from('donors').select('id', HEAD)),
+  ]);
+  const n = allCounted(vals);
+  if (!n) return null;
+  const [total, urgent, donors] = n;
+  return { urgent, total, donors };
+}
+
 async function fetchMarketStats(uid: string) {
   const vals = await Promise.all([
     countOf(supabase.from('listings').select('id', HEAD)),
@@ -458,8 +471,7 @@ export function HomeStatusStrips({ refreshTrigger }: { refreshTrigger?: number }
         busRes,
         savedBusRes,
         prayRes,
-        bloodReqRes,
-        donorsRes,
+        bloodRes,
         ridesRes,
         marketRes,
         lostRes,
@@ -475,9 +487,8 @@ export function HomeStatusStrips({ refreshTrigger }: { refreshTrigger?: number }
           needed.has('bus') ? supabase.from('bus_routes').select('id, name, to_departures, from_departures').eq('active', true).limit(50) : Promise.resolve({ data: null, error: null }),
           needed.has('bus') ? supabase.from('saved_bus_routes').select('route_id').eq('user_id', user.id).limit(50) : Promise.resolve({ data: null, error: null }),
           needed.has('prayer') ? supabase.from('prayer_times').select('en, azan, key').order('sort').limit(20) : Promise.resolve({ data: null, error: null }),
-          needed.has('blood') ? supabase.from('blood_requests').select('id, urgency').is('fulfilled_at', null).gte('created_at', staleCutoff).limit(500) : Promise.resolve({ data: null, error: null }),
-          needed.has('blood') ? supabase.from('donors').select('*', { count: 'exact', head: true }) : Promise.resolve({ count: null, error: null }),
-          needed.has('rides') ? supabase.from('rides').select('id, post_type, seats_total, seats_available').gte('date', todayISO).limit(500) : Promise.resolve({ data: null, error: null }),
+          needed.has('blood') ? fetchBloodStats(staleCutoff) : Promise.resolve(null),
+          needed.has('rides') ? supabase.from('rides').select('post_type, seats_total, seats_available').gte('date', todayISO).limit(100) : Promise.resolve({ data: null, error: null }),
           needed.has('market') ? fetchMarketStats(user.id) : Promise.resolve(null),
           needed.has('lostfound') ? fetchLostStats(user.id) : Promise.resolve(null),
           needed.has('jobs') ? fetchJobStats(user.id, todayISO) : Promise.resolve(null),
@@ -506,14 +517,7 @@ export function HomeStatusStrips({ refreshTrigger }: { refreshTrigger?: number }
         ? prayRes.data.filter((p: any) => p.key !== 'jummah')
         : (cached?.prayerList ?? []);
 
-      let nextBlood = cached?.bloodStats ?? { urgent: 0, total: 0, donors: 0 };
-      if (bloodReqRes.data) {
-        const reqs = bloodReqRes.data;
-        const urgent = reqs.filter((r: any) => r.urgency === 'Urgent').length;
-        const total = reqs.length;
-        const donors = donorsRes.count ?? 0;
-        nextBlood = { urgent, total, donors };
-      }
+      const nextBlood = bloodRes ?? cached?.bloodStats ?? { urgent: 0, total: 0, donors: 0 };
 
       // Rides stats
       let nextRides = cached?.rideStats ?? { offers: 0, requests: 0, seats: 0 };

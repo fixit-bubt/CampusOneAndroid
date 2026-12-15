@@ -1,6 +1,5 @@
-import { useAfterInteractions } from '../../hooks/useAfterInteractions';
 import { SkeletonList } from '../../components/ui/LoadState';
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useRef, memo } from 'react';
 import {
   View,
   Text,
@@ -31,7 +30,7 @@ import { OfflineBanner } from '../../components/ui/OfflineBanner';
 import { SegmentedTabs, type TabItem } from '../../components/ui/SegmentedTabs';
 import { FontFamily, Layout, Accent, SectorColors } from '../../theme';
 import { supabase } from '../../lib/supabase';
-import { getCache, setCache, CacheKeys, withTimeout } from '../../services/cacheService';
+import { getCache, getCacheSync, setCache, CacheKeys, withTimeout } from '../../services/cacheService';
 import { fetchPeople, type Person } from '../../services/peopleService';
 import { getSavedListingIds, toggleSavedListing } from '../../services/marketService';
 import { useAuth } from '../../store/authStore';
@@ -44,6 +43,7 @@ type Tab = 'all' | 'mine' | 'saved';
 type ConditionPreset = 'all' | 'New' | 'Like New' | 'Used';
 
 const MARKET_COLOR = SectorColors.market;
+const MARKET_PAGE_SIZE = 24;
 
 interface CategoryMeta {
   id: string;
@@ -64,37 +64,197 @@ const CATEGORIES: CategoryMeta[] = [
   { id: 'Other',       icon: 'package',   fg: Accent.slate,  labelKey: 'catOther',       subKey: 'catOtherSub'       },
 ];
 
+const MarketCard = memo(function MarketCard({
+  item,
+  cardWidth,
+  isFavorite,
+  seller,
+  isDark,
+  C,
+  t,
+  onOpen,
+  onToggleFavorite,
+}: {
+  item: Listing;
+  cardWidth: number;
+  isFavorite: boolean;
+  seller?: Person;
+  isDark: boolean;
+  C: any;
+  t: any;
+  onOpen: (id: string) => void;
+  onToggleFavorite: (id: string) => void;
+}) {
+  const isSold = item.status === 'Sold';
+  const catMeta = CATEGORIES.find(c => c.id.toLowerCase() === item.category?.toLowerCase()) ?? CATEGORIES[CATEGORIES.length - 1];
+  const isFree = (item.price ?? 0) === 0;
+  const condColor = item.condition === 'New' ? '#059669' : item.condition === 'Like New' ? '#2563EB' : '#64748B';
+  const condBg = isDark ? `${condColor}2e` : `${condColor}14`;
+  const condLabel = item.condition === 'New' ? t.market2.condNew : item.condition === 'Like New' ? t.market2.condLikeNew : item.condition === 'Used' ? t.market2.condUsed : item.condition;
+  const sellerName = seller?.full_name ? seller.full_name.split(' ')[0] : t.market2.verifiedStudent;
+  const sellerDept = seller?.department ? ` · ${seller.department}` : '';
+  const timeAgo = formatRelativeTime(item.created_at);
+
+  return (
+    <TouchableOpacity
+      style={[
+        styles.card,
+        {
+          width: cardWidth,
+          backgroundColor: C.surface,
+          borderColor: C.border,
+          opacity: isSold ? 0.75 : 1,
+        },
+      ]}
+      onPress={() => onOpen(item.id)}
+      activeOpacity={0.8}
+    >
+      <View style={[styles.cardThumb, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.04)' : C.surface2 }]}>
+        {item.photo_url ? (
+          <Image resizeMethod="resize" source={{ uri: item.photo_url }} style={styles.cardImg} resizeMode="cover" />
+        ) : (
+          <Feather name={catMeta.icon} size={36} color={C.text} />
+        )}
+
+        <View style={styles.thumbTopRow}>
+          {isFree ? (
+            <View style={[styles.condBadge, { backgroundColor: '#10b981', borderColor: '#059669' }]}>
+              <Text style={[styles.condText, { color: '#fff', fontFamily: FontFamily.jakartaExtraBold }]} numberOfLines={1}>
+                FREE
+              </Text>
+            </View>
+          ) : item.condition ? (
+            <View style={[styles.condBadge, { backgroundColor: condBg, borderColor: condColor }]}>
+              <Text style={[styles.condText, { color: condColor, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
+                {condLabel}
+              </Text>
+            </View>
+          ) : <View />}
+
+          <TouchableOpacity
+            style={[styles.heartBtn, { backgroundColor: isDark ? 'rgba(15,23,42,0.75)' : 'rgba(255,255,255,0.92)' }]}
+            onPress={() => onToggleFavorite(item.id)}
+            hitSlop={8}
+            activeOpacity={0.7}
+          >
+            <Feather
+              name="heart"
+              size={14}
+              color={isFavorite ? '#ef4444' : C.textMuted}
+              style={isFavorite ? { transform: [{ scale: 1.1 }] } : undefined}
+            />
+          </TouchableOpacity>
+        </View>
+
+        {isSold && (
+          <View style={styles.soldOverlay}>
+            <View style={styles.soldBadge}>
+              <Text style={[styles.soldBadgeText, { color: '#0f172a', fontFamily: FontFamily.jakartaExtraBold }]}>
+                {t.market2.sold}
+              </Text>
+            </View>
+          </View>
+        )}
+      </View>
+
+      <View style={styles.cardBody}>
+        <View style={styles.priceRow}>
+          {isFree ? (
+            <Text style={[styles.freePriceTxt, { color: '#059669', fontFamily: FontFamily.jakartaExtraBold }]}>
+              FREE
+            </Text>
+          ) : (
+            <Text style={[styles.priceText, { color: C.text, fontFamily: FontFamily.jakartaExtraBold }]} numberOfLines={1}>
+              {formatPrice(item.price ?? 0)}
+            </Text>
+          )}
+
+          <Text style={[styles.timeAgoTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaRegular }]} numberOfLines={1}>
+            {timeAgo}
+          </Text>
+        </View>
+
+        <Text
+          style={[
+            styles.negotiableText,
+            {
+              color: item.negotiable ? '#059669' : C.textMuted,
+              fontFamily: FontFamily.jakartaSemiBold,
+            },
+          ]}
+        >
+          {item.negotiable ? t.market2.negotiable : t.market2.fixedPrice}
+        </Text>
+
+        <Text
+          style={[styles.titleText, { color: C.text, fontFamily: FontFamily.jakartaBold }]}
+          numberOfLines={2}
+        >
+          {item.title}
+        </Text>
+
+        {(item.course_code || item.meetup_spot) ? (
+          <View style={styles.metaRow}>
+            {item.course_code ? (
+              <View style={[styles.coursePill, { backgroundColor: isDark ? 'rgba(37,99,235,0.2)' : 'rgba(37,99,235,0.1)' }]}>
+                <Text style={[styles.coursePillText, { color: Accent.blue, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
+                  {item.course_code}
+                </Text>
+              </View>
+            ) : null}
+            {item.meetup_spot ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, minWidth: 0 }}>
+                <Feather name="map-pin" size={11} color={C.textMuted} style={{ marginRight: 3 }} />
+                <Text style={[styles.spotText, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
+                  {item.meetup_spot}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+
+        <View style={[styles.sellerRow, { borderTopColor: C.border }]}>
+          <Avatar name={seller?.full_name ?? undefined} size="xs" />
+          <Text style={[styles.sellerName, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
+            {sellerName}{sellerDept}
+          </Text>
+        </View>
+      </View>
+    </TouchableOpacity>
+  );
+});
+
 export function MarketScreen({ navigation }: any) {
-  const ready = useAfterInteractions();
   const { C, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const t = useT();
   const { user } = useAuth();
 
-  // Primary filters
   const [tab, setTab] = useState<Tab>('all');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
 
-  // Secondary filters (inside modal)
   const [conditionFilter, setConditionFilter] = useState<ConditionPreset>('all');
   const [sortBy, setSortBy] = useState<'newest' | 'asc' | 'desc'>('newest');
   const [hideSold, setHideSold] = useState(true);
 
-  // Modals
   const [categoryModalVisible, setCategoryModalVisible] = useState(false);
   const [filterModalVisible, setFilterModalVisible] = useState(false);
 
-  // Data states
-  const [listings, setListings] = useState<Listing[]>([]);
+  const initialListings = useMemo(() => getCacheSync<Listing[]>(CacheKeys.MARKET_LISTINGS), []);
+  const [listings, setListings] = useState<Listing[]>(() => initialListings ?? []);
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
   const [peopleMap, setPeopleMap] = useState<Record<string, Person>>({});
   const [refreshing, setRefreshing] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !initialListings);
   const [isOffline, setIsOffline] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const offsetRef = useRef(0);
+  const loadingMoreRef = useRef(false);
+  const isOfflineRef = useRef(isOffline);
+  isOfflineRef.current = isOffline;
 
-
-  // Load saved listing IDs from AsyncStorage
   const loadSavedIds = useCallback(async () => {
     const ids = await getSavedListingIds(user?.id);
     setSavedIds(new Set(ids));
@@ -120,7 +280,7 @@ export function MarketScreen({ navigation }: any) {
           .select('*')
           .order('status', { ascending: true })
           .order('created_at', { ascending: false })
-          .limit(100),
+          .range(0, MARKET_PAGE_SIZE),
         5000
       );
 
@@ -133,8 +293,11 @@ export function MarketScreen({ navigation }: any) {
       }
 
       setIsOffline(false);
-      const freshList = data as Listing[];
+      const more = data.length > MARKET_PAGE_SIZE;
+      const freshList = (more ? data.slice(0, MARKET_PAGE_SIZE) : data) as Listing[];
       setListings(freshList);
+      setHasMore(more);
+      offsetRef.current = freshList.length;
       setCache(CacheKeys.MARKET_LISTINGS, freshList);
       setLoading(false);
 
@@ -155,24 +318,65 @@ export function MarketScreen({ navigation }: any) {
 
   useFocusRefresh(load);
 
-  async function onRefresh() {
+  const loadMore = useCallback(async () => {
+    if (loadingMoreRef.current || !hasMore || isOfflineRef.current) return;
+    loadingMoreRef.current = true;
+    setLoadingMore(true);
+    try {
+      const from = offsetRef.current;
+      const { data, error } = await withTimeout(
+        supabase
+          .from('listings')
+          .select('*')
+          .order('status', { ascending: true })
+          .order('created_at', { ascending: false })
+          .range(from, from + MARKET_PAGE_SIZE),
+        5000
+      );
+      if (error || !data) return;
+      const more = data.length > MARKET_PAGE_SIZE;
+      const page = (more ? data.slice(0, MARKET_PAGE_SIZE) : data) as Listing[];
+      offsetRef.current += page.length;
+      setHasMore(more);
+      setListings(prev => {
+        const seen = new Set(prev.map(x => x.id));
+        const extra = page.filter(x => !seen.has(x.id));
+        return extra.length > 0 ? [...prev, ...extra] : prev;
+      });
+      const sellerIds = Array.from(new Set(page.map(l => l.seller_id)));
+      if (sellerIds.length > 0) {
+        fetchPeople(sellerIds).then(people => setPeopleMap(prev => ({ ...prev, ...people }))).catch(() => {});
+      }
+    } catch {
+      // ignore transient pagination errors
+    } finally {
+      loadingMoreRef.current = false;
+      setLoadingMore(false);
+    }
+  }, [hasMore]);
+
+  const onRefresh = useCallback(async () => {
     setRefreshing(true);
     await load();
     setRefreshing(false);
-  }
+  }, [load]);
 
-  async function handleToggleFavorite(id: string) {
+  const handleOpenListing = useCallback((listingId: string) => {
+    navigation.navigate('MarketDetail', { listingId, id: listingId });
+  }, [navigation]);
+
+  const handleToggleFavorite = useCallback(async (id: string) => {
     const { ids } = await toggleSavedListing(id, user?.id);
     setSavedIds(new Set(ids));
-  }
+  }, [user?.id]);
 
-  function handleResetFilters() {
+  const handleResetFilters = useCallback(() => {
     setQuery('');
     setCategory('all');
     setConditionFilter('all');
     setSortBy('newest');
     setHideSold(true);
-  }
+  }, []);
 
   const hasSecondaryFilters =
     conditionFilter !== 'all' ||
@@ -295,161 +499,23 @@ export function MarketScreen({ navigation }: any) {
     { id: 'Used',     label: t.market2.condUsed,    color: '#64748B' },
   ], [t]);
 
-  // Render individual listing card
-  const renderItem = useCallback(({ item }: { item: Listing }) => {
-    const isSold = item.status === 'Sold';
-    const isFavorite = savedIds.has(item.id);
-    const catMeta = CATEGORIES.find(c => c.id.toLowerCase() === item.category?.toLowerCase()) ?? CATEGORIES[CATEGORIES.length - 1];
-    const seller = peopleMap[item.seller_id];
-    const isFree = (item.price ?? 0) === 0;
+  const renderItem = useCallback(({ item }: { item: Listing }) => (
+    <MarketCard
+      item={item}
+      cardWidth={cardWidth}
+      isFavorite={savedIds.has(item.id)}
+      seller={peopleMap[item.seller_id]}
+      isDark={isDark}
+      C={C}
+      t={t}
+      onOpen={handleOpenListing}
+      onToggleFavorite={handleToggleFavorite}
+    />
+  ), [cardWidth, savedIds, peopleMap, isDark, C, t, handleOpenListing, handleToggleFavorite]);
 
-    const condColor = item.condition === 'New' ? '#059669' : item.condition === 'Like New' ? '#2563EB' : '#64748B';
-    const condBg = isDark ? `${condColor}2e` : `${condColor}14`;
-    const condLabel = item.condition === 'New' ? t.market2.condNew : item.condition === 'Like New' ? t.market2.condLikeNew : item.condition === 'Used' ? t.market2.condUsed : item.condition;
+  const keyExtractor = useCallback((item: Listing) => item.id, []);
 
-    const sellerName = seller?.full_name ? seller.full_name.split(' ')[0] : t.market2.verifiedStudent;
-    const sellerDept = seller?.department ? ` · ${seller.department}` : '';
-    const timeAgo = formatRelativeTime(item.created_at);
-
-    return (
-      <TouchableOpacity
-        style={[
-          styles.card,
-          {
-            width: cardWidth,
-            backgroundColor: C.surface,
-            borderColor: C.border,
-            opacity: isSold ? 0.75 : 1,
-          },
-        ]}
-        onPress={() => navigation.navigate('MarketDetail', { listingId: item.id, id: item.id })}
-        activeOpacity={0.8}
-      >
-        {/* Thumbnail Hero */}
-        <View style={[styles.cardThumb, { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.04)' : C.surface2 }]}>
-          {item.photo_url ? (
-            <Image resizeMethod="resize" source={{ uri: item.photo_url }} style={styles.cardImg} resizeMode="cover" />
-          ) : (
-            <Feather name={catMeta.icon} size={36} color={C.text} />
-          )}
-
-          {/* Top Badges */}
-          <View style={styles.thumbTopRow}>
-            {isFree ? (
-              <View style={[styles.condBadge, { backgroundColor: '#10b981', borderColor: '#059669' }]}>
-                <Text style={[styles.condText, { color: '#fff', fontFamily: FontFamily.jakartaExtraBold }]} numberOfLines={1}>
-                  FREE
-                </Text>
-              </View>
-            ) : item.condition ? (
-              <View style={[styles.condBadge, { backgroundColor: condBg, borderColor: condColor }]}>
-                <Text style={[styles.condText, { color: condColor, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
-                  {condLabel}
-                </Text>
-              </View>
-            ) : <View />}
-
-            <TouchableOpacity
-              style={[styles.heartBtn, { backgroundColor: isDark ? 'rgba(15,23,42,0.75)' : 'rgba(255,255,255,0.92)' }]}
-              onPress={() => handleToggleFavorite(item.id)}
-              hitSlop={8}
-              activeOpacity={0.7}
-            >
-              <Feather
-                name="heart"
-                size={14}
-                color={isFavorite ? '#ef4444' : C.textMuted}
-                style={isFavorite ? { transform: [{ scale: 1.1 }] } : undefined}
-              />
-            </TouchableOpacity>
-          </View>
-
-          {/* Sold Overlay */}
-          {isSold && (
-            <View style={styles.soldOverlay}>
-              <View style={styles.soldBadge}>
-                <Text style={[styles.soldBadgeText, { color: '#0f172a', fontFamily: FontFamily.jakartaExtraBold }]}>
-                  {t.market2.sold}
-                </Text>
-              </View>
-            </View>
-          )}
-        </View>
-
-        {/* Card Body */}
-        <View style={styles.cardBody}>
-          {/* Price & Relative Time */}
-          <View style={styles.priceRow}>
-            {isFree ? (
-              <Text style={[styles.freePriceTxt, { color: '#059669', fontFamily: FontFamily.jakartaExtraBold }]}>
-                FREE
-              </Text>
-            ) : (
-              <Text style={[styles.priceText, { color: C.text, fontFamily: FontFamily.jakartaExtraBold }]} numberOfLines={1}>
-                {formatPrice(item.price ?? 0)}
-              </Text>
-            )}
-
-            <Text style={[styles.timeAgoTxt, { color: C.textMuted, fontFamily: FontFamily.jakartaRegular }]} numberOfLines={1}>
-              {timeAgo}
-            </Text>
-          </View>
-
-          {/* Negotiable or Fixed Label */}
-          <Text
-            style={[
-              styles.negotiableText,
-              {
-                color: item.negotiable ? '#059669' : C.textMuted,
-                fontFamily: FontFamily.jakartaSemiBold,
-              },
-            ]}
-          >
-            {item.negotiable ? t.market2.negotiable : t.market2.fixedPrice}
-          </Text>
-
-          {/* Title */}
-          <Text
-            style={[styles.titleText, { color: C.text, fontFamily: FontFamily.jakartaBold }]}
-            numberOfLines={2}
-          >
-            {item.title}
-          </Text>
-
-          {/* Course code & Handover Spot */}
-          {(item.course_code || item.meetup_spot) ? (
-            <View style={styles.metaRow}>
-              {item.course_code ? (
-                <View style={[styles.coursePill, { backgroundColor: isDark ? 'rgba(37,99,235,0.2)' : 'rgba(37,99,235,0.1)' }]}>
-                  <Text style={[styles.coursePillText, { color: Accent.blue, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
-                    {item.course_code}
-                  </Text>
-                </View>
-              ) : null}
-              {item.meetup_spot ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, minWidth: 0 }}>
-                  <Feather name="map-pin" size={11} color={C.textMuted} style={{ marginRight: 3 }} />
-                  <Text style={[styles.spotText, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
-                    {item.meetup_spot}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
-          ) : null}
-
-          {/* Seller Footer */}
-          <View style={[styles.sellerRow, { borderTopColor: C.border }]}>
-            <Avatar name={seller?.full_name ?? undefined} size="xs" />
-            <Text style={[styles.sellerName, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
-              {sellerName}{sellerDept}
-            </Text>
-          </View>
-        </View>
-      </TouchableOpacity>
-    );
-  }, [cardWidth, savedIds, peopleMap, isDark, C, navigation, t]);
-
-  const listHeader = (
+  const listHeader = useMemo(() => (
     <View>
       <OfflineBanner visible={isOffline} onRetry={load} />
 
@@ -626,16 +692,19 @@ export function MarketScreen({ navigation }: any) {
         </View>
       )}
     </View>
-  );
+  ), [
+    isOffline, load, navigation, t, TABS, tab, category, isDark, C,
+    currentCategoryMeta, currentCategoryLabel, query, hasSecondaryFilters,
+    hasAnyActiveFilters, filteredListings.length, handleResetFilters,
+  ]);
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: C.bg }]}>
-      {/* 1. Clean Top Header */}
       <SubBar title={t.market2.marketplace} onBack={() => navigation.goBack()} />
 
       <FlatList
-        data={ready ? filteredListings : []}
-        keyExtractor={(_item, index) => String(index)}
+        data={loading && listings.length === 0 ? [] : filteredListings}
+        keyExtractor={keyExtractor}
         renderItem={renderItem}
         numColumns={2}
         initialNumToRender={6}
@@ -647,14 +716,21 @@ export function MarketScreen({ navigation }: any) {
         showsVerticalScrollIndicator={false}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
+        onEndReached={loadMore}
+        onEndReachedThreshold={0.4}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={MARKET_COLOR} />
         }
         ListHeaderComponent={listHeader}
-        ListEmptyComponent={ready ? (loading && listings.length === 0 ? (
-            <View style={[styles.centerBox, { paddingVertical: 48 }]}>
-              <ActivityIndicator size="large" color={MARKET_COLOR} />
+        ListFooterComponent={
+          loadingMore ? (
+            <View style={{ paddingVertical: 16, alignItems: 'center' }}>
+              <ActivityIndicator size="small" color={MARKET_COLOR} />
             </View>
+          ) : null
+        }
+        ListEmptyComponent={loading && listings.length === 0 ? (
+            <SkeletonList rows={4} />
           ) : (
             <View style={[styles.emptyContainer, { paddingTop: 32 }]}>
               {tab === 'saved' ? (
@@ -709,7 +785,7 @@ export function MarketScreen({ navigation }: any) {
                 </>
               )}
             </View>
-          )) : <SkeletonList rows={5} />}
+          )}
       />
 
       {/* 7. Category Bottom Sheet Modal (Exact Match to Directory Screen) */}
@@ -1204,12 +1280,6 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   } as ViewStyle,
   sellerName: { fontSize: 10.5, flex: 1 } as any,
-
-  centerBox: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  } as ViewStyle,
 
   emptyContainer: {
     flex: 1,

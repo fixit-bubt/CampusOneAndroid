@@ -1,16 +1,16 @@
-import { useProgressiveCount } from '../../hooks/useProgressiveCount';
-import { useAfterInteractions } from '../../hooks/useAfterInteractions';
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef, memo } from 'react';
 import {
   View,
   Text,
   TextInput,
   TouchableOpacity,
+  FlatList,
   ScrollView,
   StyleSheet,
   RefreshControl,
   Alert,
   Modal,
+  ActivityIndicator,
   type ViewStyle,
   type TextStyle,
 } from 'react-native';
@@ -37,11 +37,14 @@ import {
   computeJobStatus,
   daysRemainingLabel,
   getJobsWithCache,
+  getJobsPage,
+  JOBS_PAGE_SIZE,
   toggleJobBookmark,
   getStudentApplications,
   withdrawJobApplication,
   type JobStatus,
 } from '../../services/jobsService';
+import { getCacheSync, CacheKeys } from '../../services/cacheService';
 import type { Job, JobApplication } from '../../types/database';
 import { useFocusRefresh } from '../../hooks/useFocusRefresh';
 
@@ -222,8 +225,193 @@ function getTypeLabel(t: any, type: string): string {
   }
 }
 
+const JobBrowseCard = memo(function JobBrowseCard({
+  j,
+  isSaved,
+  isDark,
+  C,
+  t,
+  onOpen,
+  onToggleSave,
+}: {
+  j: Job;
+  isSaved: boolean;
+  isDark: boolean;
+  C: any;
+  t: any;
+  onOpen: (jobId: string) => void;
+  onToggleSave: (jobId: string) => void;
+}) {
+  const status = computeJobStatus(j);
+  const s = jobStatusTone(C, t, status, isDark);
+  const typeConfig = JOB_TYPE_CONFIGS.find(o => o.id === j.job_type) ?? JOB_TYPE_CONFIGS[1];
+  const daysLeft = daysRemainingLabel(j.deadline, {
+    today: t.jobs2?.closesToday,
+    tomorrow: t.jobs2?.closesTomorrow,
+    inDays: t.jobs2?.closesInDays,
+    closed: t.jobs2?.closedOn,
+  });
+
+  return (
+    <View style={[styles.card, { backgroundColor: C.surface, borderColor: C.border }]}>
+      <TouchableOpacity
+        style={styles.cardMain}
+        onPress={() => onOpen(j.id)}
+        activeOpacity={0.75}
+      >
+        <View style={styles.thumb}>
+          <Feather name={typeConfig.icon} size={32} color={C.text} />
+        </View>
+        <View style={styles.cardBody}>
+          <Text style={[styles.cardTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
+            {j.title}
+          </Text>
+          <Text style={[styles.cardSub, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
+            {j.company} · {j.area_name || j.location}
+          </Text>
+
+          <View style={styles.cardMeta}>
+            <View style={[styles.statusPill, { backgroundColor: s.bg }]}>
+              <View style={[styles.statusDot, { backgroundColor: s.fg }]} />
+              <Text style={[styles.statusTxt, { color: s.fg, fontFamily: FontFamily.jakartaBold }]}>
+                {s.label}
+              </Text>
+            </View>
+
+            <View style={[styles.catBadge, { backgroundColor: isDark ? 'rgba(14, 156, 138, 0.14)' : '#e0f4f0' }]}>
+              <Text style={[styles.catBadgeTxt, { color: isDark ? '#5eead4' : SectorColors.jobs, fontFamily: FontFamily.jakartaBold }]}>
+                {getTypeLabel(t, j.job_type)}
+              </Text>
+            </View>
+
+            {j.department_code && j.department_code !== 'ALL' && (
+              <View style={[styles.stipendBadge, { backgroundColor: C.surface2 }]}>
+                <Text style={[styles.stipendTxt, { color: C.text2, fontFamily: FontFamily.jakartaBold }]}>
+                  {j.department_code}
+                </Text>
+              </View>
+            )}
+
+            {j.stipend ? (
+              <View style={[styles.stipendBadge, { backgroundColor: C.surface2 }]}>
+                <Text style={[styles.stipendTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                  {formatSalary(j.stipend)}
+                </Text>
+              </View>
+            ) : null}
+
+            {j.is_alumni_referral && (
+              <View style={[styles.alumniBadgeSmall, { backgroundColor: isDark ? 'rgba(234, 179, 8, 0.2)' : '#fef9c3' }]}>
+                <Feather name="award" size={11} color={Accent.gold} />
+                <Text style={[styles.alumniBadgeSmallTxt, { color: Accent.gold, fontFamily: FontFamily.jakartaBold }]}>
+                  {t.jobs2?.alumniReferral ?? 'Alumni'}
+                </Text>
+              </View>
+            )}
+          </View>
+
+          <View style={styles.cardFooter}>
+            {daysLeft ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Feather name="clock" size={11} color={status === 'closing' ? C.warn : C.textMuted} style={{ marginRight: 3 }} />
+                <Text
+                  style={[
+                    styles.deadlineTxt,
+                    {
+                      color: status === 'closing' ? C.warn : C.textMuted,
+                      fontFamily: FontFamily.jakartaSemiBold,
+                    },
+                  ]}
+                >
+                  {daysLeft}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        </View>
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={styles.saveBtn}
+        onPress={() => onToggleSave(j.id)}
+        activeOpacity={0.75}
+      >
+        <AnimatedIcon
+          family="feather"
+          name="star"
+          size={20}
+          color={isSaved ? Accent.gold : C.textMuted}
+        />
+      </TouchableOpacity>
+    </View>
+  );
+});
+
+const JobApplicationCard = memo(function JobApplicationCard({
+  app,
+  C,
+  t,
+  onOpen,
+  onWithdraw,
+}: {
+  app: JobApplication & { job?: Job };
+  C: any;
+  t: any;
+  onOpen: (jobId: string) => void;
+  onWithdraw: (appId: string) => void;
+}) {
+  const tone = appStatusTone(C, t, app.status);
+  const jobTitle = app.job?.title || 'Job Listing';
+  const companyName = app.job?.company || 'Company';
+  return (
+    <View style={[styles.card, { backgroundColor: C.surface, borderColor: C.border }]}>
+      <TouchableOpacity
+        style={styles.cardMain}
+        onPress={() => onOpen(app.job_id)}
+        activeOpacity={0.75}
+      >
+        <View style={styles.thumb}>
+          <Icon name="jobs" size={32} color={C.text} />
+        </View>
+        <View style={styles.cardBody}>
+          <Text style={[styles.cardTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
+            {jobTitle}
+          </Text>
+          <Text style={[styles.cardSub, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
+            {companyName} · Applied {formatDate(app.created_at)}
+          </Text>
+
+          <View style={styles.cardMeta}>
+            <View style={[styles.statusPill, { backgroundColor: tone.bg }]}>
+              <View style={[styles.statusDot, { backgroundColor: tone.fg }]} />
+              <Text style={[styles.statusTxt, { color: tone.fg, fontFamily: FontFamily.jakartaBold }]}>
+                {tone.label}
+              </Text>
+            </View>
+
+            {app.job?.stipend && (
+              <View style={[styles.stipendBadge, { backgroundColor: C.surface2 }]}>
+                <Text style={[styles.stipendTxt, { color: C.text2, fontFamily: FontFamily.jakartaBold }]}>
+                  {app.job.stipend}
+                </Text>
+              </View>
+            )}
+          </View>
+        </View>
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={styles.withdrawBtn}
+        onPress={() => onWithdraw(app.id)}
+        hitSlop={8}
+      >
+        <Feather name="trash-2" size={17} color={C.textMuted} />
+      </TouchableOpacity>
+    </View>
+  );
+});
+
 export function JobsBrowseScreen({ navigation }: any) {
-  const ready = useAfterInteractions();
   const { C, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const { user, profile } = useAuth();
@@ -231,6 +419,7 @@ export function JobsBrowseScreen({ navigation }: any) {
   const toast = useToast();
   const isAdmin = profile?.role === 'admin';
 
+  const initialJobs = useMemo(() => getCacheSync<Job[]>(CacheKeys.JOBS), []);
   const [canPost, setCanPost] = useState(isAdmin);
   const [reportedCount, setReportedCount] = useState(0);
   const [mainTab, setMainTab] = useState<MainTab>('browse');
@@ -238,15 +427,25 @@ export function JobsBrowseScreen({ navigation }: any) {
   const [deptFilter, setDeptFilter] = useState<string>('ALL');
   const [includeExpired, setIncludeExpired] = useState(false);
   const [query, setQuery] = useState('');
-  const [jobs, setJobs] = useState<Job[]>([]);
-  const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
+  const [jobs, setJobs] = useState<Job[]>(() => initialJobs ?? []);
+  const [savedIds, setSavedIds] = useState<Set<string>>(() => {
+    const cached = user?.id ? getCacheSync<string[]>(CacheKeys.JOB_BOOKMARKS(user.id)) : null;
+    return cached ? new Set(cached) : new Set();
+  });
   const [applications, setApplications] = useState<(JobApplication & { job?: Job })[]>([]);
   const [refreshing, setRefreshing] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !initialJobs);
   const [loadFailed, setLoadFailed] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const offsetRef = useRef(0);
+  const loadingMoreRef = useRef(false);
+  const isOfflineRef = useRef(isOffline);
+  isOfflineRef.current = isOffline;
+  const savedIdsRef = useRef(savedIds);
+  savedIdsRef.current = savedIds;
 
-  // Bottom sheet dropdown modals
   const [typeModalVisible, setTypeModalVisible] = useState(false);
   const [deptModalVisible, setDeptModalVisible] = useState(false);
 
@@ -272,12 +471,35 @@ export function JobsBrowseScreen({ navigation }: any) {
     setLoadFailed(false);
     setIsOffline(jobsRes.isOffline);
     setJobs(jobsRes.jobs);
+    setHasMore(jobsRes.hasMore);
+    offsetRef.current = jobsRes.jobs.length;
     setSavedIds(jobsRes.savedIds);
     setApplications(appsRes.applications);
     setLoading(false);
-  }, [user?.id]);
+  }, [user?.id, isAdmin]);
 
   useFocusRefresh(load);
+
+  const loadMore = useCallback(async () => {
+    if (loadingMoreRef.current || !hasMore || isOfflineRef.current || mainTab === 'my_applications') return;
+    loadingMoreRef.current = true;
+    setLoadingMore(true);
+    try {
+      const res = await getJobsPage(offsetRef.current, JOBS_PAGE_SIZE);
+      if (!res.error) {
+        offsetRef.current += res.jobs.length;
+        setHasMore(res.hasMore);
+        setJobs(prev => {
+          const seen = new Set(prev.map(x => x.id));
+          const extra = res.jobs.filter(x => !seen.has(x.id));
+          return extra.length > 0 ? [...prev, ...extra] : prev;
+        });
+      }
+    } finally {
+      loadingMoreRef.current = false;
+      setLoadingMore(false);
+    }
+  }, [hasMore, mainTab]);
 
   // Check job posting permissions to match RLS
   useEffect(() => {
@@ -299,27 +521,32 @@ export function JobsBrowseScreen({ navigation }: any) {
     })();
   }, [user?.id, isAdmin, profile?.role]);
 
-  async function onRefresh() {
+  const onRefresh = useCallback(async () => {
     setRefreshing(true);
     await load();
     setRefreshing(false);
-  }
+  }, [load]);
 
-  async function handleToggleSave(jobId: string) {
+  const handleOpenJob = useCallback((jobId: string) => {
+    navigation.navigate('JobDetail', { jobId });
+  }, [navigation]);
+
+  const handleToggleSave = useCallback(async (jobId: string) => {
     if (!user) return;
-    const isSaved = savedIds.has(jobId);
-    const next = new Set(savedIds);
+    const prevSaved = savedIdsRef.current;
+    const isSaved = prevSaved.has(jobId);
+    const next = new Set(prevSaved);
     isSaved ? next.delete(jobId) : next.add(jobId);
     setSavedIds(next);
 
     const res = await toggleJobBookmark(jobId, user.id, isSaved);
     if (!res.success) {
-      setSavedIds(savedIds);
+      setSavedIds(prevSaved);
       toast({ type: 'error', title: t.common.error, message: res.error });
     }
-  }
+  }, [user, toast, t]);
 
-  function handleWithdrawApplication(appId: string) {
+  const handleWithdrawApplication = useCallback((appId: string) => {
     Alert.alert('Withdraw Application', 'Are you sure you want to withdraw this application?', [
       { text: 'Cancel', style: 'cancel' },
       {
@@ -336,7 +563,7 @@ export function JobsBrowseScreen({ navigation }: any) {
         },
       },
     ]);
-  }
+  }, [toast, t]);
 
   // Filter pipeline: Search -> Type -> Dept -> Status/Saved
   const q = query.trim().toLowerCase();
@@ -405,7 +632,6 @@ export function JobsBrowseScreen({ navigation }: any) {
     }
     return activeJobs;
   }, [deptFiltered, savedIds, mainTab, includeExpired, typeFilter, activeJobs]);
-  const browseListCount = useProgressiveCount(browseList.length);
 
   const currentTypeConfig = useMemo(() => {
     return JOB_TYPE_CONFIGS.find(o => o.id === typeFilter) ?? JOB_TYPE_CONFIGS[0];
@@ -446,6 +672,306 @@ export function JobsBrowseScreen({ navigation }: any) {
     },
   ], [t.jobs2, typeFilter, browseList.length, includeExpired, deptFiltered, activeJobs.length, savedIds.size, applications.length]);
 
+  const showSkeleton = loading && jobs.length === 0;
+  const showError = loadFailed && jobs.length === 0;
+
+  const listData: Array<Job | (JobApplication & { job?: Job })> = useMemo(() => {
+    if (showSkeleton || showError) return [];
+    return mainTab === 'my_applications' ? applications : browseList;
+  }, [showSkeleton, showError, mainTab, applications, browseList]);
+
+  const renderItem = useCallback(({ item }: { item: Job | (JobApplication & { job?: Job }) }) => (
+    <View style={styles.cardGap}>
+      {mainTab === 'my_applications' ? (
+        <JobApplicationCard
+          app={item as JobApplication & { job?: Job }}
+          C={C}
+          t={t}
+          onOpen={handleOpenJob}
+          onWithdraw={handleWithdrawApplication}
+        />
+      ) : (
+        <JobBrowseCard
+          j={item as Job}
+          isSaved={savedIds.has(item.id)}
+          isDark={isDark}
+          C={C}
+          t={t}
+          onOpen={handleOpenJob}
+          onToggleSave={handleToggleSave}
+        />
+      )}
+    </View>
+  ), [mainTab, C, t, isDark, savedIds, handleOpenJob, handleWithdrawApplication, handleToggleSave]);
+
+  const keyExtractor = useCallback(
+    (item: Job | (JobApplication & { job?: Job })) => `${mainTab}-${item.id}`,
+    [mainTab],
+  );
+
+  const listHeader = useMemo(() => (
+    <View>
+      <OfflineBanner visible={isOffline} onRetry={load} />
+
+      {isAdmin ? (
+        <View style={{ paddingTop: 6, gap: 8, marginBottom: 8 }}>
+          <TouchableOpacity
+            style={[styles.adminBar58, { backgroundColor: C.surface, borderColor: C.border }]}
+            onPress={() => navigation.navigate('JobPost')}
+            activeOpacity={0.75}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, flex: 1, paddingHorizontal: 56 }}>
+              <Feather name="plus-circle" size={32} color={C.brand} />
+              <Text style={[styles.adminBarTitle, { color: C.text, fontFamily: FontFamily.jakartaBold, fontSize: 15 }]} numberOfLines={1}>
+                Post an Opportunity
+              </Text>
+            </View>
+            <View style={{ position: 'absolute', right: 16 }}>
+              <Feather name="chevron-right" size={20} color={C.textMuted} />
+            </View>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.adminBar58, { backgroundColor: C.surface, borderColor: C.border }]}
+            onPress={() => navigation.navigate('JobsModerate')}
+            activeOpacity={0.75}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, flex: 1, paddingHorizontal: 56 }}>
+              <Feather name="shield" size={32} color={C.text} />
+              <Text style={[styles.adminBarTitle, { color: C.text, fontFamily: FontFamily.jakartaBold, fontSize: 15 }]} numberOfLines={1}>
+                Job Moderation
+              </Text>
+            </View>
+            <View style={{ position: 'absolute', right: 16, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              {reportedCount > 0 ? (
+                <View style={[styles.reportBadge, { backgroundColor: C.dangerBg }]}>
+                  <Feather name="flag" size={11} color={C.danger} />
+                  <Text style={[styles.reportBadgeTxt, { color: C.danger, fontFamily: FontFamily.jakartaBold }]}>
+                    {reportedCount}
+                  </Text>
+                </View>
+              ) : null}
+              <Feather name="chevron-right" size={20} color={C.textMuted} />
+            </View>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <View style={{ paddingTop: 6, marginBottom: 8 }}>
+          <SegmentedTabs
+            tabs={mainTabs}
+            activeTab={mainTab}
+            onTabChange={setMainTab}
+          />
+        </View>
+      )}
+
+      {mainTab !== 'my_applications' && (
+        <View style={[styles.dualBarRow, { marginBottom: 8 }]}>
+          <TouchableOpacity
+            style={[
+              styles.dualBarBtn,
+              typeFilter !== 'all'
+                ? [
+                    styles.dualBarBtnActive,
+                    {
+                      backgroundColor: isDark ? 'rgba(14, 156, 138, 0.18)' : '#e0f4f0',
+                      borderColor: SectorColors.jobs,
+                    },
+                  ]
+                : { backgroundColor: C.surface, borderColor: C.border },
+            ]}
+            onPress={() => setTypeModalVisible(true)}
+            activeOpacity={0.75}
+          >
+            <AnimatedIcon
+              family="feather"
+              name={typeFilter === 'all' ? 'briefcase' : currentTypeConfig.icon}
+              size={22}
+              color={typeFilter !== 'all' ? (isDark ? '#fff' : SectorColors.jobs) : C.text2}
+            />
+            <Text
+              style={[
+                styles.dualBarTxt,
+                {
+                  color: typeFilter !== 'all' ? (isDark ? '#fff' : SectorColors.jobs) : C.text,
+                  fontFamily: FontFamily.jakartaBold,
+                },
+              ]}
+              numberOfLines={1}
+            >
+              {typeFilter === 'all'
+                ? (includeExpired ? 'All (+ Expired)' : 'All Types')
+                : currentTypeConfig.label}
+            </Text>
+            <Feather
+              name="chevron-down"
+              size={18}
+              color={typeFilter !== 'all' ? (isDark ? '#fff' : SectorColors.jobs) : C.textMuted}
+            />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.dualBarBtn,
+              deptFilter !== 'ALL'
+                ? [
+                    styles.dualBarBtnActive,
+                    {
+                      backgroundColor: isDark ? 'rgba(14, 156, 138, 0.18)' : '#e0f4f0',
+                      borderColor: SectorColors.jobs,
+                    },
+                  ]
+                : { backgroundColor: C.surface, borderColor: C.border },
+            ]}
+            onPress={() => setDeptModalVisible(true)}
+            activeOpacity={0.75}
+          >
+            <AnimatedIcon
+              family="feather"
+              name={deptFilter === 'ALL' ? 'book-open' : currentDeptConfig.icon}
+              size={22}
+              color={deptFilter !== 'ALL' ? (isDark ? '#fff' : SectorColors.jobs) : C.text2}
+            />
+            <Text
+              style={[
+                styles.dualBarTxt,
+                {
+                  color: deptFilter !== 'ALL' ? (isDark ? '#fff' : SectorColors.jobs) : C.text,
+                  fontFamily: FontFamily.jakartaBold,
+                },
+              ]}
+              numberOfLines={1}
+            >
+              {deptFilter === 'ALL' ? 'All Depts' : deptFilter}
+            </Text>
+            <Feather
+              name="chevron-down"
+              size={18}
+              color={deptFilter !== 'ALL' ? (isDark ? '#fff' : SectorColors.jobs) : C.textMuted}
+            />
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {mainTab !== 'my_applications' && (
+        <View style={{ paddingBottom: 10 }}>
+          <View style={[styles.searchBar, { backgroundColor: C.surface, borderColor: C.border }]}>
+            <Icon name="search" size={24} color={C.textMuted} />
+            <TextInput
+              style={[styles.searchInput, { color: C.text, fontFamily: FontFamily.jakartaMedium } as TextStyle]}
+              placeholder={t.jobs?.searchPlaceholder ?? 'Search opportunities...'}
+              placeholderTextColor={C.textMuted}
+              value={query}
+              onChangeText={setQuery}
+              autoCapitalize="none"
+            />
+            {query.length > 0 && (
+              <TouchableOpacity onPress={() => setQuery('')} hitSlop={8}>
+                <Feather name="x" size={16} color={C.textMuted} />
+              </TouchableOpacity>
+            )}
+          </View>
+        </View>
+      )}
+    </View>
+  ), [
+    isOffline, load, isAdmin, C, isDark, navigation, reportedCount,
+    mainTabs, mainTab, typeFilter, deptFilter, currentTypeConfig, currentDeptConfig,
+    includeExpired, query, t.jobs?.searchPlaceholder,
+  ]);
+
+  const listEmpty = useMemo(() => {
+    if (showSkeleton) return <SkeletonList />;
+    if (showError) return <LoadError onRetry={load} />;
+    if (mainTab === 'my_applications') {
+      return (
+        <View style={styles.empty}>
+          <Icon name="jobs" size={28} color={C.textMuted} />
+          <Text style={[styles.emptyTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+            {t.jobs2?.noApplicationsYet ?? 'No Applications Yet'}
+          </Text>
+          <Text style={[styles.emptySub, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]}>
+            {t.jobs2?.noApplicationsSub ?? 'Find internships, campus jobs, or tuition opportunities and apply with 1 tap!'}
+          </Text>
+          <TouchableOpacity
+            style={[styles.exploreBtn, { backgroundColor: C.brand }]}
+            onPress={() => setMainTab('browse')}
+            activeOpacity={0.8}
+          >
+            <Text style={[styles.exploreBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]}>
+              {t.jobs2?.browseOpportunities ?? 'Browse Opportunities'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      );
+    }
+    return (
+      <View style={styles.empty}>
+        <Icon name="jobs" size={28} color={C.textMuted} />
+        <Text style={[styles.emptyTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+          {mainTab === 'saved'
+            ? (t.jobs2?.noSavedJobs ?? 'No Saved Jobs')
+            : typeFilter === 'expired'
+            ? 'No Expired Circulars'
+            : activeJobs.length === 0 && expiredCount > 0
+            ? 'No Active Openings'
+            : t.common.noResults}
+        </Text>
+        {mainTab === 'saved' ? (
+          <Text style={[styles.emptySub, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]}>
+            {t.jobs2?.noSavedJobsSub ?? 'Star any job listing to quickly access it here.'}
+          </Text>
+        ) : typeFilter === 'expired' ? (
+          <Text style={[styles.emptySub, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]}>
+            No past circulars found matching your current search or department filter.
+          </Text>
+        ) : activeJobs.length === 0 && expiredCount > 0 ? (
+          <Text style={[styles.emptySub, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]}>
+            There are {expiredCount} past opportunities in the archive.
+          </Text>
+        ) : (
+          <Text style={[styles.emptySub, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]}>
+            Try adjusting your search keywords, job type, or department filter.
+          </Text>
+        )}
+
+        {mainTab === 'browse' && (
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
+            {expiredCount > 0 && typeFilter !== 'expired' && (
+              <TouchableOpacity
+                style={[styles.resetFilterBtn, { backgroundColor: C.surface, borderColor: C.border }]}
+                onPress={() => setTypeFilter('expired')}
+                activeOpacity={0.8}
+              >
+                <Feather name="archive" size={13} color={C.warn} style={{ marginRight: 6 }} />
+                <Text style={[styles.resetFilterBtnTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                  View {expiredCount} Expired Archive
+                </Text>
+              </TouchableOpacity>
+            )}
+
+            {(query.length > 0 || typeFilter !== 'all' || deptFilter !== 'ALL') && (
+              <TouchableOpacity
+                style={[styles.resetFilterBtn, { backgroundColor: C.surface2, borderColor: C.border }]}
+                onPress={() => {
+                  setQuery('');
+                  setTypeFilter('all');
+                  setDeptFilter('ALL');
+                }}
+                activeOpacity={0.8}
+              >
+                <Feather name="rotate-ccw" size={13} color={C.text} style={{ marginRight: 6 }} />
+                <Text style={[styles.resetFilterBtnTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                  Reset Filters
+                </Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        )}
+      </View>
+    );
+  }, [showSkeleton, showError, load, mainTab, C, t, typeFilter, activeJobs.length, expiredCount, query.length, deptFilter]);
+
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: C.bg }]}>
       <SubBar
@@ -467,448 +993,33 @@ export function JobsBrowseScreen({ navigation }: any) {
         }
       />
 
-      {/* Main Content Scroll View with Natural Native Scrolling */}
-      <ScrollView
+      <FlatList
+        data={listData}
+        keyExtractor={keyExtractor}
+        renderItem={renderItem}
+        ListHeaderComponent={listHeader}
+        ListEmptyComponent={listEmpty}
+        ListFooterComponent={
+          loadingMore ? (
+            <View style={{ paddingVertical: 16, alignItems: 'center' }}>
+              <ActivityIndicator size="small" color={SectorColors.jobs} />
+            </View>
+          ) : (
+            <View style={{ height: 24 }} />
+          )
+        }
+        onEndReached={loadMore}
+        onEndReachedThreshold={0.4}
+        initialNumToRender={6}
+        maxToRenderPerBatch={6}
+        windowSize={5}
+        removeClippedSubviews
         contentContainerStyle={[styles.scroll, { paddingHorizontal: Layout.screenPadding }]}
         showsVerticalScrollIndicator={false}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.brand} />}
-      >
-        <OfflineBanner visible={isOffline} onRetry={load} />
-
-        {/* Admin Action Bars (Height 58dp) vs Student Primary Segmented Tabs */}
-        {isAdmin ? (
-          <View style={{ paddingTop: 6, gap: 8, marginBottom: 8 }}>
-            {/* 58dp Bar 1: Post an Opportunity */}
-            <TouchableOpacity
-              style={[styles.adminBar58, { backgroundColor: C.surface, borderColor: C.border }]}
-              onPress={() => navigation.navigate('JobPost')}
-              activeOpacity={0.75}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, flex: 1, paddingHorizontal: 56 }}>
-                <Feather name="plus-circle" size={32} color={C.brand} />
-                <Text style={[styles.adminBarTitle, { color: C.text, fontFamily: FontFamily.jakartaBold, fontSize: 15 }]} numberOfLines={1}>
-                  Post an Opportunity
-                </Text>
-              </View>
-              <View style={{ position: 'absolute', right: 16 }}>
-                <Feather name="chevron-right" size={20} color={C.textMuted} />
-              </View>
-            </TouchableOpacity>
-
-            {/* 58dp Bar 2: Job Moderation */}
-            <TouchableOpacity
-              style={[styles.adminBar58, { backgroundColor: C.surface, borderColor: C.border }]}
-              onPress={() => navigation.navigate('JobsModerate')}
-              activeOpacity={0.75}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, flex: 1, paddingHorizontal: 56 }}>
-                <Feather name="shield" size={32} color={C.text} />
-                <Text style={[styles.adminBarTitle, { color: C.text, fontFamily: FontFamily.jakartaBold, fontSize: 15 }]} numberOfLines={1}>
-                  Job Moderation
-                </Text>
-              </View>
-              <View style={{ position: 'absolute', right: 16, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                {reportedCount > 0 ? (
-                  <View style={[styles.reportBadge, { backgroundColor: C.dangerBg }]}>
-                    <Feather name="flag" size={11} color={C.danger} />
-                    <Text style={[styles.reportBadgeTxt, { color: C.danger, fontFamily: FontFamily.jakartaBold }]}>
-                      {reportedCount}
-                    </Text>
-                  </View>
-                ) : null}
-                <Feather name="chevron-right" size={20} color={C.textMuted} />
-              </View>
-            </TouchableOpacity>
-          </View>
-        ) : (
-          /* 1. Primary Segmented Tabs for Students (Browse | Saved | Applied) - Height 58dp */
-          <View style={{ paddingTop: 6, marginBottom: 8 }}>
-            <SegmentedTabs
-              tabs={mainTabs}
-              activeTab={mainTab}
-              onTabChange={setMainTab}
-            />
-          </View>
-        )}
-
-        {/* 2. Structured 50/50 Dual Control Bar (Job Type & Department) - Height 58dp */}
-        {mainTab !== 'my_applications' && (
-          <View style={[styles.dualBarRow, { marginBottom: 8 }]}>
-            {/* Job Type Dropdown Button */}
-            <TouchableOpacity
-              style={[
-                styles.dualBarBtn,
-                typeFilter !== 'all'
-                  ? [
-                      styles.dualBarBtnActive,
-                      {
-                        backgroundColor: isDark ? 'rgba(14, 156, 138, 0.18)' : '#e0f4f0',
-                        borderColor: SectorColors.jobs,
-                      },
-                    ]
-                  : { backgroundColor: C.surface, borderColor: C.border },
-              ]}
-              onPress={() => setTypeModalVisible(true)}
-              activeOpacity={0.75}
-            >
-              <AnimatedIcon
-                family="feather"
-                name={typeFilter === 'all' ? 'briefcase' : currentTypeConfig.icon}
-                size={22}
-                color={typeFilter !== 'all' ? (isDark ? '#fff' : SectorColors.jobs) : C.text2}
-              />
-              <Text
-                style={[
-                  styles.dualBarTxt,
-                  {
-                    color: typeFilter !== 'all' ? (isDark ? '#fff' : SectorColors.jobs) : C.text,
-                    fontFamily: FontFamily.jakartaBold,
-                  },
-                ]}
-                numberOfLines={1}
-              >
-                {typeFilter === 'all'
-                  ? (includeExpired ? 'All (+ Expired)' : 'All Types')
-                  : currentTypeConfig.label}
-              </Text>
-              <Feather
-                name="chevron-down"
-                size={18}
-                color={typeFilter !== 'all' ? (isDark ? '#fff' : SectorColors.jobs) : C.textMuted}
-              />
-            </TouchableOpacity>
-
-            {/* Department Dropdown Button */}
-            <TouchableOpacity
-              style={[
-                styles.dualBarBtn,
-                deptFilter !== 'ALL'
-                  ? [
-                      styles.dualBarBtnActive,
-                      {
-                        backgroundColor: isDark ? 'rgba(14, 156, 138, 0.18)' : '#e0f4f0',
-                        borderColor: SectorColors.jobs,
-                      },
-                    ]
-                  : { backgroundColor: C.surface, borderColor: C.border },
-              ]}
-              onPress={() => setDeptModalVisible(true)}
-              activeOpacity={0.75}
-            >
-              <AnimatedIcon
-                family="feather"
-                name={deptFilter === 'ALL' ? 'book-open' : currentDeptConfig.icon}
-                size={22}
-                color={deptFilter !== 'ALL' ? (isDark ? '#fff' : SectorColors.jobs) : C.text2}
-              />
-              <Text
-                style={[
-                  styles.dualBarTxt,
-                  {
-                    color: deptFilter !== 'ALL' ? (isDark ? '#fff' : SectorColors.jobs) : C.text,
-                    fontFamily: FontFamily.jakartaBold,
-                  },
-                ]}
-                numberOfLines={1}
-              >
-                {deptFilter === 'ALL' ? 'All Depts' : deptFilter}
-              </Text>
-              <Feather
-                name="chevron-down"
-                size={18}
-                color={deptFilter !== 'ALL' ? (isDark ? '#fff' : SectorColors.jobs) : C.textMuted}
-              />
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {/* 3. Search Bar (Directly Above Results Feed) - Height 58dp */}
-        {mainTab !== 'my_applications' && (
-          <View style={{ paddingBottom: 10 }}>
-            <View style={[styles.searchBar, { backgroundColor: C.surface, borderColor: C.border }]}>
-              <Icon name="search" size={24} color={C.textMuted} />
-              <TextInput
-                style={[styles.searchInput, { color: C.text, fontFamily: FontFamily.jakartaMedium } as TextStyle]}
-                placeholder={t.jobs?.searchPlaceholder ?? 'Search opportunities...'}
-                placeholderTextColor={C.textMuted}
-                value={query}
-                onChangeText={setQuery}
-                autoCapitalize="none"
-              />
-              {query.length > 0 && (
-                <TouchableOpacity onPress={() => setQuery('')} hitSlop={8}>
-                  <Feather name="x" size={16} color={C.textMuted} />
-                </TouchableOpacity>
-              )}
-            </View>
-          </View>
-        )}
-
-        {loading && jobs.length === 0 ? (
-          <SkeletonList />
-        ) : loadFailed && jobs.length === 0 ? (
-          <LoadError onRetry={load} />
-        ) : mainTab === 'my_applications' ? (
-          /* My Applications View */
-          applications.length === 0 ? (
-            <View style={styles.empty}>
-              <Icon name="jobs" size={28} color={C.textMuted} />
-              <Text style={[styles.emptyTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
-                {t.jobs2?.noApplicationsYet ?? 'No Applications Yet'}
-              </Text>
-              <Text style={[styles.emptySub, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]}>
-                {t.jobs2?.noApplicationsSub ?? 'Find internships, campus jobs, or tuition opportunities and apply with 1 tap!'}
-              </Text>
-              <TouchableOpacity
-                style={[styles.exploreBtn, { backgroundColor: C.brand }]}
-                onPress={() => setMainTab('browse')}
-                activeOpacity={0.8}
-              >
-                <Text style={[styles.exploreBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]}>
-                  {t.jobs2?.browseOpportunities ?? 'Browse Opportunities'}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          ) : (
-            <View style={styles.list}>
-              {applications.map(app => {
-                const tone = appStatusTone(C, t, app.status);
-                const jobTitle = app.job?.title || 'Job Listing';
-                const companyName = app.job?.company || 'Company';
-                return (
-                  <View key={app.id} style={[styles.card, { backgroundColor: C.surface, borderColor: C.border }]}>
-                    <TouchableOpacity
-                      style={styles.cardMain}
-                      onPress={() => navigation.navigate('JobDetail', { jobId: app.job_id })}
-                      activeOpacity={0.75}
-                    >
-                      <View style={styles.thumb}>
-                        <Icon name="jobs" size={32} color={C.text} />
-                      </View>
-                      <View style={styles.cardBody}>
-                        <Text style={[styles.cardTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
-                          {jobTitle}
-                        </Text>
-                        <Text style={[styles.cardSub, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
-                          {companyName} · Applied {formatDate(app.created_at)}
-                        </Text>
-
-                        {/* Status Row */}
-                        <View style={styles.cardMeta}>
-                          <View style={[styles.statusPill, { backgroundColor: tone.bg }]}>
-                            <View style={[styles.statusDot, { backgroundColor: tone.fg }]} />
-                            <Text style={[styles.statusTxt, { color: tone.fg, fontFamily: FontFamily.jakartaBold }]}>
-                              {tone.label}
-                            </Text>
-                          </View>
-
-                          {app.job?.stipend && (
-                            <View style={[styles.stipendBadge, { backgroundColor: C.surface2 }]}>
-                              <Text style={[styles.stipendTxt, { color: C.text2, fontFamily: FontFamily.jakartaBold }]}>
-                                {app.job.stipend}
-                              </Text>
-                            </View>
-                          )}
-                        </View>
-                      </View>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      style={styles.withdrawBtn}
-                      onPress={() => handleWithdrawApplication(app.id)}
-                      hitSlop={8}
-                    >
-                      <Feather name="trash-2" size={17} color={C.textMuted} />
-                    </TouchableOpacity>
-                  </View>
-                );
-              })}
-            </View>
-          )
-        ) : browseList.length === 0 ? (
-          /* Browse & Saved Empty View */
-          <View style={styles.empty}>
-            <Icon name="jobs" size={28} color={C.textMuted} />
-            <Text style={[styles.emptyTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
-              {mainTab === 'saved'
-                ? (t.jobs2?.noSavedJobs ?? 'No Saved Jobs')
-                : typeFilter === 'expired'
-                ? 'No Expired Circulars'
-                : activeJobs.length === 0 && expiredCount > 0
-                ? 'No Active Openings'
-                : t.common.noResults}
-            </Text>
-            {mainTab === 'saved' ? (
-              <Text style={[styles.emptySub, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]}>
-                {t.jobs2?.noSavedJobsSub ?? 'Star any job listing to quickly access it here.'}
-              </Text>
-            ) : typeFilter === 'expired' ? (
-              <Text style={[styles.emptySub, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]}>
-                No past circulars found matching your current search or department filter.
-              </Text>
-            ) : activeJobs.length === 0 && expiredCount > 0 ? (
-              <Text style={[styles.emptySub, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]}>
-                There are {expiredCount} past opportunities in the archive.
-              </Text>
-            ) : (
-              <Text style={[styles.emptySub, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]}>
-                Try adjusting your search keywords, job type, or department filter.
-              </Text>
-            )}
-
-            {mainTab === 'browse' && (
-              <View style={{ flexDirection: 'row', gap: 10, marginTop: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
-                {expiredCount > 0 && typeFilter !== 'expired' && (
-                  <TouchableOpacity
-                    style={[styles.resetFilterBtn, { backgroundColor: C.surface, borderColor: C.border }]}
-                    onPress={() => setTypeFilter('expired')}
-                    activeOpacity={0.8}
-                  >
-                    <Feather name="archive" size={13} color={C.warn} style={{ marginRight: 6 }} />
-                    <Text style={[styles.resetFilterBtnTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
-                      View {expiredCount} Expired Archive
-                    </Text>
-                  </TouchableOpacity>
-                )}
-
-                {(query.length > 0 || typeFilter !== 'all' || deptFilter !== 'ALL') && (
-                  <TouchableOpacity
-                    style={[styles.resetFilterBtn, { backgroundColor: C.surface2, borderColor: C.border }]}
-                    onPress={() => {
-                      setQuery('');
-                      setTypeFilter('all');
-                      setDeptFilter('ALL');
-                    }}
-                    activeOpacity={0.8}
-                  >
-                    <Feather name="rotate-ccw" size={13} color={C.text} style={{ marginRight: 6 }} />
-                    <Text style={[styles.resetFilterBtnTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
-                      Reset Filters
-                    </Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-            )}
-          </View>
-        ) : !ready ? (
-            <SkeletonList rows={5} />
-          ) : (
-          /* Browse & Saved List View */
-          <View style={styles.list}>
-            {browseList.slice(0, browseListCount).map((j, idx) => {
-              const status = computeJobStatus(j);
-              const s = jobStatusTone(C, t, status, isDark);
-              const isSaved = savedIds.has(j.id);
-              const typeConfig = JOB_TYPE_CONFIGS.find(o => o.id === j.job_type) ?? JOB_TYPE_CONFIGS[1];
-              const daysLeft = daysRemainingLabel(j.deadline, {
-                today: t.jobs2?.closesToday,
-                tomorrow: t.jobs2?.closesTomorrow,
-                inDays: t.jobs2?.closesInDays,
-                closed: t.jobs2?.closedOn,
-              });
-
-              return (
-                <View key={idx} style={[styles.card, { backgroundColor: C.surface, borderColor: C.border }]}>
-                  <TouchableOpacity
-                    style={styles.cardMain}
-                    onPress={() => navigation.navigate('JobDetail', { jobId: j.id })}
-                    activeOpacity={0.75}
-                  >
-                    <View style={styles.thumb}>
-                      <Feather name={typeConfig.icon} size={32} color={C.text} />
-                    </View>
-                    <View style={styles.cardBody}>
-                      <Text style={[styles.cardTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
-                        {j.title}
-                      </Text>
-                      <Text style={[styles.cardSub, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
-                        {j.company} · {j.area_name || j.location}
-                      </Text>
-
-                      {/* Metadata Row */}
-                      <View style={styles.cardMeta}>
-                        <View style={[styles.statusPill, { backgroundColor: s.bg }]}>
-                          <View style={[styles.statusDot, { backgroundColor: s.fg }]} />
-                          <Text style={[styles.statusTxt, { color: s.fg, fontFamily: FontFamily.jakartaBold }]}>
-                            {s.label}
-                          </Text>
-                        </View>
-
-                        <View style={[styles.catBadge, { backgroundColor: isDark ? 'rgba(14, 156, 138, 0.14)' : '#e0f4f0' }]}>
-                          <Text style={[styles.catBadgeTxt, { color: isDark ? '#5eead4' : SectorColors.jobs, fontFamily: FontFamily.jakartaBold }]}>
-                            {getTypeLabel(t, j.job_type)}
-                          </Text>
-                        </View>
-
-                        {j.department_code && j.department_code !== 'ALL' && (
-                          <View style={[styles.stipendBadge, { backgroundColor: C.surface2 }]}>
-                            <Text style={[styles.stipendTxt, { color: C.text2, fontFamily: FontFamily.jakartaBold }]}>
-                              {j.department_code}
-                            </Text>
-                          </View>
-                        )}
-
-                        {j.stipend ? (
-                          <View style={[styles.stipendBadge, { backgroundColor: C.surface2 }]}>
-                            <Text style={[styles.stipendTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
-                              {formatSalary(j.stipend)}
-                            </Text>
-                          </View>
-                        ) : null}
-
-                        {j.is_alumni_referral && (
-                          <View style={[styles.alumniBadgeSmall, { backgroundColor: isDark ? 'rgba(234, 179, 8, 0.2)' : '#fef9c3' }]}>
-                            <Feather name="award" size={11} color={Accent.gold} />
-                            <Text style={[styles.alumniBadgeSmallTxt, { color: Accent.gold, fontFamily: FontFamily.jakartaBold }]}>
-                              {t.jobs2?.alumniReferral ?? 'Alumni'}
-                            </Text>
-                          </View>
-                        )}
-                      </View>
-
-                      {/* Footer Info Row */}
-                      <View style={styles.cardFooter}>
-                        {daysLeft ? (
-                          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                            <Feather name="clock" size={11} color={status === 'closing' ? C.warn : C.textMuted} style={{ marginRight: 3 }} />
-                            <Text
-                              style={[
-                                styles.deadlineTxt,
-                                {
-                                  color: status === 'closing' ? C.warn : C.textMuted,
-                                  fontFamily: FontFamily.jakartaSemiBold,
-                                },
-                              ]}
-                            >
-                              {daysLeft}
-                            </Text>
-                          </View>
-                        ) : null}
-                      </View>
-                    </View>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={styles.saveBtn}
-                    onPress={() => handleToggleSave(j.id)}
-                    activeOpacity={0.75}
-                  >
-                    <AnimatedIcon
-                      family="feather"
-                      name="star"
-                      size={20}
-                      color={isSaved ? Accent.gold : C.textMuted}
-                    />
-                  </TouchableOpacity>
-                </View>
-              );
-            })}
-          </View>
-        )}
-        <View style={{ height: 24 }} />
-      </ScrollView>
+      />
 
       {/* Modal 1: Filter by Job Type (72dp Cards Bottom Sheet) */}
       <Modal
@@ -1389,7 +1500,7 @@ const styles = StyleSheet.create({
 
   // List & Cards
   scroll: { paddingTop: 6, paddingBottom: 28 } as ViewStyle,
-  list: { gap: 10 } as ViewStyle,
+  cardGap: { marginBottom: 10 } as ViewStyle,
   card: { flexDirection: 'row', alignItems: 'center', padding: 14, borderRadius: 16, borderWidth: 1 } as ViewStyle,
   cardMain: { flexDirection: 'row', alignItems: 'center', gap: 13, flex: 1, minWidth: 0 } as ViewStyle,
   thumb: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', flexShrink: 0 } as ViewStyle,

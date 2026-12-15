@@ -1,9 +1,7 @@
-import { useProgressiveCount } from '../../hooks/useProgressiveCount';
-import { useAfterInteractions } from '../../hooks/useAfterInteractions';
 import { SkeletonList } from '../../components/ui/LoadState';
-import { useState, useCallback, useMemo, useRef } from 'react';
+import { useState, useCallback, useMemo, useRef, memo } from 'react';
 import {
-  View, Text, TouchableOpacity, ScrollView, StyleSheet,
+  View, Text, TouchableOpacity, FlatList, StyleSheet,
   RefreshControl, ActivityIndicator, TextInput,
   type ViewStyle, type TextStyle,
 } from 'react-native';
@@ -25,11 +23,12 @@ import { supabase } from '../../lib/supabase';
 import { fetchPeople } from '../../services/peopleService';
 import { localToday, nowDhakaMinutes, formatTime, formatPrice, formatDate } from '../../utils/format';
 import { useAuth } from '../../store/authStore';
-import { getCache, setCache, CacheKeys, withTimeout } from '../../services/cacheService';
+import { getCache, getCacheSync, setCache, CacheKeys, withTimeout } from '../../services/cacheService';
 import type { Ride as RideRow } from '../../types/database';
 import { useFocusRefresh } from '../../hooks/useFocusRefresh';
 
 const RIDE_COLOR = SectorColors.ride;
+const RIDES_PAGE_SIZE = 25;
 
 type Ride = RideRow & {
   driver_name?: string;
@@ -60,26 +59,240 @@ function formatDepartureLabel(dateStr: string, timeStr: string, t: any): string 
   return timeFormatted ? `${dayPrefix} · ${timeFormatted}` : dayPrefix;
 }
 
+const RideCard = memo(function RideCard({
+  r,
+  isOwnRide,
+  isRequested,
+  taken,
+  isDark,
+  C,
+  t,
+  onOpen,
+  onRequest,
+}: {
+  r: Ride;
+  isOwnRide: boolean;
+  isRequested: boolean;
+  taken: number;
+  isDark: boolean;
+  C: any;
+  t: any;
+  onOpen: (id: string) => void;
+  onRequest: (id: string) => void;
+}) {
+  const isPassengerRequest = r.post_type === 'request';
+  const seatsLeft = r.seats_total - taken;
+  const isFull = seatsLeft <= 0 && !isRequested;
+  const departureText = formatDepartureLabel(r.date, r.time, t);
+
+  return (
+    <TouchableOpacity
+      style={[styles.card, { backgroundColor: C.surface, borderColor: C.border }]}
+      onPress={() => onOpen(r.id)}
+      activeOpacity={0.85}
+    >
+      <View style={styles.cardHeader}>
+        <View style={styles.metaBadgesRow}>
+          <StatusBadge
+            variant="role"
+            value={isPassengerRequest ? 'request' : 'offer'}
+            label={isPassengerRequest ? (t.rides2.needRide ?? 'Need Ride') : (t.rides2.offers ?? 'Offer')}
+            size="sm"
+          />
+          <StatusBadge
+            variant="vehicle"
+            value={r.vehicle}
+            size="sm"
+          />
+          <View style={[styles.timePill, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : C.surface2 }]}>
+            <Feather name="clock" size={11} color={C.textMuted} />
+            <Text style={[styles.timeTxt, { color: C.text2, fontFamily: FontFamily.jakartaMedium }]}>
+              {departureText}
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.fareStack}>
+          <Text style={[styles.fare, { color: C.text, fontFamily: FontFamily.jakartaExtraBold }]}>
+            {formatPrice(r.fare)}
+          </Text>
+          <Text style={[styles.fareSub, { color: C.textMuted, fontFamily: FontFamily.jakartaRegular }]}>
+            {isPassengerRequest ? 'budget' : 'per seat'}
+          </Text>
+        </View>
+      </View>
+
+      <View style={styles.routeTrack}>
+        <View style={[styles.routeTrackLine, { backgroundColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.1)' }]} />
+
+        <View style={styles.stopRow}>
+          <View style={[styles.pickupDot, { backgroundColor: '#10b981', borderColor: isDark ? '#064e3b' : '#a7f3d0' }]} />
+          <View style={styles.stopContent}>
+            <Text style={[styles.stopMicroLabel, { color: '#10b981', fontFamily: FontFamily.jakartaBold }]}>
+              PICKUP
+            </Text>
+            <Text style={[styles.stopTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
+              {r.origin}
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.stopRow}>
+          <View style={[styles.dropoffDot, { backgroundColor: '#ef4444', borderColor: isDark ? '#7f1d1d' : '#fecaca' }]} />
+          <View style={styles.stopContent}>
+            <Text style={[styles.stopMicroLabel, { color: '#ef4444', fontFamily: FontFamily.jakartaBold }]}>
+              DESTINATION
+            </Text>
+            <Text style={[styles.stopTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
+              {r.destination}
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      {r.notes ? (
+        <View style={[styles.landmarkBox, { backgroundColor: isDark ? 'rgba(255,255,255,0.03)' : C.surface2, borderColor: C.border }]}>
+          <Feather name="map-pin" size={12} color={RIDE_COLOR} />
+          <Text style={[styles.landmarkTxt, { color: C.text2, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
+            {r.notes}
+          </Text>
+        </View>
+      ) : null}
+
+      <View style={styles.driverRow}>
+        <View style={styles.driverIdentity}>
+          <Avatar name={r.driver_name} size="xs" />
+          <View style={{ minWidth: 0, flex: 1 }}>
+            <Text style={[styles.driverName, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
+              {isOwnRide
+                ? (isPassengerRequest ? 'You (Passenger)' : 'You (Driver)')
+                : (r.driver_name ?? (isPassengerRequest ? 'Passenger' : t.rides2.driverFallback))}
+            </Text>
+            {r.driver_dept ? (
+              <Text style={[styles.driverDept, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
+                {r.driver_dept}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+
+        <View style={[styles.seatsPill, { backgroundColor: isFull ? (isDark ? 'rgba(239,68,68,0.15)' : '#fee2e2') : (isDark ? 'rgba(255,255,255,0.05)' : C.surface2) }]}>
+          <Text style={[styles.seatsCount, { color: isFull ? C.danger : C.text2, fontFamily: FontFamily.jakartaBold }]}>
+            {isPassengerRequest
+              ? `${r.seats_total} seat${r.seats_total === 1 ? '' : 's'} needed`
+              : isFull
+              ? (t.rides2.full ?? 'Full')
+              : `${Math.max(seatsLeft, 0)} ${t.rides2.seatsLeftCount(Math.max(seatsLeft, 0))}`}
+          </Text>
+        </View>
+      </View>
+
+      {isPassengerRequest ? (
+        isOwnRide ? (
+          <View style={[styles.ownRideBadge, { backgroundColor: C.surface2 }]}>
+            <Text style={[styles.ownRideTxt, { color: RIDE_COLOR, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
+              Your Ride Request · Tap to manage
+            </Text>
+          </View>
+        ) : (
+          <TouchableOpacity
+            style={[
+              styles.requestBtn,
+              {
+                backgroundColor: isDark ? 'rgba(139, 92, 246, 0.2)' : '#f5f0ff',
+                borderColor: isDark ? 'rgba(139, 92, 246, 0.5)' : '#d8b4fe',
+                borderWidth: 1,
+              },
+            ]}
+            onPress={() => onOpen(r.id)}
+            activeOpacity={0.75}
+          >
+            <Feather name="message-circle" size={15} color={isDark ? '#c4b5fd' : '#7c3aed'} />
+            <Text style={[styles.requestBtnTxt, { color: isDark ? '#c4b5fd' : '#7c3aed', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
+              Offer a Lift / Contact Rider
+            </Text>
+          </TouchableOpacity>
+        )
+      ) : isOwnRide ? (
+        <View style={[styles.ownRideBadge, { backgroundColor: C.surface2 }]}>
+          <Text style={[styles.ownRideTxt, { color: C.brand, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
+            {t.rides2.manageMyRide ?? 'Manage My Ride'} · {taken}/{r.seats_total} Booked
+          </Text>
+        </View>
+      ) : isRequested ? (
+        <View style={[styles.requestedBanner, { backgroundColor: C.successBg }]}>
+          <Feather name="check" size={15} color={C.success} />
+          <Text style={[styles.requestedTxt, { color: C.success, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
+            {t.rides2.seatBooked ?? 'Seat Booked'} · Tap for Details
+          </Text>
+        </View>
+      ) : (
+        <TouchableOpacity
+          style={[
+            styles.requestBtn,
+            {
+              backgroundColor: isFull ? C.surface2 : RIDE_COLOR,
+              opacity: isFull ? 0.6 : 1,
+            },
+          ]}
+          onPress={(e) => { e.stopPropagation?.(); onRequest(r.id); }}
+          disabled={isFull}
+          activeOpacity={0.75}
+          accessibilityRole="button"
+        >
+          <Icon name="ride" size={16} color={isFull ? C.textMuted : C.white} />
+          <Text
+            style={[
+              styles.requestBtnTxt,
+              {
+                color: isFull ? C.textMuted : C.white,
+                fontFamily: FontFamily.jakartaBold,
+              },
+            ]}
+            numberOfLines={1}
+          >
+            {isFull ? t.rides2.rideFull : t.rides2.requestRide}
+          </Text>
+        </TouchableOpacity>
+      )}
+    </TouchableOpacity>
+  );
+});
+
 export function RidesScreen({ navigation }: any) {
-  const ready = useAfterInteractions();
   const { C, isDark } = useTheme();
   const t = useT();
   const { user } = useAuth();
   const toast = useToast();
 
-  const [rides, setRides] = useState<Ride[]>([]);
-  const [requestedIds, setRequestedIds] = useState<Set<string>>(new Set());
-  const [takenCounts, setTakenCounts] = useState<Record<string, number>>({});
+  const initialRides = useMemo(() => getCacheSync<Ride[]>(CacheKeys.RIDES), []);
+  const [rides, setRides] = useState<Ride[]>(() => initialRides ?? []);
+  const [requestedIds, setRequestedIds] = useState<Set<string>>(() => {
+    const cached = user?.id ? getCacheSync<string[]>(CacheKeys.RIDES_REQUESTED(user.id)) : null;
+    return cached ? new Set(cached) : new Set();
+  });
+  const [takenCounts, setTakenCounts] = useState<Record<string, number>>(
+    () => getCacheSync<Record<string, number>>(CacheKeys.RIDES_TAKEN) ?? {}
+  );
   const [tab, setTab] = useState<TabKey>('to');
   const [searchQuery, setSearchQuery] = useState('');
   const [refreshing, setRefreshing] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !initialRides);
   const [isOffline, setIsOffline] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const offsetRef = useRef(0);
+  const loadingMoreRef = useRef(false);
 
   const searchInputRef = useRef<TextInput>(null);
+  const isOfflineRef = useRef(isOffline);
+  isOfflineRef.current = isOffline;
+  const ridesRef = useRef(rides);
+  ridesRef.current = rides;
+  const requestedIdsRef = useRef(requestedIds);
+  requestedIdsRef.current = requestedIds;
 
   const load = useCallback(async () => {
-    // 1. Optimistic cache load
     const [cachedRides, cachedCounts, cachedReq] = await Promise.all([
       getCache<Ride[]>(CacheKeys.RIDES),
       getCache<Record<string, number>>(CacheKeys.RIDES_TAKEN),
@@ -92,7 +305,6 @@ export function RidesScreen({ navigation }: any) {
       setLoading(false);
     }
 
-    // 2. Network sync
     try {
       withTimeout(supabase.rpc('delete_expired_rides'), 3000).catch(() => {});
       const [ridesRes, reqRes, countRes] = await withTimeout(
@@ -103,7 +315,7 @@ export function RidesScreen({ navigation }: any) {
             .gte('date', localToday())
             .order('date')
             .order('time')
-            .limit(60),
+            .range(0, RIDES_PAGE_SIZE),
           supabase.from('ride_requests').select('ride_id').eq('requester_id', user?.id ?? ''),
           supabase.rpc('ride_request_counts'),
         ]),
@@ -120,13 +332,18 @@ export function RidesScreen({ navigation }: any) {
       }
 
       setIsOffline(false);
-      const people = await fetchPeople((ridesRes.data ?? []).map((r: any) => r.driver_id));
-      const rows = (ridesRes.data ?? []).map((r: any) => ({
+      const raw = ridesRes.data ?? [];
+      const more = raw.length > RIDES_PAGE_SIZE;
+      const page = more ? raw.slice(0, RIDES_PAGE_SIZE) : raw;
+      const people = await fetchPeople(page.map((r: any) => r.driver_id));
+      const rows = page.map((r: any) => ({
         ...r,
         driver_name: people[r.driver_id]?.full_name,
         driver_dept: people[r.driver_id]?.department ?? undefined,
       })) as Ride[];
       setRides(rows);
+      setHasMore(more);
+      offsetRef.current = rows.length;
       setCache(CacheKeys.RIDES, rows);
 
       const map: Record<string, number> = {};
@@ -150,24 +367,68 @@ export function RidesScreen({ navigation }: any) {
 
   useFocusRefresh(load);
 
-  async function onRefresh() {
+  const loadMore = useCallback(async () => {
+    if (loadingMoreRef.current || !hasMore || isOfflineRef.current) return;
+    loadingMoreRef.current = true;
+    setLoadingMore(true);
+    try {
+      const from = offsetRef.current;
+      const { data, error } = await withTimeout(
+        supabase
+          .from('rides')
+          .select('*')
+          .gte('date', localToday())
+          .order('date')
+          .order('time')
+          .range(from, from + RIDES_PAGE_SIZE),
+        5000
+      );
+      if (error || !data) return;
+      const more = data.length > RIDES_PAGE_SIZE;
+      const page = more ? data.slice(0, RIDES_PAGE_SIZE) : data;
+      const people = await fetchPeople(page.map((r: any) => r.driver_id));
+      const rows = page.map((r: any) => ({
+        ...r,
+        driver_name: people[r.driver_id]?.full_name,
+        driver_dept: people[r.driver_id]?.department ?? undefined,
+      })) as Ride[];
+      offsetRef.current += rows.length;
+      setHasMore(more);
+      setRides(prev => {
+        const seen = new Set(prev.map(x => x.id));
+        const extra = rows.filter(x => !seen.has(x.id));
+        return extra.length > 0 ? [...prev, ...extra] : prev;
+      });
+    } catch {
+      // ignore transient load-more errors
+    } finally {
+      loadingMoreRef.current = false;
+      setLoadingMore(false);
+    }
+  }, [hasMore]);
+
+  const onRefresh = useCallback(async () => {
     setRefreshing(true);
     await load();
     setRefreshing(false);
-  }
+  }, [load]);
 
-  async function requestRide(rideId: string) {
+  const handleOpenRide = useCallback((rideId: string) => {
+    navigation.navigate('RideDetail', { rideId });
+  }, [navigation]);
+
+  const requestRide = useCallback(async (rideId: string) => {
     if (!user) return;
-    if (isOffline) {
+    if (isOfflineRef.current) {
       toast({ type: 'info', title: 'Offline Mode', message: 'Internet connection required to request a ride.' });
       return;
     }
-    const target = rides.find(r => r.id === rideId);
+    const target = ridesRef.current.find(r => r.id === rideId);
     if (target?.post_type === 'request') {
       navigation.navigate('RideDetail', { rideId });
       return;
     }
-    if (requestedIds.has(rideId)) return;
+    if (requestedIdsRef.current.has(rideId)) return;
     const { error } = await supabase.from('ride_requests').insert({ ride_id: rideId, requester_id: user.id });
     if (error) {
       if (error.code === '23505') {
@@ -182,25 +443,21 @@ export function RidesScreen({ navigation }: any) {
     setRequestedIds(prev => new Set([...prev, rideId]));
     setTakenCounts(prev => ({ ...prev, [rideId]: (prev[rideId] ?? 0) + 1 }));
     toast({ type: 'success', title: t.rides2.requestSent, message: 'Driver has been notified.' });
-  }
+  }, [user, toast, t, navigation]);
 
-  // Count user's active rides (both offered and requested)
   const myRidesCount = useMemo(() => {
     return rides.filter(r => r.driver_id === user?.id || requestedIds.has(r.id)).length;
   }, [rides, user?.id, requestedIds]);
 
-  // Clean 3-Tab Definition: To Campus, From Campus, My Rides
   const DIRECTION_TABS: TabItem<TabKey>[] = useMemo(() => [
     { id: 'to',   label: t.rides2.toCampus ?? 'To Campus',   color: '#16a34a' },
     { id: 'from', label: t.rides2.fromCampus ?? 'From Campus', color: '#2563eb' },
     { id: 'mine', label: t.rides2.myRidesTab ?? 'My Rides', count: myRidesCount > 0 ? myRidesCount : undefined, color: RIDE_COLOR },
   ], [t, myRidesCount]);
 
-  // Filter pipeline
   const filteredRides = useMemo(() => {
     let list = rides;
 
-    // 1. Tab filter
     if (tab === 'mine') {
       list = list.filter(r => r.driver_id === user?.id || requestedIds.has(r.id));
     } else if (tab === 'to') {
@@ -211,7 +468,6 @@ export function RidesScreen({ navigation }: any) {
       list = list.filter(r => !isRideDeparted(r.date, r.time) || r.driver_id === user?.id || requestedIds.has(r.id));
     }
 
-    // 2. Search query (matches origin, destination, driver name, vehicle, or route notes)
     const q = searchQuery.trim().toLowerCase();
     if (q) {
       list = list.filter(r =>
@@ -225,300 +481,142 @@ export function RidesScreen({ navigation }: any) {
 
     return list;
   }, [rides, tab, searchQuery, user?.id, requestedIds]);
-  const filteredRidesCount = useProgressiveCount(filteredRides.length);
+
+  const renderItem = useCallback(({ item }: { item: Ride }) => (
+    <View style={styles.cardGap}>
+      <RideCard
+        r={item}
+        isOwnRide={item.driver_id === user?.id}
+        isRequested={requestedIds.has(item.id)}
+        taken={takenCounts[item.id] ?? 0}
+        isDark={isDark}
+        C={C}
+        t={t}
+        onOpen={handleOpenRide}
+        onRequest={requestRide}
+      />
+    </View>
+  ), [user?.id, requestedIds, takenCounts, isDark, C, t, handleOpenRide, requestRide]);
+
+  const keyExtractor = useCallback((item: Ride) => item.id, []);
+
+  const listHeader = useMemo(() => (
+    <View>
+      <OfflineBanner
+        visible={isOffline}
+        message="Showing cached campus rides. Connect to the internet to request seats or post rides."
+      />
+
+      <View style={{ paddingTop: 6, paddingBottom: 8 }}>
+        <TouchableOpacity
+          style={[styles.heroActBtn, { backgroundColor: RIDE_COLOR }]}
+          onPress={() => navigation.navigate('RidePost', { postType: 'offer' })}
+          activeOpacity={0.85}
+        >
+          <Feather name="plus-circle" size={18} color="#fff" />
+          <Text style={[styles.heroActBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]}>
+            {t.rides2.postRideHeroBtn ?? 'Post a Campus Ride'}
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      <View style={{ marginBottom: 10 }}>
+        <SegmentedTabs<TabKey>
+          tabs={DIRECTION_TABS}
+          activeTab={tab}
+          onTabChange={setTab}
+        />
+      </View>
+
+      <View style={{ marginBottom: 12 }}>
+        <View style={[styles.searchBar, { backgroundColor: C.surface, borderColor: C.border }]}>
+          <TouchableOpacity onPress={() => searchInputRef.current?.focus()}>
+            <Icon name="search" size={24} color={C.textMuted} />
+          </TouchableOpacity>
+          <TextInput
+            ref={searchInputRef}
+            style={[styles.searchInput, { color: C.text, fontFamily: FontFamily.jakartaMedium }]}
+            placeholder={t.rides2.searchPlaceholder ?? 'Search pickup, destination, or driver…'}
+            placeholderTextColor={C.textMuted}
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            autoCapitalize="none"
+          />
+          {searchQuery.length > 0 && (
+            <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={8} style={{ padding: 4 }}>
+              <Icon name="x" size={15} color={C.textMuted} />
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
+    </View>
+  ), [isOffline, navigation, t, DIRECTION_TABS, tab, C, searchQuery]);
+
+  const listEmpty = useMemo(() => {
+    if (loading && rides.length === 0) return <SkeletonList rows={4} />;
+    return (
+      <View style={styles.empty}>
+        <AnimatedIcon family="feather" name="navigation" size={36} color={C.textMuted} />
+        <Text style={[styles.emptyTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+          {tab === 'mine' ? (t.rides2.noMyRidesTitle ?? 'No rides found') : (t.rides2.noRidesTitle ?? 'No rides available')}
+        </Text>
+        <Text style={[styles.emptySub, { color: C.textMuted, fontFamily: FontFamily.jakartaRegular }]}>
+          {tab === 'mine'
+            ? 'Rides you post or seats you request will appear here.'
+            : searchQuery
+            ? 'Try clearing your search terms.'
+            : tab === 'to'
+            ? 'Be the first to offer or request a ride to campus!'
+            : 'Be the first to offer or request a ride from campus!'}
+        </Text>
+        {searchQuery.length > 0 && (
+          <TouchableOpacity
+            style={[styles.clearBtn, { borderColor: C.border }]}
+            onPress={() => setSearchQuery('')}
+          >
+            <Text style={[styles.clearBtnTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+              Clear Search
+            </Text>
+          </TouchableOpacity>
+        )}
+      </View>
+    );
+  }, [loading, rides.length, C, tab, t, searchQuery]);
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: C.bg }]}>
-      {/* SubBar: Without rightSlot override, SubBar restores CampusOne Logo on top right */}
       <SubBar
         title={t.rides2.rideShareTitle}
         onBack={() => navigation.goBack()}
       />
 
-      <ScrollView
+      <FlatList
+        data={loading && rides.length === 0 ? [] : filteredRides}
+        keyExtractor={keyExtractor}
+        renderItem={renderItem}
+        ListHeaderComponent={listHeader}
+        ListEmptyComponent={listEmpty}
+        ListFooterComponent={
+          loadingMore ? (
+            <View style={{ paddingVertical: 16, alignItems: 'center' }}>
+              <ActivityIndicator size="small" color={RIDE_COLOR} />
+            </View>
+          ) : (
+            <View style={{ height: 24 }} />
+          )
+        }
+        onEndReached={loadMore}
+        onEndReachedThreshold={0.4}
+        initialNumToRender={6}
+        maxToRenderPerBatch={6}
+        windowSize={5}
+        removeClippedSubviews
         contentContainerStyle={[styles.scroll, { paddingHorizontal: Layout.screenPadding }]}
         showsVerticalScrollIndicator={false}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.brand} />}
-      >
-        <OfflineBanner
-          visible={isOffline}
-          message="Showing cached campus rides. Connect to the internet to request seats or post rides."
-        />
-
-        {/* Prominent Hero Action Bar (Universal 58dp Standard) */}
-        <View style={{ paddingTop: 6, paddingBottom: 8 }}>
-          <TouchableOpacity
-            style={[styles.heroActBtn, { backgroundColor: RIDE_COLOR }]}
-            onPress={() => navigation.navigate('RidePost', { postType: 'offer' })}
-            activeOpacity={0.85}
-          >
-            <Feather name="plus-circle" size={18} color="#fff" />
-            <Text style={[styles.heroActBtnTxt, { color: '#fff', fontFamily: FontFamily.jakartaBold }]}>
-              {t.rides2.postRideHeroBtn ?? 'Post a Campus Ride'}
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Single Unified 58dp Segmented Tab Bar: [ To Campus ] [ From Campus ] [ My Rides ] */}
-        <View style={{ marginBottom: 10 }}>
-          <SegmentedTabs<TabKey>
-            tabs={DIRECTION_TABS}
-            activeTab={tab}
-            onTabChange={setTab}
-          />
-        </View>
-
-        {/* Universal 58dp Full-Width Search Bar */}
-        <View style={{ marginBottom: 12 }}>
-          <View style={[styles.searchBar, { backgroundColor: C.surface, borderColor: C.border }]}>
-            <TouchableOpacity onPress={() => searchInputRef.current?.focus()}>
-              <Icon name="search" size={24} color={C.textMuted} />
-            </TouchableOpacity>
-            <TextInput
-              ref={searchInputRef}
-              style={[styles.searchInput, { color: C.text, fontFamily: FontFamily.jakartaMedium }]}
-              placeholder={t.rides2.searchPlaceholder ?? 'Search pickup, destination, or driver…'}
-              placeholderTextColor={C.textMuted}
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              autoCapitalize="none"
-            />
-            {searchQuery.length > 0 && (
-              <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={8} style={{ padding: 4 }}>
-                <Icon name="x" size={15} color={C.textMuted} />
-              </TouchableOpacity>
-            )}
-          </View>
-        </View>
-        {loading ? (
-          <View style={{ paddingTop: 60, alignItems: 'center' }}>
-            <ActivityIndicator color={RIDE_COLOR} />
-          </View>
-        ) : filteredRides.length === 0 ? (
-          <View style={styles.empty}>
-            <AnimatedIcon family="feather" name="navigation" size={36} color={C.textMuted} />
-            <Text style={[styles.emptyTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
-              {tab === 'mine' ? (t.rides2.noMyRidesTitle ?? 'No rides found') : (t.rides2.noRidesTitle ?? 'No rides available')}
-            </Text>
-            <Text style={[styles.emptySub, { color: C.textMuted, fontFamily: FontFamily.jakartaRegular }]}>
-              {tab === 'mine'
-                ? 'Rides you post or seats you request will appear here.'
-                : searchQuery
-                ? 'Try clearing your search terms.'
-                : tab === 'to'
-                ? 'Be the first to offer or request a ride to campus!'
-                : 'Be the first to offer or request a ride from campus!'}
-            </Text>
-            {searchQuery.length > 0 && (
-              <TouchableOpacity
-                style={[styles.clearBtn, { borderColor: C.border }]}
-                onPress={() => setSearchQuery('')}
-              >
-                <Text style={[styles.clearBtnTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
-                  Clear Search
-                </Text>
-              </TouchableOpacity>
-            )}
-          </View>
-        ) : !ready ? (
-            <SkeletonList rows={5} />
-          ) : (
-          <View style={styles.list}>
-            {filteredRides.slice(0, filteredRidesCount).map((r, idx) => {
-              const isOwnRide = r.driver_id === user?.id;
-              const isRequested = requestedIds.has(r.id);
-              const isPassengerRequest = r.post_type === 'request';
-              const taken = takenCounts[r.id] ?? 0;
-              const seatsLeft = r.seats_total - taken;
-              const isFull = seatsLeft <= 0 && !isRequested;
-              const departureText = formatDepartureLabel(r.date, r.time, t);
-
-              return (
-                <TouchableOpacity key={idx}
-                  style={[styles.card, { backgroundColor: C.surface, borderColor: C.border }]}
-                  onPress={() => navigation.navigate('RideDetail', { rideId: r.id })}
-                  activeOpacity={0.85}
-                >
-                  {/* Top Metadata: Role & Vehicle Badges, Time, and Fare */}
-                  <View style={styles.cardHeader}>
-                    <View style={styles.metaBadgesRow}>
-                      <StatusBadge
-                        variant="role"
-                        value={isPassengerRequest ? 'request' : 'offer'}
-                        label={isPassengerRequest ? (t.rides2.needRide ?? 'Need Ride') : (t.rides2.offers ?? 'Offer')}
-                        size="sm"
-                      />
-                      <StatusBadge
-                        variant="vehicle"
-                        value={r.vehicle}
-                        size="sm"
-                      />
-                      <View style={[styles.timePill, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : C.surface2 }]}>
-                        <Feather name="clock" size={11} color={C.textMuted} />
-                        <Text style={[styles.timeTxt, { color: C.text2, fontFamily: FontFamily.jakartaMedium }]}>
-                          {departureText}
-                        </Text>
-                      </View>
-                    </View>
-
-                    <View style={styles.fareStack}>
-                      <Text style={[styles.fare, { color: C.text, fontFamily: FontFamily.jakartaExtraBold }]}>
-                        {formatPrice(r.fare)}
-                      </Text>
-                      <Text style={[styles.fareSub, { color: C.textMuted, fontFamily: FontFamily.jakartaRegular }]}>
-                        {isPassengerRequest ? 'budget' : 'per seat'}
-                      </Text>
-                    </View>
-                  </View>
-
-                  {/* Uber-Style Route Track */}
-                  <View style={styles.routeTrack}>
-                    <View style={[styles.routeTrackLine, { backgroundColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.1)' }]} />
-
-                    {/* Origin / Pickup */}
-                    <View style={styles.stopRow}>
-                      <View style={[styles.pickupDot, { backgroundColor: '#10b981', borderColor: isDark ? '#064e3b' : '#a7f3d0' }]} />
-                      <View style={styles.stopContent}>
-                        <Text style={[styles.stopMicroLabel, { color: '#10b981', fontFamily: FontFamily.jakartaBold }]}>
-                          PICKUP
-                        </Text>
-                        <Text style={[styles.stopTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
-                          {r.origin}
-                        </Text>
-                      </View>
-                    </View>
-
-                    {/* Destination / Drop-off */}
-                    <View style={styles.stopRow}>
-                      <View style={[styles.dropoffDot, { backgroundColor: '#ef4444', borderColor: isDark ? '#7f1d1d' : '#fecaca' }]} />
-                      <View style={styles.stopContent}>
-                        <Text style={[styles.stopMicroLabel, { color: '#ef4444', fontFamily: FontFamily.jakartaBold }]}>
-                          DESTINATION
-                        </Text>
-                        <Text style={[styles.stopTitle, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
-                          {r.destination}
-                        </Text>
-                      </View>
-                    </View>
-                  </View>
-
-                  {/* Meeting Landmark / Notes snippet if present */}
-                  {r.notes ? (
-                    <View style={[styles.landmarkBox, { backgroundColor: isDark ? 'rgba(255,255,255,0.03)' : C.surface2, borderColor: C.border }]}>
-                      <Feather name="map-pin" size={12} color={RIDE_COLOR} />
-                      <Text style={[styles.landmarkTxt, { color: C.text2, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
-                        {r.notes}
-                      </Text>
-                    </View>
-                  ) : null}
-
-                  {/* Driver / Passenger Identity & seats row */}
-                  <View style={styles.driverRow}>
-                    <View style={styles.driverIdentity}>
-                      <Avatar name={r.driver_name} size="xs" />
-                      <View style={{ minWidth: 0, flex: 1 }}>
-                        <Text style={[styles.driverName, { color: C.text, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
-                          {isOwnRide
-                            ? (isPassengerRequest ? 'You (Passenger)' : 'You (Driver)')
-                            : (r.driver_name ?? (isPassengerRequest ? 'Passenger' : t.rides2.driverFallback))}
-                        </Text>
-                        {r.driver_dept ? (
-                          <Text style={[styles.driverDept, { color: C.textMuted, fontFamily: FontFamily.jakartaMedium }]} numberOfLines={1}>
-                            {r.driver_dept}
-                          </Text>
-                        ) : null}
-                      </View>
-                    </View>
-
-                    <View style={[styles.seatsPill, { backgroundColor: isFull ? (isDark ? 'rgba(239,68,68,0.15)' : '#fee2e2') : (isDark ? 'rgba(255,255,255,0.05)' : C.surface2) }]}>
-                      <Text style={[styles.seatsCount, { color: isFull ? C.danger : C.text2, fontFamily: FontFamily.jakartaBold }]}>
-                        {isPassengerRequest
-                          ? `${r.seats_total} seat${r.seats_total === 1 ? '' : 's'} needed`
-                          : isFull
-                          ? (t.rides2.full ?? 'Full')
-                          : `${Math.max(seatsLeft, 0)} ${t.rides2.seatsLeftCount(Math.max(seatsLeft, 0))}`}
-                      </Text>
-                    </View>
-                  </View>
-
-                  {/* Action Button & Status */}
-                  {isPassengerRequest ? (
-                    isOwnRide ? (
-                      <View style={[styles.ownRideBadge, { backgroundColor: C.surface2 }]}>
-                        <Text style={[styles.ownRideTxt, { color: RIDE_COLOR, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
-                          Your Ride Request · Tap to manage
-                        </Text>
-                      </View>
-                    ) : (
-                      <TouchableOpacity
-                        style={[
-                          styles.requestBtn,
-                          {
-                            backgroundColor: isDark ? 'rgba(139, 92, 246, 0.2)' : '#f5f0ff',
-                            borderColor: isDark ? 'rgba(139, 92, 246, 0.5)' : '#d8b4fe',
-                            borderWidth: 1,
-                          },
-                        ]}
-                        onPress={() => navigation.navigate('RideDetail', { rideId: r.id })}
-                        activeOpacity={0.75}
-                      >
-                        <Feather name="message-circle" size={15} color={isDark ? '#c4b5fd' : '#7c3aed'} />
-                        <Text style={[styles.requestBtnTxt, { color: isDark ? '#c4b5fd' : '#7c3aed', fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
-                          Offer a Lift / Contact Rider
-                        </Text>
-                      </TouchableOpacity>
-                    )
-                  ) : isOwnRide ? (
-                    <View style={[styles.ownRideBadge, { backgroundColor: C.surface2 }]}>
-                      <Text style={[styles.ownRideTxt, { color: C.brand, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
-                        {t.rides2.manageMyRide ?? 'Manage My Ride'} · {taken}/{r.seats_total} Booked
-                      </Text>
-                    </View>
-                  ) : isRequested ? (
-                    <View style={[styles.requestedBanner, { backgroundColor: C.successBg }]}>
-                      <Feather name="check" size={15} color={C.success} />
-                      <Text style={[styles.requestedTxt, { color: C.success, fontFamily: FontFamily.jakartaBold }]} numberOfLines={1}>
-                        {t.rides2.seatBooked ?? 'Seat Booked'} · Tap for Details
-                      </Text>
-                    </View>
-                  ) : (
-                    <TouchableOpacity
-                      style={[
-                        styles.requestBtn,
-                        {
-                          backgroundColor: isFull ? C.surface2 : RIDE_COLOR,
-                          opacity: isFull ? 0.6 : 1,
-                        },
-                      ]}
-                      onPress={(e) => { e.stopPropagation?.(); requestRide(r.id); }}
-                      disabled={isFull}
-                      activeOpacity={0.75}
-                      accessibilityRole="button"
-                    >
-                      <Icon name="ride" size={16} color={isFull ? C.textMuted : C.white} />
-                      <Text
-                        style={[
-                          styles.requestBtnTxt,
-                          {
-                            color: isFull ? C.textMuted : C.white,
-                            fontFamily: FontFamily.jakartaBold,
-                          },
-                        ]}
-                        numberOfLines={1}
-                      >
-                        {isFull ? t.rides2.rideFull : t.rides2.requestRide}
-                      </Text>
-                    </TouchableOpacity>
-                  )}
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        )}
-        <View style={{ height: 24 }} />
-      </ScrollView>
+      />
     </SafeAreaView>
   );
 }
@@ -560,7 +658,7 @@ const styles = StyleSheet.create({
   } as TextStyle,
 
   scroll: { paddingTop: 4, paddingBottom: 24 },
-  list: { gap: 12 },
+  cardGap: { marginBottom: 12 } as ViewStyle,
 
   card: {
     padding: 15,

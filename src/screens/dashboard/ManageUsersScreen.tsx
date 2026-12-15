@@ -1,5 +1,4 @@
-import { indexKey } from '../../components/ui/listHelpers';
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   View,
   Text,
@@ -31,6 +30,7 @@ import { useT } from '../../i18n';
 import { useFocusRefresh } from '../../hooks/useFocusRefresh';
 
 type UserTab = 'student' | 'staff' | 'admin';
+const USERS_PAGE_SIZE = 30;
 
 interface DepartmentOption {
   id: string;
@@ -126,9 +126,14 @@ export function ManageUsersScreen({ navigation }: any) {
   const t = useT();
 
   const [users, setUsers] = useState<Profile[]>([]);
+  const [roleTotals, setRoleTotals] = useState<{ student: number; staff: number; admin: number }>({ student: 0, staff: 0, admin: 0 });
+  const [hasMoreByRole, setHasMoreByRole] = useState<{ student: boolean; staff: boolean; admin: boolean }>({ student: false, staff: false, admin: false });
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const offsetByRoleRef = useRef<{ student: number; staff: number; admin: number }>({ student: 0, staff: 0, admin: 0 });
+  const loadingMoreRef = useRef(false);
 
   const [activeTab, setActiveTab] = useState<UserTab>('student');
   const [searchQuery, setSearchQuery] = useState('');
@@ -149,34 +154,52 @@ export function ManageUsersScreen({ navigation }: any) {
       const [studentsRes, staffRes, adminsRes] = await Promise.all([
         supabase
           .from('profiles')
-          .select('*')
+          .select('*', { count: 'exact' })
           .eq('role', 'student')
           .order('full_name', { ascending: true })
-          .limit(400),
+          .range(0, USERS_PAGE_SIZE),
         supabase
           .from('profiles')
-          .select('*')
+          .select('*', { count: 'exact' })
           .eq('role', 'staff')
           .order('full_name', { ascending: true })
-          .limit(150),
+          .range(0, USERS_PAGE_SIZE),
         supabase
           .from('profiles')
-          .select('*')
+          .select('*', { count: 'exact' })
           .eq('role', 'admin')
           .order('full_name', { ascending: true })
-          .limit(50),
+          .range(0, USERS_PAGE_SIZE),
       ]);
 
       const err = studentsRes.error || staffRes.error || adminsRes.error;
       if (err) {
         setErrorMsg(err.message);
       } else {
-        const combined = [
-          ...(studentsRes.data ?? []),
-          ...(staffRes.data ?? []),
-          ...(adminsRes.data ?? []),
-        ] as Profile[];
-        setUsers(combined);
+        const rawStudents = (studentsRes.data ?? []) as Profile[];
+        const rawStaff = (staffRes.data ?? []) as Profile[];
+        const rawAdmins = (adminsRes.data ?? []) as Profile[];
+
+        const pageStudents = rawStudents.length > USERS_PAGE_SIZE ? rawStudents.slice(0, USERS_PAGE_SIZE) : rawStudents;
+        const pageStaff = rawStaff.length > USERS_PAGE_SIZE ? rawStaff.slice(0, USERS_PAGE_SIZE) : rawStaff;
+        const pageAdmins = rawAdmins.length > USERS_PAGE_SIZE ? rawAdmins.slice(0, USERS_PAGE_SIZE) : rawAdmins;
+
+        offsetByRoleRef.current = {
+          student: pageStudents.length,
+          staff: pageStaff.length,
+          admin: pageAdmins.length,
+        };
+        setHasMoreByRole({
+          student: rawStudents.length > USERS_PAGE_SIZE,
+          staff: rawStaff.length > USERS_PAGE_SIZE,
+          admin: rawAdmins.length > USERS_PAGE_SIZE,
+        });
+        setRoleTotals({
+          student: studentsRes.count ?? pageStudents.length,
+          staff: staffRes.count ?? pageStaff.length,
+          admin: adminsRes.count ?? pageAdmins.length,
+        });
+        setUsers([...pageStudents, ...pageStaff, ...pageAdmins]);
       }
     } catch (err: any) {
       setErrorMsg(err?.message ?? 'Failed to load users.');
@@ -187,6 +210,60 @@ export function ManageUsersScreen({ navigation }: any) {
   }, []);
 
   useFocusRefresh(loadUsers);
+
+  // Remote search when more pages exist on the server so admins find users beyond page 1.
+  useEffect(() => {
+    const q = debouncedSearch.trim();
+    if (!q || !hasMoreByRole[activeTab]) return;
+    let cancelled = false;
+    const esc = q.replace(/[\\%_]/g, '\\$&').replace(/,/g, '');
+    const pattern = `%${esc}%`;
+    supabase
+      .from('profiles')
+      .select('*')
+      .eq('role', activeTab)
+      .or(`full_name.ilike.${pattern},email.ilike.${pattern},student_id.ilike.${pattern},department.ilike.${pattern}`)
+      .order('full_name', { ascending: true })
+      .limit(USERS_PAGE_SIZE)
+      .then(({ data }) => {
+        if (cancelled || !data || data.length === 0) return;
+        setUsers(prev => {
+          const seen = new Set(prev.map(x => x.id));
+          const extra = (data as Profile[]).filter(x => !seen.has(x.id));
+          return extra.length > 0 ? [...prev, ...extra] : prev;
+        });
+      });
+    return () => { cancelled = true; };
+  }, [debouncedSearch, activeTab, hasMoreByRole]);
+
+  const loadMore = useCallback(async () => {
+    if (loadingMoreRef.current || !hasMoreByRole[activeTab]) return;
+    loadingMoreRef.current = true;
+    setLoadingMore(true);
+    try {
+      const from = offsetByRoleRef.current[activeTab];
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('role', activeTab)
+        .order('full_name', { ascending: true })
+        .range(from, from + USERS_PAGE_SIZE);
+      if (error || !data) return;
+      const raw = data as Profile[];
+      const more = raw.length > USERS_PAGE_SIZE;
+      const page = more ? raw.slice(0, USERS_PAGE_SIZE) : raw;
+      offsetByRoleRef.current[activeTab] += page.length;
+      setHasMoreByRole(prev => ({ ...prev, [activeTab]: more }));
+      setUsers(prev => {
+        const seen = new Set(prev.map(x => x.id));
+        const extra = page.filter(x => !seen.has(x.id));
+        return extra.length > 0 ? [...prev, ...extra] : prev;
+      });
+    } finally {
+      loadingMoreRef.current = false;
+      setLoadingMore(false);
+    }
+  }, [activeTab, hasMoreByRole]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -228,22 +305,22 @@ export function ManageUsersScreen({ navigation }: any) {
         id: 'student',
         label: 'Student',
         icon: 'users',
-        count: studentUsers.length,
+        count: Math.max(roleTotals.student, studentUsers.length),
       },
       {
         id: 'staff',
         label: 'Staff',
         icon: 'briefcase',
-        count: staffUsers.length,
+        count: Math.max(roleTotals.staff, staffUsers.length),
       },
       {
         id: 'admin',
         label: 'Admin',
         icon: 'shield',
-        count: adminUsers.length,
+        count: Math.max(roleTotals.admin, adminUsers.length),
       },
     ],
-    [studentUsers.length, staffUsers.length, adminUsers.length]
+    [roleTotals, studentUsers.length, staffUsers.length, adminUsers.length]
   );
 
   const displayedUsers = useMemo(() => {
@@ -322,6 +399,96 @@ export function ManageUsersScreen({ navigation }: any) {
     [handleUserPress, C]
   );
 
+  const keyExtractor = useCallback((item: Profile) => item.id, []);
+
+  const listHeader = useMemo(() => (
+    <View>
+      <View
+        style={[
+          styles.searchBar58,
+          {
+            backgroundColor: C.surface,
+            borderColor: C.border,
+            marginTop: 4,
+          },
+        ]}
+      >
+        <Feather name="search" size={20} color={C.textMuted} />
+        <TextInput
+          style={[styles.searchInput, { color: C.text, fontFamily: FontFamily.jakartaMedium }]}
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          placeholder={
+            activeTab === 'student'
+              ? 'Search students by name, ID, intake...'
+              : activeTab === 'staff'
+              ? 'Search staff by name, trade, email...'
+              : 'Search administrators...'
+          }
+          placeholderTextColor={C.textMuted}
+          autoCapitalize="none"
+          clearButtonMode="while-editing"
+        />
+        {searchQuery.length > 0 && (
+          <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <Feather name="x" size={18} color={C.textMuted} />
+          </TouchableOpacity>
+        )}
+      </View>
+
+      <View style={styles.tabsWrapper}>
+        <SegmentedTabs<UserTab>
+          tabs={tabs}
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          size="md"
+        />
+      </View>
+
+      {activeTab === 'student' && (
+        <TouchableOpacity
+          style={[
+            styles.deptDropdownBar58,
+            {
+              backgroundColor: C.surface,
+              borderColor: selectedDept !== 'All' ? C.brand : C.border,
+            },
+          ]}
+          onPress={() => setDeptModalVisible(true)}
+          activeOpacity={0.75}
+        >
+          <View style={styles.deptBarLeading}>
+            <Icon name={activeDeptItem.icon} size={32} color={selectedDept !== 'All' ? C.brand : C.text} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text
+                style={[
+                  styles.deptBarTitle,
+                  {
+                    color: selectedDept !== 'All' ? C.brand : C.text,
+                    fontFamily: FontFamily.jakartaBold,
+                  },
+                ]}
+                numberOfLines={1}
+              >
+                {selectedDept === 'All' ? 'All Departments' : activeDeptItem.name}
+              </Text>
+            </View>
+          </View>
+          <View style={styles.deptBarTrailing}>
+            {selectedDept !== 'All' && (
+              <View style={[styles.deptCountPill, { backgroundColor: C.surface2 }]}>
+                <Text style={[styles.deptCountPillTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
+                  {displayedUsers.length}
+                </Text>
+              </View>
+            )}
+            <Feather name="chevron-down" size={18} color={selectedDept !== 'All' ? C.brand : C.textMuted} />
+          </View>
+        </TouchableOpacity>
+      )}
+    </View>
+  ), [C, searchQuery, activeTab, tabs, selectedDept, activeDeptItem, displayedUsers.length]);
+
   if (profile && profile.role !== 'admin') {
     return (
       <SafeAreaView style={[styles.safe, { backgroundColor: C.bg }]}>
@@ -346,110 +513,28 @@ export function ManageUsersScreen({ navigation }: any) {
       <View style={[styles.contentContainer, { paddingHorizontal: Layout.screenPadding }]}>
         <FlatList
           data={displayedUsers}
-          keyExtractor={indexKey}
+          keyExtractor={keyExtractor}
           renderItem={renderUserItem}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
           keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
+          onEndReached={loadMore}
+          onEndReachedThreshold={0.4}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.brand} />
           }
-          initialNumToRender={12}
-          maxToRenderPerBatch={12}
+          initialNumToRender={10}
+          maxToRenderPerBatch={10}
           windowSize={5}
           removeClippedSubviews={Platform.OS === 'android'}
-          ListHeaderComponent={
-            <View>
-              {/* Search Bar */}
-              <View
-                style={[
-                  styles.searchBar58,
-                  {
-                    backgroundColor: C.surface,
-                    borderColor: C.border,
-                    marginTop: 4,
-                  },
-                ]}
-              >
-                <Feather name="search" size={20} color={C.textMuted} />
-                <TextInput
-                  style={[styles.searchInput, { color: C.text, fontFamily: FontFamily.jakartaMedium }]}
-                  value={searchQuery}
-                  onChangeText={setSearchQuery}
-                  placeholder={
-                    activeTab === 'student'
-                      ? 'Search students by name, ID, intake...'
-                      : activeTab === 'staff'
-                      ? 'Search staff by name, trade, email...'
-                      : 'Search administrators...'
-                  }
-                  placeholderTextColor={C.textMuted}
-                  autoCapitalize="none"
-                  clearButtonMode="while-editing"
-                />
-                {searchQuery.length > 0 && (
-                  <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                    <Feather name="x" size={18} color={C.textMuted} />
-                  </TouchableOpacity>
-                )}
+          ListHeaderComponent={listHeader}
+          ListFooterComponent={
+            loadingMore ? (
+              <View style={{ paddingVertical: 16, alignItems: 'center' }}>
+                <ActivityIndicator size="small" color={C.brand} />
               </View>
-
-              {/* Segmented Tab Bar: [ Student | Staff | Admin ] */}
-              <View style={styles.tabsWrapper}>
-                <SegmentedTabs<UserTab>
-                  tabs={tabs}
-                  activeTab={activeTab}
-                  onTabChange={(tId) => {
-                    setActiveTab(tId);
-                  }}
-                  size="md"
-                />
-              </View>
-
-              {/* Department Dropdown Bar (Student Tab Only) */}
-              {activeTab === 'student' && (
-                <TouchableOpacity
-                  style={[
-                    styles.deptDropdownBar58,
-                    {
-                      backgroundColor: C.surface,
-                      borderColor: selectedDept !== 'All' ? C.brand : C.border,
-                    },
-                  ]}
-                  onPress={() => setDeptModalVisible(true)}
-                  activeOpacity={0.75}
-                >
-                  <View style={styles.deptBarLeading}>
-                    <Icon name={activeDeptItem.icon} size={32} color={selectedDept !== 'All' ? C.brand : C.text} />
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text
-                        style={[
-                          styles.deptBarTitle,
-                          {
-                            color: selectedDept !== 'All' ? C.brand : C.text,
-                            fontFamily: FontFamily.jakartaBold,
-                          },
-                        ]}
-                        numberOfLines={1}
-                      >
-                        {selectedDept === 'All' ? 'All Departments' : activeDeptItem.name}
-                      </Text>
-                    </View>
-                  </View>
-                  <View style={styles.deptBarTrailing}>
-                    {selectedDept !== 'All' && (
-                      <View style={[styles.deptCountPill, { backgroundColor: C.surface2 }]}>
-                        <Text style={[styles.deptCountPillTxt, { color: C.text, fontFamily: FontFamily.jakartaBold }]}>
-                          {displayedUsers.length}
-                        </Text>
-                      </View>
-                    )}
-                    <Feather name="chevron-down" size={18} color={selectedDept !== 'All' ? C.brand : C.textMuted} />
-                  </View>
-                </TouchableOpacity>
-              )}
-            </View>
+            ) : null
           }
           ListEmptyComponent={
             loading && users.length === 0 ? (

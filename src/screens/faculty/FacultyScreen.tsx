@@ -31,7 +31,7 @@ import { SegmentedTabs, type TabItem } from '../../components/ui/SegmentedTabs';
 import { AnimatedIcon } from '../../components/ui/AnimatedIcon';
 import { FontFamily, Layout, Accent } from '../../theme';
 import { supabase } from '../../lib/supabase';
-import { getCache, setCache, CacheKeys, withTimeout } from '../../services/cacheService';
+import { getCache, getCacheSync, setCache, CacheKeys, withTimeout } from '../../services/cacheService';
 import { useAuth } from '../../store/authStore';
 import {
   FACULTY_ACCENT, BRANCH_ICON, shortDept, sortFaculty, interestsOf,
@@ -63,10 +63,15 @@ export function FacultyScreen({ navigation }: any) {
   const [deptPickerVisible, setDeptPickerVisible] = useState(false);
   const [domainPickerVisible, setDomainPickerVisible] = useState(false);
 
-  const [departments, setDepartments] = useState<Department[]>([]);
-  const [faculty, setFaculty] = useState<FacultyMember[]>([]);
-  const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
-  const [loading, setLoading] = useState(true);
+  const initialDepts = useMemo(() => getCacheSync<Department[]>(CacheKeys.FACULTY_DEPTS), []);
+  const initialFac = useMemo(() => getCacheSync<FacultyMember[]>(CacheKeys.FACULTY_LIST), []);
+  const [departments, setDepartments] = useState<Department[]>(() => initialDepts ?? []);
+  const [faculty, setFaculty] = useState<FacultyMember[]>(() => initialFac ?? []);
+  const [savedIds, setSavedIds] = useState<Set<string>>(() => {
+    const cached = user?.id ? getCacheSync<string[]>(CacheKeys.FACULTY_BOOKMARKS(user.id)) : null;
+    return cached ? new Set(cached) : new Set();
+  });
+  const [loading, setLoading] = useState(() => !(initialDepts?.length || initialFac?.length));
   const [refreshing, setRefreshing] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
 
@@ -654,9 +659,9 @@ export function FacultyScreen({ navigation }: any) {
         )}
         {results.length > 0 && (isSearchActive || mode === 'mentors' || mode === 'saved') && (
           <View style={styles.list}>
-                {displayedResults.map((f, idx) => (
-                  <View key={idx} style={idx >= displayedResults.length ? { display: 'none' } : undefined}>
+                {displayedResults.map((f) => (
                   <TeacherBar
+                    key={f.id}
                     f={f}
                     deptName={deptById[f.department_id]?.name}
                     saved={savedIds.has(f.id)}
@@ -665,7 +670,6 @@ export function FacultyScreen({ navigation }: any) {
                     C={C}
                     goldColor={Accent.gold}
                   />
-                  </View>
                 ))}
 
                 {results.length > visibleLimit && (

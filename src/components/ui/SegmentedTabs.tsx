@@ -186,7 +186,8 @@ export function SegmentedTabs<T extends string = string>({
                 {
                   fontSize,
                   color: isActive ? C.text : C.textMuted,
-                  fontFamily: isActive ? FontFamily.jakartaBold : FontFamily.jakartaMedium,
+                  // Constant font weight avoids Android text width re-measurement mid-slide.
+                  fontFamily: FontFamily.jakartaSemiBold,
                 },
               ]}
               numberOfLines={1}
@@ -222,7 +223,7 @@ export function SegmentedTabs<T extends string = string>({
                     {
                       fontSize: badgeFontSize,
                       color: isActive ? color : C.textMuted,
-                      fontFamily: isActive ? FontFamily.jakartaBold : FontFamily.jakartaMedium,
+                      fontFamily: FontFamily.jakartaSemiBold,
                     },
                   ]}
                   numberOfLines={1}

@@ -76,10 +76,14 @@ export function bloodGroupSlug(bg: string): string {
   return bg.replace('+', 'pos').replace('-', 'neg').toLowerCase();
 }
 
+let dhakaDateFmt: Intl.DateTimeFormat | null = null;
+let dhakaTimeFmt: Intl.DateTimeFormat | null = null;
+
 /** Local YYYY-MM-DD in Asia/Dhaka timezone (avoids the UTC off-by-one). */
 export function localToday(): string {
   try {
-    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date());
+    dhakaDateFmt ??= new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' });
+    return dhakaDateFmt.format(new Date());
   } catch {
     const d = new Date();
     const off = d.getTimezoneOffset() * 60000;
@@ -90,13 +94,13 @@ export function localToday(): string {
 /** Current minutes of the day (0..1439) in Asia/Dhaka timezone. */
 export function nowDhakaMinutes(): number {
   try {
-    const f = new Intl.DateTimeFormat('en-GB', {
+    dhakaTimeFmt ??= new Intl.DateTimeFormat('en-GB', {
       timeZone: 'Asia/Dhaka',
       hour12: false,
       hour: '2-digit',
       minute: '2-digit',
     });
-    const parts = f.formatToParts(new Date());
+    const parts = dhakaTimeFmt.formatToParts(new Date());
     const h = parseInt(parts.find(p => p.type === 'hour')?.value ?? '0', 10);
     const m = parseInt(parts.find(p => p.type === 'minute')?.value ?? '0', 10);
     return h * 60 + m;

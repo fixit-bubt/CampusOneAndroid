@@ -1,6 +1,6 @@
 import { Share } from 'react-native';
 import { supabase } from '../lib/supabase';
-import { localToday } from '../utils/format';
+import { localToday, nowDhakaMinutes } from '../utils/format';
 import type { Event } from '../types/database';
 
 export type EventLiveStatus = 'Ongoing' | 'Today' | 'Upcoming' | 'Ended';
@@ -18,19 +18,7 @@ export interface EventStatusInfo {
 export function getEventLiveStatus(event: Event): EventStatusInfo {
   const today = localToday();
   const eventDate = event.date || '';
-
-  // Get current Dhaka time in minutes from midnight
-  const now = new Date();
-  const dhakaFormatter = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Asia/Dhaka',
-    hour: 'numeric',
-    minute: 'numeric',
-    hour12: false,
-  });
-  const parts = dhakaFormatter.formatToParts(now);
-  const currentHour = parseInt(parts.find(p => p.type === 'hour')?.value || '0', 10);
-  const currentMinute = parseInt(parts.find(p => p.type === 'minute')?.value || '0', 10);
-  const nowMinutes = currentHour * 60 + currentMinute;
+  const nowMinutes = nowDhakaMinutes();
 
   // Convert event time string "HH:MM" to minutes
   function timeToMinutes(t?: string | null): number {
